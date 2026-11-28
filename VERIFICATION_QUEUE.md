@@ -84,16 +84,16 @@ When a country is verified and merged, tick it and add the date. The 15 already 
 
 ## Batch 7
 
-- [ ] KW Kuwait
-- [ ] GE Georgia
-- [ ] AM Armenia
-- [ ] AZ Azerbaijan
-- [ ] KZ Kazakhstan
-- [ ] UZ Uzbekistan
-- [ ] CY Cyprus
-- [ ] BS Bahamas
-- [ ] BB Barbados
-- [ ] AF Afghanistan
+- [x] KW Kuwait (2026-11-28)
+- [x] GE Georgia (2026-11-28)
+- [x] AM Armenia (2026-11-28)
+- [x] AZ Azerbaijan (2026-11-28)
+- [x] KZ Kazakhstan (2026-11-28)
+- [x] UZ Uzbekistan (2026-11-28)
+- [x] CY Cyprus (2026-11-28)
+- [x] BS Bahamas (2026-11-28)
+- [x] BB Barbados (2026-11-28)
+- [x] AF Afghanistan (2026-11-28)
 
 ## Batch 8
 
