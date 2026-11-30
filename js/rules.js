@@ -4360,6 +4360,732 @@
     }
   };
 
+  // =====================================================================
+  // BOLIVIA
+  // Sources (checked 2026-11-30):
+  //  https://cancilleria.gob.bo/mre/2025/12/01/23577/ (MFA, 1 Dec 2025: KR, ZA, BG, MT, RO, AE, IL, US moved to Group I, no visa)
+  //  https://www.consuladodebolivia.com.ar/2023/12/21/quienes-necesitan-visa-para-viajar-a-bolivia-y-como-se-la-solicita/
+  //    (Consulate of Bolivia in Rosario, 21 Dec 2023: full Group I, II and III lists; visa fees)
+  //  https://consulados.cancilleria.gob.bo/base/visas/ and https://cancilleria.gob.bo/mre/servicios/ (MFA: what each group means,
+  //    visa types, 6-month passport, tourist visa documents, student and "objeto determinado" visas; 2026)
+  //  https://visas.cancilleria.gob.bo/ (official online visa application)
+  //  https://embajadabolivia.ec/visa-de-turismo/ (Embassy in Ecuador: 30-day visa, Group II in 24h, Group III about 3 weeks)
+  //  https://travel.gc.ca/destinations/bolivia (14 Oct 2026: 30 days extendable to 90 a year, SIGEMIG pre-registration, business visa needed)
+  //  https://www.gov.uk/foreign-travel-advice/bolivia/entry-requirements (FCDO, 22 Sep 2026: 6-month passport, yellow fever)
+  // Group lists are from Dec 2023 plus the Dec 2025 decree; the full consolidated list isn't on an official page.
+  // Left as "check": Laos (shown only as "República Democrática" in the list), nationalities in no list (TW, HK, MO, XK, SS, TL),
+  // business trips for Group I, and transit for visa-required nationalities.
+  // =====================================================================
+  const BO_G1 = S("DE AD AG AR AU AT BE BR CA CO CR CZ CL HR DK EC SV SK SI ES EE PH FI FR GB GR HU IE IS IT JP LV LI LT LU MX MC NO NZ NL PS PA PY PE PL PT RU VC SE CH SR TR UY VA VE KR ZA BG MT RO AE IL US");
+  const BO_G2 = S("AL SA AM DZ AZ BS BH BD BB BZ BJ BY BA BW BN BF BI CV CM CF CN CY KM CI CU DJ DO DM EG ET ER FJ GA GM GE GD GT GY GH GQ GN GW HT HN IN IR MH SB JM JO KZ KE KI KW KG LS LB LR MK MG MY MW MV ML MA MU MR FM MD MN ME MZ MM NA NR NP NI NE OM PW PG QA KN SM LC ST WS SG SL LK SN RS SC SZ TH TZ TJ TG TO TT TN TM TV UA UG UZ VU VN ZM ZW");
+  const BO_G3 = S("AF AO BT KH TD CD CG KP ID IQ LY NG PK RW SY SO SD YE");
+  const BO_VISA_URL = "https://consulados.cancilleria.gob.bo/base/visas/";
+  const BO_APPLY = "https://visas.cancilleria.gob.bo/";
+
+  const BO = {
+    id: "BO", name: "Bolivia", flag: "🇧🇴", verified: "2026-11-30",
+    links: [
+      ["Visas and country groups (Bolivia MFA)", BO_VISA_URL],
+      ["Apply for a visa online (Bolivia MFA)", BO_APPLY],
+      ["2025 visa exemptions (Bolivia MFA)", "https://cancilleria.gob.bo/mre/2025/12/01/23577/"]
+    ],
+    evaluate(nat, ctx) {
+      const p = ctx.purpose;
+      const passport = "Valid at least 6 months from the day you arrive.";
+      const reg = item("SIGEMIG pre-registration", "Register online with Bolivian Migration before you arrive, with your lodging details. Otherwise you'll be registered at the border.", "https://www.migracion.gob.bo");
+      const yf = item("Yellow fever certificate", "Needed if you arrive from a country with yellow fever risk.");
+      if (nat === "BO") return { status: "citizen", summary: "Enter on your Bolivian passport or ID card." };
+      if (p === "work" || p === "study") return {
+        status: "permit",
+        summary: p === "work" ? "Work needs a specific-purpose visa (visa de objeto determinado) from a Bolivian consulate, then temporary residence from Migration (DIGEMIG)." : "Study needs a student visa from a Bolivian consulate, then a one-year temporary stay from Migration (DIGEMIG), renewable until you finish.",
+        auth: { name: p === "work" ? "Visa de objeto determinado" : "Student visa", fee: p === "work" ? "US$85" : "US$50 (free under state agreements)", time: "Varies", url: BO_VISA_URL },
+        checklist: [common.passport(passport), item(p === "work" ? "Invitation or contract from your employer" : "Acceptance letter and your last study certificate (legalised)", ""), item("Criminal record certificate", "From your country of origin or last residence, if 16 or older."), common.photo(), yf]
+      };
+      if (nat === "LA" || (!BO_G1.has(nat) && !BO_G2.has(nat) && !BO_G3.has(nat))) return {
+        status: "check",
+        summary: "We couldn't confirm which visa group your nationality is in. Ask a Bolivian consulate before you travel.",
+        checklist: [common.passport(passport), reg],
+        links: [["Visas and country groups (Bolivia MFA)", BO_VISA_URL]]
+      };
+      if (BO_G1.has(nat)) {
+        if (p === "business") return {
+          status: "check",
+          summary: "Bolivia's visa exemption covers tourism. Canada's government says business trips need a visa: confirm with a Bolivian consulate.",
+          checklist: [common.passport(passport), common.business(), reg],
+          links: [["Visas and country groups (Bolivia MFA)", BO_VISA_URL]]
+        };
+        return {
+          status: "free", ...(p === "transit" ? {} : { stay: "30 days (extendable to 90 a year)" }),
+          summary: p === "transit" ? "No visa needed to pass through Bolivia." : "No visa needed for tourism.",
+          checklist: lightChecklist({ purpose: p, passport, extra: [reg, yf] }),
+          notes: ["Extend your stay at a Migration office before the 30 days run out, up to 90 days in a calendar year.", "Get your passport stamped on entry, or you may be fined when you leave."]
+        };
+      }
+      if (p === "transit") return {
+        status: "check",
+        summary: "Bolivia issues a free transit visa (up to 15 days) to travellers passing through to a third country. Ask a Bolivian consulate or your airline whether you need it.",
+        checklist: [common.passport(passport), common.ticket()],
+        links: [["Visas and country groups (Bolivia MFA)", BO_VISA_URL]]
+      };
+      const g3 = BO_G3.has(nat);
+      return {
+        status: "visa", stay: "30 days (extendable to 90 a year)",
+        auth: { name: p === "business" ? "Bolivia visa (tourist, or multiple-entry for business)" : "Bolivia tourist visa", fee: p === "business" ? "US$30 tourist / US$200 multiple-entry business" : "About US$30 (can vary by reciprocity)", time: g3 ? "About 3 weeks (needs Migration approval)" : "About 24 hours once complete", url: BO_APPLY },
+        summary: g3 ? "You need a visa before you travel. The consulate must first get approval from Bolivian Migration (DIGEMIG)." : "You need a visa before you travel: apply online, then sign and submit at a Bolivian consulate.",
+        checklist: visitorChecklist({ purpose: p, passport, photoSpec: "Recent 4x4 cm photo with a red background.", form: item("Visa application form", "Sworn statement, filled in online.", BO_APPLY), extra: [reg, yf] }),
+        notes: g3 ? [] : ["If there's no Bolivian consulate near where you live, entry may exceptionally be granted at the first border post for a fee. Confirm with a consulate first."]
+      };
+    }
+  };
+
+  // =====================================================================
+  // BOSNIA AND HERZEGOVINA
+  // Sources (checked 2026-11-30):
+  //  https://fipa.vijeceministara.gov.ba/en/visasinformation-for-visitors (Council of Ministers FIPA: visa-free list A, agreement list B,
+  //    US/Schengen/EU visa and residence exemption, summer 2025 Gulf exemption, visa fees)
+  //  https://sluzbenilist.ba/page/akt/Mk1PXXuNd54= (Official Gazette 73/17: Pacific and Caribbean additions incl. Tonga; Article 17 exemption)
+  //  https://sps.gov.ba/wp-content/uploads/wpfd/preview_files/Odluka-o-vizama(3b92d18aa7a6176dd37d372bc2f1eb71).pdf (Decision on Visas 3/15)
+  //  https://sps.gov.ba/en/information-for-foreigners/entry-of-aliens-to-bih/ (SFA, 12 Apr 2026: visa types, border visa, funds)
+  //  https://sps.gov.ba/en/information-for-foreigners/faq/ (SFA, 26 May 2026: 90/180 days, 48-hour registration, work permit)
+  //  https://sps.gov.ba/en/information-for-foreigners/stay-of-aliens-in-bih/ (SFA, 12 Apr 2026: temporary residence for work and study)
+  //  https://planalto.gov.br/ccivil_03/_ato2011-2014/2013/Decreto/D8004.htm (Brazil: BR-BiH visa waiver, 90 days)
+  //  https://www.gov.uk/foreign-travel-advice/bosnia-and-herzegovina/entry-requirements (FCDO, 13 Aug 2026: passport 3 months after leaving)
+  //  https://www.bhembassy.org/visainfo.html (Embassy in Washington: Green Card counts, apply in person)
+  // mvp.gov.ba couldn't be read. Left as "check": Bahrain (in list A but also in the 2025 seasonal waiver), Hong Kong, Macao,
+  // Taiwan, Kosovo, and transit for visa-required nationalities without a qualifying visa or permit.
+  // =====================================================================
+  const BA_FREE = S("AL AD AR AU AT BE BN BG ME CZ CL DK EE FI FR GR GT HN HR IE IS IT JP CR KR CA QA CY KW LV LI LT LU HU MK MT MX MC NI NL DE NO NZ PA PY PL PT RO US SV SM SG SK SI VA RS ES SE CH TR GB UY VE AG BS BB MU SC AE KN DM GE GD TL KI CO MH FM PW PE WS SB LC VC TO TT TV VU CN");
+  const BA_AGREE = S("AZ RU UA IL MY BR"); // visa-free on ordinary passports under bilateral agreements
+  const BA_CHECK = S("BH HK MO TW XK");
+  const BA_URL = "https://fipa.vijeceministara.gov.ba/en/visasinformation-for-visitors";
+  const BA_SFA = "https://sps.gov.ba/en/information-for-foreigners/entry-of-aliens-to-bih/";
+
+  const BA = {
+    id: "BA", name: "Bosnia and Herzegovina", flag: "🇧🇦", verified: "2026-11-30",
+    links: [
+      ["Visas and visa-free countries (BiH Council of Ministers)", BA_URL],
+      ["Entry of foreigners (Service for Foreigners' Affairs)", BA_SFA],
+      ["Stay and residence (Service for Foreigners' Affairs)", "https://sps.gov.ba/en/information-for-foreigners/stay-of-aliens-in-bih/"]
+    ],
+    evaluate(nat, ctx) {
+      const p = ctx.purpose;
+      const passport = "Valid at least 3 months after you plan to leave.";
+      const reg = item("Register your stay", "Hotels do it for you. Otherwise register with the Service for Foreigners' Affairs within 48 hours.", "https://sps.gov.ba/en/information-for-foreigners/faq/");
+      if (nat === "BA") return { status: "citizen", summary: "Enter on your Bosnia and Herzegovina passport or ID card." };
+      if (p === "work" || p === "study") return {
+        status: "permit",
+        summary: p === "work" ? "Work needs a work permit, obtained by your employer from the Employment Agency, then temporary residence. You can't start work before residence is granted." : "Study needs temporary residence for education, usually applied for at a BiH embassy before you travel.",
+        auth: { name: p === "work" ? "Work permit + temporary residence" : "Temporary residence (education)", fee: "Set by the Service for Foreigners' Affairs", time: "Varies", url: "https://sps.gov.ba/en/information-for-foreigners/stay-of-aliens-in-bih/" },
+        checklist: [common.passport(passport), item(p === "work" ? "Work permit from the Employment Agency" : "Enrolment confirmation from your school", ""), item("Criminal record certificate", "From your home country."), common.funds()],
+        notes: ["Citizens of visa-free countries can apply for a first residence permit inside BiH. Others apply at a BiH embassy."]
+      };
+      if (BA_CHECK.has(nat)) return {
+        status: "check",
+        summary: "We couldn't confirm the visa rules for your passport. Ask a BiH embassy before you travel.",
+        checklist: [common.passport(passport), reg],
+        links: [["Visas and visa-free countries (BiH Council of Ministers)", BA_URL]]
+      };
+      if (BA_FREE.has(nat) || BA_AGREE.has(nat)) return {
+        status: "free", stay: BA_AGREE.has(nat) && nat !== "BR" ? "Set by bilateral agreement" : "90 days in any 180",
+        summary: "No visa needed.",
+        checklist: lightChecklist({ purpose: p, passport, extra: [reg] }),
+        notes: [
+          ...(BA_AGREE.has(nat) && nat !== "BR" ? ["Your visa-free entry comes from a bilateral agreement. Check the maximum stay with a BiH embassy."] : []),
+          "Get your passport stamped on entry and exit."
+        ]
+      };
+      if (has(ctx, "pr:US", "visa:US", "visa:SCHENGEN", "pr:EU")) return {
+        status: "resident", stay: "Up to 30 days per visit, 90 in any 180",
+        summary: "A valid multiple-entry Schengen, EU or US visa, or a Schengen, EU or US residence permit (incl. Green Card), lets you enter without a visa.",
+        checklist: [common.passport(passport), item("Your multiple-entry visa or residence permit", "Must be valid for your whole stay. Single-entry visas don't count."), common.ticket(), common.funds(), reg]
+      };
+      if (p === "transit") return {
+        status: "check",
+        summary: "You may need an airport transit visa (Visa A) or a transit visa. Ask a BiH embassy or your airline.",
+        checklist: [common.passport(passport), common.ticket()],
+        links: [["Entry of foreigners (Service for Foreigners' Affairs)", BA_SFA]]
+      };
+      return {
+        status: "visa", stay: "Up to 90 days in any 180",
+        auth: { name: "Short-stay visa (Visa C)", fee: "€31 single entry / €57 multiple entry", time: "Varies", url: BA_URL },
+        summary: "You need a visa before you travel, from a BiH embassy or consulate.",
+        checklist: visitorChecklist({ purpose: p, passport, extra: [item("Invitation letter", "Certified by the competent BiH authority, from your host or business partner."), reg] }),
+        notes: [
+          "A valid multiple-entry Schengen, EU or US visa, or a Schengen, EU or US residence permit, removes the need for a BiH visa (up to 30 days per visit).",
+          ...(nat === "SA" || nat === "OM" ? ["BiH waived visas for Saudi and Omani citizens from 1 June to 30 September 2025. Check whether a summer waiver applies to your dates."] : [])
+        ]
+      };
+    }
+  };
+
+  // =====================================================================
+  // BOTSWANA
+  // Sources (checked 2026-11-30):
+  //  https://botswanaembassy.org/node/1682 (Botswana Embassy, Washington: visa-exempt list, visa fees in US$, © 2026)
+  //  https://www.botswanaembassy.or.jp/visa.php (Botswana Embassy, Japan: exempt list, Commonwealth rule and its exceptions)
+  //  https://www.gov.bw/visa-applications/visa-application-tourism-visa ; .../visa-application-visitors-visa ;
+  //    .../visa-application-transit-visa ; .../visa-application-study-visa (apply on evisa.gov.bw, 7 to 14 working days, 6 months passport)
+  //  https://www.gov.bw/residency-and-work/work-permit-application ; https://www.gov.bw/residency-and-work/residence-permit-application
+  //  https://evisa.gov.bw (official eVisa portal)
+  //  https://www.gov.uk/foreign-travel-advice/botswana/entry-requirements (FCDO, 26 Nov 2026: 90 days, 6 months, 3 blank pages)
+  //  https://travel.state.gov/content/travel/en/international-travel/International-Travel-Country-Information-Pages/Botswana.html
+  //    (90 days in 12 months, no visa on arrival) ; https://mzv.gov.cz/jnp/cz/encyklopedie_statu/afrika/botswana/cestovani/visa.html
+  //    (Czech MFA: 90 days a year, Botswana note of 1 Aug 2024)
+  // The two embassy lists differ slightly (the Washington list still names "Yugoslavia"). Serbia and Montenegro, and
+  // Commonwealth members on neither list (Gabon, Togo, Rwanda) return "check". No residence/visa-based exemption was found.
+  // =====================================================================
+  const BW_FREE = S("AO AG AR AU AT BS BH BB BE BZ BR BN BG CA CL CR HR CU CY CZ DK DM DO EE FI FR GM DE GR GD GY VA HK HU IS IE IL IT JM JP KE KI KW LV LS LI LT LU MW MY MV MT MU MX MC MZ NA NR NL NZ NO OM PG PY PE PL PT QA RO RU WS SM SA SC SL SG SK SI SB ZA KR SS ES KN LC VC SZ SE CH TZ TO TT TR TV UG AE GB US UY VU VE ZM ZW FJ");
+  const BW_CHECK = S("GA TG RW RS ME");
+  const BW_EV = "https://evisa.gov.bw";
+  const BW_LIST = "https://botswanaembassy.org/node/1682";
+
+  const BW = {
+    id: "BW", name: "Botswana", flag: "🇧🇼", verified: "2026-11-30",
+    links: [
+      ["Botswana eVisa (official)", BW_EV],
+      ["Countries that don't need a visa (Botswana Embassy, Washington)", BW_LIST],
+      ["Tourism visa (Government of Botswana)", "https://www.gov.bw/visa-applications/visa-application-tourism-visa"]
+    ],
+    evaluate(nat, ctx) {
+      const p = ctx.purpose;
+      const passport = "Valid at least 6 months, with at least 3 blank pages. Make sure it's stamped on entry.";
+      const yf = item("Yellow fever certificate", "Only if you arrive from a country with yellow fever risk.");
+      const kids = item("Children: birth certificate", "Under-18s need a full birth certificate, and parental consent if not travelling with both parents.");
+      if (nat === "BW") return { status: "citizen", summary: "Enter on your Botswana passport." };
+      if (p === "work" || p === "study") return {
+        status: "permit",
+        summary: p === "work" ? "Work needs a work permit (apply at a Labour Office with your job offer) and a residence permit." : "Study needs a study permit and a residence permit. If your nationality needs a visa, you also get a study visa on the eVisa portal.",
+        auth: { name: p === "work" ? "Work permit + residence permit" : "Study permit + residence permit", fee: p === "work" ? "Set by the Department of Labour" : "P1,500 (study permit)", time: p === "work" ? "14 working days" : "7 to 14 working days (visa), 30 working days (residence permit)", url: p === "work" ? "https://www.gov.bw/residency-and-work/work-permit-application" : "https://www.gov.bw/visa-applications/visa-application-study-visa" },
+        checklist: [common.passport(passport), item(p === "work" ? "Employment contract and job offer" : "Acceptance letter and proof of sponsorship", ""), common.photo(), yf]
+      };
+      if (BW_FREE.has(nat)) return {
+        status: "free", stay: "Up to 90 days a year",
+        summary: "No visa needed. The officer writes your allowed days on the entry stamp, and it can be less than 90.",
+        checklist: lightChecklist({ purpose: p, passport, extra: [yf, kids] }),
+        notes: ["Travelling on a temporary or emergency passport? You need a visa.", "There's no visa on arrival."]
+      };
+      if (BW_CHECK.has(nat)) return { status: "check", summary: "We couldn't confirm from Botswana's official lists whether your nationality needs a visa. Ask a Botswana embassy.", checklist: [common.passport(passport), yf], links: [["Botswana eVisa", BW_EV], ["Visa-exempt list (Botswana Embassy)", BW_LIST]] };
+      if (p === "transit") return {
+        status: "evisa",
+        auth: { name: "Transit visa", fee: "Set by Botswana Immigration", time: "7 to 14 working days", url: "https://www.gov.bw/visa-applications/visa-application-transit-visa" },
+        summary: "No visa if you leave on the same aircraft. Otherwise you need a transit visa (up to 7 days, apply online), with onward travel within 3 days.",
+        checklist: [common.passport(passport), common.photo(), common.ticket(), common.stay(), item("Visa for your next country", "If it needs one."), yf]
+      };
+      return {
+        status: "evisa",
+        auth: { name: p === "business" ? "Business visa" : "Tourism visa", fee: p === "business" ? "From US$50 (embassy rate)" : "From US$30 (embassy rate)", time: "7 to 14 working days", url: BW_EV },
+        summary: "Apply online for a visa before you travel. If it isn't printed yet, carry the approval letter: the visa is printed when you arrive.",
+        checklist: visitorChecklist({ purpose: p, passport, form: item("Cover letter", "Explain the reason for your visit and your plans."), extra: [yf, kids] }),
+        notes: ["There's no visa on arrival.", "You can also apply at a Botswana embassy or any immigration office (Form 1)."]
+      };
+    }
+  };
+
+  // =====================================================================
+  // BRUNEI
+  // Sources (checked 2026-11-30):
+  //  https://www.mfa.gov.bn/Pages/Visa-Information.aspx (MFA visa categories A, B, C1-C4, D1-D3 with country lists)
+  //  https://www.mfa.gov.bn/Pages/D1---D90.aspx ; https://www.mfa.gov.bn/Pages/D2---D30.aspx ; https://www.mfa.gov.bn/Pages/D3---D14.aspx
+  //    (visa-free 90/30/14 days; business and professional visits still need a visa; no transit visa needed)
+  //  https://www.mfa.gov.bn/Pages/C1---CS30.aspx (VOA 30 days, BND20/30) ; https://www.mfa.gov.bn/Pages/C2---CM30.aspx ;
+  //    https://www.mfa.gov.bn/Pages/C3---CE14.aspx ; https://www.mfa.gov.bn/pages/c4.aspx (VOA 14 days)
+  //  https://www.mfa.gov.bn/Pages/Category-A.aspx (14 working days) ; https://www.mfa.gov.bn/Pages/Category-B.aspx (3 working days), BND20
+  //  https://www.mfa.gov.bn/Pages/Types-of-Visa.aspx (72-hour transit visa at Brunei International Airport, incl. AU/NZ/US/JP/UK residents)
+  //  http://www.immigration.gov.bn/en/SitePages/Visa,%20Visit%20and%20Diplomatic.aspx ; https://www.imm.gov.bn/ (e-Arrival Card)
+  //  https://www.business.gov.bn/employing-workers/ (foreign worker licence, employment visa, work pass)
+  //  https://www.gov.uk/foreign-travel-advice/brunei/entry-requirements (FCDO, 19 Mar 2026: 90 days, 6 months, e-Arrival)
+  //  https://www.mfa.gov.sg/countries-regions/b/brunei-darussalam/travel-page (Singapore MFA, 30 Nov 2026: 30 days, e-Arrival 3 days ahead)
+  //  https://smartraveller.gov.au/destinations/asia/brunei-darussalam (Australians need a visa)
+  // Slovakia is on both the visa (B) and visa-free (D1) lists; Bolivia, Israel and Thailand (ordinary passports) aren't
+  // listed: all return "check". Transit for other nationalities returns "check". The 2026 exemption amendment order couldn't be read.
+  // =====================================================================
+  const BN_D90 = S("AT BE BG CA HR CY CZ DK EE FI FR DE GR HU IS IE IT LV LI LT LU MT NL NO PL PT RO SI ES SE CH GB US");
+  const BN_D30 = S("JP KR LA MY NZ OM SG TR UA AE");
+  const BN_D14 = S("KH CR HK ID MO MV MM PE PH RU VN TW CN XK");
+  const BN_VOA30 = S("AU KW");
+  const BN_VOA14 = S("SA QA BH");
+  const BN_A = S("AF DZ BR CU EG IQ IR JO KP LB LY MX NG PK SD SY VA");
+  const BN_B = S("AL AD AO AG AR AM AZ BS BD BB BY BZ BJ BT BW BI CV CM CF CG CD RW BA BF TD CL CO KM CI DJ DM DO EC SV GQ ER ET FJ GA GM GE GH GD GT GN GW GY HT HN IN JM KZ KE KI KG LS LR MK MG MW ML MH MR MU FM MD MC MN ME MA MZ NA NR NP NI NE PW PS PA PG PY KN LC VC WS ST SM SN RS SC SL SB SO ZA SS LK SR SZ TZ TL TG TO TT TN TM TV UG UY UZ VU VE YE ZM ZW TJ");
+  const BN_TRANSIT = S("AU IN TJ MN QA BH KW SA");
+  const BN_VISA_URL = "https://www.mfa.gov.bn/Pages/Visa-Information.aspx";
+  const BN_ARRIVAL = "https://www.imm.gov.bn/";
+
+  const BN = {
+    id: "BN", name: "Brunei", flag: "🇧🇳", verified: "2026-11-30",
+    links: [
+      ["Visa categories by country (Brunei MFA)", BN_VISA_URL],
+      ["e-Arrival Card (Immigration Department)", BN_ARRIVAL],
+      ["Visa, visit and diplomatic (Immigration Department)", "http://www.immigration.gov.bn/en/SitePages/Visa,%20Visit%20and%20Diplomatic.aspx"]
+    ],
+    evaluate(nat, ctx) {
+      const p = ctx.purpose;
+      const passport = "Valid at least 6 months from arrival, undamaged, with blank pages.";
+      const arrival = item("e-Arrival Card", "Free. Submit online at least 3 days before you arrive. Not needed if you stay airside in transit.", BN_ARRIVAL);
+      const free = BN_D90.has(nat) || BN_D30.has(nat) || BN_D14.has(nat);
+      if (nat === "BN") return { status: "citizen", summary: "Enter on your Brunei passport. Brunei doesn't recognise dual nationality." };
+      if (p === "work" || p === "study") return {
+        status: "permit",
+        summary: p === "work" ? "Work needs an employment visa and then a work pass. Your employer first gets a Foreign Workers Licence from the Department of Labour." : "Study needs a student visa and a Student Pass, arranged with your school after you get an offer letter.",
+        auth: { name: p === "work" ? "Employment visa + work pass" : "Student visa + Student Pass", fee: p === "work" ? "Set by Immigration (employer pays a security deposit)" : "Set by Immigration", time: p === "work" ? "Licence about 7 working days, visa 3 to 5 working days" : "Varies", url: p === "work" ? "https://www.business.gov.bn/employing-workers/" : "https://www.mfa.gov.bn/Pages/Types-of-Visa.aspx" },
+        checklist: [common.passport(passport), item(p === "work" ? "Job offer from a licensed Brunei employer" : "Offer letter from your school", ""), common.photo(), arrival]
+      };
+      if (!free && !BN_VOA30.has(nat) && !BN_VOA14.has(nat) && !BN_A.has(nat) && !BN_B.has(nat)) return { status: "check", summary: "Brunei's official visa lists don't clearly cover your nationality. Ask a Brunei embassy before you travel.", checklist: [common.passport(passport), arrival], links: [["Visa categories (Brunei MFA)", BN_VISA_URL]] };
+      if (p === "transit") {
+        if (free) return { status: "free", summary: "No transit visa needed.", checklist: [common.passport(passport), common.ticket(), item("e-Arrival Card", "Only if you pass through immigration.", BN_ARRIVAL)] };
+        if (BN_TRANSIT.has(nat) || has(ctx, "pr:AU", "pr:NZ", "pr:US", "pr:JP", "pr:GB")) return {
+          status: "voa",
+          auth: { name: "Transit visa (Brunei International Airport only)", fee: "Not shown on the official page", time: "On arrival", url: "https://www.mfa.gov.bn/Pages/Types-of-Visa.aspx" },
+          summary: "You can get a transit visa on arrival at Brunei International Airport if you fly on within 72 hours. It can't be extended.",
+          checklist: [common.passport(passport), item("Confirmed onward flight", "Leaving within 72 hours."), item("Visa for your next country", "If it needs one."), common.funds(), arrival]
+        };
+        return { status: "check", summary: "We couldn't confirm Brunei's transit rules for your nationality. Ask your airline or a Brunei embassy.", checklist: [common.passport(passport), common.ticket()], links: [["Types of visa (Brunei MFA)", "https://www.mfa.gov.bn/Pages/Types-of-Visa.aspx"]] };
+      }
+      if (p === "business") return {
+        status: "visa",
+        auth: { name: "Business Visit Visa", fee: "Set by Immigration", time: "3 to 5 working days", url: BN_VISA_URL },
+        summary: "Brunei says business visits need a visa, even for visa-free nationalities. A registered Brunei company applies for you, then you get the visa stamped at a Brunei embassy.",
+        checklist: [common.passport(passport), item("Application by your Brunei host company", "Sent to the Visa and Diplomatic Section of the Immigration Department."), item("Approval letter", "Take it to a Brunei embassy for the visa stamp."), common.ticket(), arrival]
+      };
+      if (free) return {
+        status: "free", stay: BN_D90.has(nat) ? "90 days" : BN_D30.has(nat) ? "30 days" : "14 days",
+        summary: "No visa needed for tourism or social visits.",
+        checklist: lightChecklist({ purpose: p, passport, extra: [arrival] }),
+        notes: ["Overstaying can lead to jail, fines or caning."]
+      };
+      if (BN_VOA30.has(nat) || BN_VOA14.has(nat)) return {
+        status: "voa", stay: BN_VOA30.has(nat) ? "30 days" : "14 days",
+        auth: { name: "Visa on arrival", fee: BN_VOA30.has(nat) || nat === "BH" ? "BND20 single / BND30 multiple" : "BND20", time: "On arrival", url: BN_VISA_URL },
+        summary: "Get a visa on arrival. The visa form is handed out on incoming flights.",
+        checklist: lightChecklist({ purpose: p, passport, extra: [arrival] })
+      };
+      return {
+        status: "visa",
+        auth: { name: "Social Visit Visa", fee: "BND20", time: BN_A.has(nat) ? "14 working days" : "3 working days", url: BN_VISA_URL },
+        summary: "You need a visa before you travel. Apply in person at a Brunei embassy, or by courier if there's none in your country.",
+        checklist: visitorChecklist({ purpose: p, passport, photoSpec: "Two recent passport-size photos.", form: item("Visa application form", "From the Brunei MFA website.", "https://www.mfa.gov.bn/Pages/Download-Visa-Form.aspx"), extra: [arrival] })
+      };
+    }
+  };
+
+  // =====================================================================
+  // BURKINA FASO
+  // Sources (checked 2026-11-30):
+  //  https://www.visaburkina.bf/en/ (official visa portal, Ministry of Security: eVisa, up to 90 days)
+  //  https://www.visaburkina.bf/en/entry-visas-to-burkina-faso-the-short-term-visa/ (short-stay visa fees in F CFA; work needs labour minister's approval)
+  //  https://www.visaburkina.bf/en/entry-visas-to-burkina-faso-the-long-term-visa/ (long-stay visa: studies 110,000, business 187,000 F CFA)
+  //  https://www.visaburkina.bf/en/entry-visas-to-burkina-faso-the-transit-visa/ (transit visa, up to 5 days, 22,000 F CFA)
+  //  https://www.visaburkina.bf/en/get-your-visa-online/ (decision in about 72 hours) ; https://www.visaburkina.bf/en/burkina-faso-entry-conditions/ (information sheet at the border)
+  //  https://gouvernement.gov.bf/actualites/synthese-du-conseils-des-ministres-du-11-septembre-2025-gratuite-de-visa-pour-les-ressortissants-africains/
+  //    (11 Sep 2025: visa free of charge for all African nationals, "la gratuité ne signifie pas exemption de visa")
+  //  https://www.lesahel.org/declaration-du-college-des-chefs-detat-de-la-confederation-des-etats-du-sahel-aes-sur-la-libre-circulation-le-droit-de-residence-et-detablissement-des-ressortissants-de-la-cedeao/
+  //    (AES heads of state declaration, Bamako 14 Dec 2024: AES is a visa-free space for ECOWAS nationals; Niger state newspaper copy)
+  //  https://gouvernement.gov.bf/communiques/communique-du-gouvernement-du-30-12-2025/ (31 Dec 2025: communiqué on restricting visas for US nationals; scanned PDF, unreadable)
+  //  https://www.mfa.gov.sg/countries-regions/b/burkina-faso/travel-page (Singapore MFA, 30 Nov 2026: 30 days visa-free)
+  //  https://www.mofa.gov.ae/travel-updates?code=BFA (UAE MOFA, 27 Jun 2026: visa exempt 90 days; travel ban for UAE citizens)
+  //  https://www.gov.uk/foreign-travel-advice/burkina-faso/entry-requirements (FCDO, 26 Nov 2026) ; https://travel.gc.ca/destinations/burkina-faso (14 Oct 2026)
+  // Left as "check": US citizens (reciprocal visa restriction, details unreadable), Hong Kong and Morocco (exemptions not on an
+  // official page), and airside transit.
+  // =====================================================================
+  const BF_ECOWAS = S("BJ CV CI GM GH GN GW LR NG SN SL TG ML NE");
+  const BF_AFRICA = S("ZA DZ AO BW BI CM KM DJ EG ER SZ ET GA GQ KE LS LY MG MW MU MR MZ NA UG CF CG CD RW ST SC SO SD SS TZ TD TN ZM ZW");
+  const BF_EV = "https://www.visaburkina.bf/en/";
+
+  const BF = {
+    id: "BF", name: "Burkina Faso", flag: "🇧🇫", verified: "2026-11-30",
+    links: [
+      ["Visa Burkina (official eVisa portal)", BF_EV],
+      ["Apply online (eVisa)", "https://applicant.visaburkina.bf"],
+      ["Entry conditions (Visa Burkina)", "https://www.visaburkina.bf/en/burkina-faso-entry-conditions/"]
+    ],
+    evaluate(nat, ctx) {
+      const p = ctx.purpose;
+      const passport = "Valid for your whole stay, with 2 blank pages. Airlines may expect 6 months.";
+      const yf = item("Yellow fever certificate", "Mandatory for all travellers, checked at the border.");
+      const sheet = item("Arrival information sheet", "Filled in, dated and signed at the border.");
+      if (nat === "BF") return { status: "citizen", summary: "Enter on your Burkinabè or AES passport." };
+      if (nat === "US") return {
+        status: "check",
+        summary: "On 30 December 2025 Burkina Faso announced it is restricting visas for US citizens, in reply to US restrictions. We couldn't read the details. Ask a Burkina Faso embassy before you plan travel.",
+        checklist: [common.passport(passport), yf],
+        links: [["Government communiqué (30 Dec 2025)", "https://gouvernement.gov.bf/communiques/communique-du-gouvernement-du-30-12-2025/"], ["Visa Burkina", BF_EV]],
+        warn: ["The UK and Canadian governments advise against all travel to Burkina Faso."]
+      };
+      if (p === "work" || p === "study") return {
+        status: "permit",
+        summary: p === "work" ? "Work needs prior approval from the Minister of Labour and a long-stay visa (over 90 days). Your employer starts the process." : "Study needs a studies visa: short-stay up to 90 days, or long-stay for a full course.",
+        auth: { name: p === "work" ? "Labour approval + long-stay visa" : "Studies visa", fee: BF_AFRICA.has(nat) ? "Visa free of charge for African nationals" : p === "work" ? "Long-stay business visa 187,000 F CFA" : "55,000 F CFA (up to 90 days) or 110,000 F CFA (long stay)", time: "Varies", url: p === "work" ? "https://www.visaburkina.bf/en/entry-visas-to-burkina-faso-the-short-term-visa/" : "https://www.visaburkina.bf/en/entry-visas-to-burkina-faso-the-long-term-visa/" },
+        checklist: [common.passport(passport), item(p === "work" ? "Employment contract approved by the labour administration" : "Proof of enrolment", ""), item("Medical certificate", "Showing no contagious disease."), common.insurance("Health insurance for the whole stay is required."), yf],
+        ...(BF_ECOWAS.has(nat) ? { notes: ["You can enter without a visa, but you still need the right approval to work or study. ECOWAS nationals don't need a residence permit but do need a consular ID card."] } : {})
+      };
+      if (BF_ECOWAS.has(nat)) return {
+        status: "free", stay: "Up to 90 days",
+        summary: "No visa needed: the AES countries (Burkina Faso, Mali, Niger) keep visa-free entry for ECOWAS nationals.",
+        checklist: [item("Passport or national ID card", "Valid for your whole stay."), common.ticket(), yf, sheet]
+      };
+      if (nat === "SG" && p !== "transit") return { status: "free", stay: "30 days", summary: "No visa needed for stays up to 30 days.", checklist: [common.passport("Valid at least 6 months after you leave."), common.ticket(), common.funds(), yf, sheet] };
+      if (nat === "AE" && p !== "transit") return {
+        status: "free", stay: "90 days (renewable)",
+        summary: "No visa needed for UAE citizens.",
+        checklist: [common.passport(passport), common.ticket(), yf, sheet],
+        warn: ["The UAE government currently bans its citizens from travelling to Burkina Faso."]
+      };
+      if (p === "transit") return {
+        status: "check",
+        summary: "If you leave the airport you need a transit visa (up to 5 days, 22,000 F CFA). We couldn't confirm the rules for staying airside. Ask your airline.",
+        checklist: [common.passport(passport), common.ticket(), yf],
+        links: [["Transit visa (Visa Burkina)", "https://www.visaburkina.bf/en/entry-visas-to-burkina-faso-the-transit-visa/"]]
+      };
+      if (nat === "HK" || nat === "MA") return {
+        status: "check",
+        summary: "Your nationality may be visa-free, but we couldn't confirm this on an official page. Ask a Burkina Faso embassy, or apply for an eVisa to be safe.",
+        checklist: [common.passport(passport), yf],
+        links: [["Visa Burkina", BF_EV]]
+      };
+      const african = BF_AFRICA.has(nat);
+      return {
+        status: "evisa", stay: "Up to 90 days",
+        auth: { name: "Burkina Faso eVisa", fee: african ? "Free for African nationals (since September 2025)" : p === "business" ? "77,000 F CFA single / 93,500 F CFA multiple" : "33,000 F CFA single / 55,000 F CFA multiple", time: "About 72 hours", url: "https://applicant.visaburkina.bf" },
+        summary: african ? "You need a visa, but it's free for African nationals. Apply online before you travel." : "Apply online for an eVisa before you travel. Print it and show it when boarding and on arrival.",
+        checklist: visitorChecklist({ purpose: p, passport, photoSpec: "2 recent colour photos, 3.5 x 4.5 cm, white background.", insurance: "Health insurance for the whole stay is required.", extra: [item("Medical certificate", "Showing no contagious disease."), ...(p === "tourism" ? [item("Hotel booking", "Required for a tourist visa.")] : []), yf, sheet] }),
+        notes: ["Official sources don't offer a visa on arrival: get your eVisa before you fly.", "An express visa (104,500 F CFA) exists for urgent trips."],
+        warn: ["The UK and Canadian governments advise against all travel to Burkina Faso."]
+      };
+    }
+  };
+
+  // =====================================================================
+  // BURUNDI
+  // Sources (checked 2026-11-30):
+  //  https://www.gov.uk/foreign-travel-advice/burundi/entry-requirements (FCDO, 21 May 2026: apply online for a validation certificate,
+  //    visa issued on arrival, US$90 for one month; 6 months passport validity; yellow fever mandatory)
+  //  https://travel.gc.ca/destinations/burundi (25 Aug 2026: online visa certificate, visa on arrival at Bujumbura airport; yellow fever)
+  //  https://www.diplomatie.gouv.fr/fr/information-par-pays/burundi/conseils-aux-voyageurs-entree-sejour (15 Sep 2026: apply at migration.gov.bi, US$90 at the airport)
+  //  https://www.ambabulondres.mae.gov.bi/visa/ (Burundi embassy London: EAC and DRC nationals need no visa)
+  //  https://www.mae.gov.bi/en/free-visa/ (MFA: free EAC access visa, 1 to 6 months; free EAC study visa; free CEPGL access visa)
+  //  https://www.mae.gov.bi/en/transit-visa/ (MFA: transit visa US$40, 3 days, granted at any entry point)
+  //  https://www.mae.gov.bi/visa-detablissement/ (MFA: establishment visa US$500, 2 years; work contract needed) ; https://www.mae.gov.bi/permis-de-travail/ (empty page)
+  //  https://presidence.gov.bi/2024/11/02/le-president-ndayishimiye-prend-les-renes-du-comesa/ (Presidency, 2 Nov 2024: short-stay visa waived for COMESA members)
+  // migration.gov.bi couldn't be read. The COMESA waiver isn't shown on any immigration or embassy page, so non-EAC COMESA nationals
+  // return "check". Airside transit and the student visa for non-EAC nationals weren't on an official page.
+  // =====================================================================
+  const BI_EAC = S("KE UG TZ RW CD SS SO");
+  const BI_COMESA = S("KM DJ EG ER SZ ET LY MG MW MU SC SD TN ZM ZW");
+  const BI_EV = "https://www.migration.gov.bi/";
+
+  const BI = {
+    id: "BI", name: "Burundi", flag: "🇧🇮", verified: "2026-11-30",
+    links: [
+      ["Online visa application (Commissariat Général des Migrations)", BI_EV],
+      ["Visa-free and free visas (Burundi MFA)", "https://www.mae.gov.bi/en/free-visa/"],
+      ["Transit visa (Burundi MFA)", "https://www.mae.gov.bi/en/transit-visa/"]
+    ],
+    evaluate(nat, ctx) {
+      const p = ctx.purpose;
+      const passport = "Valid at least 6 months after you arrive, with one blank page.";
+      const yf = item("Yellow fever certificate", "Mandatory for all travellers.");
+      if (nat === "BI") return { status: "citizen", summary: "Enter on your Burundian passport." };
+      if (p === "work" || p === "study") {
+        if (p === "study" && BI_EAC.has(nat)) return {
+          status: "permit",
+          summary: "Study needs an EAC study visa. It's free and valid for a year.",
+          auth: { name: "EAC study visa", fee: "Free", time: "Varies", url: "https://www.mae.gov.bi/en/free-visa/" },
+          checklist: [common.passport(passport), item("Admission letter", "From your school or university in Burundi."), yf]
+        };
+        return {
+          status: "permit",
+          summary: p === "work" ? "Work needs a work permit and an establishment visa, issued by the Commissariat Général des Migrations. Your employer provides the contract." : "Study needs a visa arranged before you travel. We couldn't find the official student visa page: ask a Burundi embassy.",
+          auth: { name: p === "work" ? "Work permit + establishment visa" : "Student visa", fee: p === "work" ? "Establishment visa US$500 (2 years)" : "Set by the Burundi government", time: "Varies", url: p === "work" ? "https://www.mae.gov.bi/visa-detablissement/" : BI_EV },
+          checklist: [common.passport(passport), item(p === "work" ? "Employment contract and service certificate" : "Admission letter", ""), common.photo(), yf],
+          ...(BI_EAC.has(nat) ? { notes: ["You can enter without a visa, but you still need a work permit to work."] } : {})
+        };
+      }
+      if (BI_EAC.has(nat)) return {
+        status: "free", stay: "1 to 6 months (free EAC access visa)",
+        summary: "No visa needed: East African Community citizens enter free of charge.",
+        checklist: [common.passport(passport), common.ticket(), yf]
+      };
+      if (BI_COMESA.has(nat)) return {
+        status: "check",
+        summary: "Burundi's President announced in November 2024 that COMESA citizens no longer need a short-stay visa, but immigration pages don't show it yet. Check with a Burundi embassy, or apply online to be safe.",
+        checklist: [common.passport(passport), yf],
+        links: [["COMESA announcement (Presidency)", "https://presidence.gov.bi/2024/11/02/le-president-ndayishimiye-prend-les-renes-du-comesa/"], ["Online visa application", BI_EV]]
+      };
+      if (p === "transit") return {
+        status: "voa", stay: "Up to 3 days",
+        auth: { name: "Transit visa (apply online, issued on arrival)", fee: "US$40", time: "Apply online before you fly", url: BI_EV },
+        summary: "If you leave the airport you need a transit visa: apply online first, then it's issued on arrival. We couldn't confirm the rules for staying airside.",
+        checklist: [common.passport(passport), item("Validation certificate", "Printed copy of the certificate emailed after you apply online."), common.ticket(), yf]
+      };
+      return {
+        status: "voa", stay: "1 month (extendable in Burundi)",
+        auth: { name: "Visa on arrival (apply online first)", fee: "US$90 for one month", time: "Apply online before you fly", url: BI_EV },
+        summary: "Apply online first for a validation certificate, then get your visa on arrival at Bujumbura airport.",
+        checklist: lightChecklist({ purpose: p, passport, auth: item("Validation certificate", "Printed copy of the certificate emailed after you apply online."), extra: [yf] }),
+        notes: ["You can also get a visa in advance from a Burundi embassy.", "The Burundi–Rwanda land border is closed."]
+      };
+    }
+  };
+
+  // =====================================================================
+  // CABO VERDE
+  // Sources (checked 2026-11-30):
+  //  https://www.gov.cv/en/paises-isentos-de-visto-para-cabo-verde (GOV.CV: 67 visa-exempt nationalities and stay; EASE + TSA for all)
+  //  https://www.gov.cv/en/paises-com-visto-obrigatorio-para-cabo-verde (GOV.CV: 91 nationalities that need a visa before travelling)
+  //  https://www.gov.cv/en/pedir-visto (visa fee 4,898 CVE; apply at embassies/consulates; all foreigners pre-register on EASE)
+  //  https://boe.incv.cv/Bulletins/DownloadAct?id=89461 (Despacho 244/GMAI/2025 as corrected 22-23 Jan 2026: prior entry/transit visa
+  //    from 1 Jan 2026 for the 91; exempts holders of EU, IS, LI, UK, SM, CH, VA, BR, CA and US residence permits)
+  //  https://boe.incv.cv/Bulletins/DownloadAct?id=114435 (Decree-Law 49/2026, 3 Nov 2026: online visa platform for the 91, no visa
+  //    on arrival for them; TSA 4,400 CVE on international flights, in force 4 Nov 2026)
+  //  https://portalconsular.mnec.gov.cv/en/vistos and https://portalconsular.mnec.gov.cv/en/perguntas-frequentes (MNEC: visa types,
+  //    residence visa for work/study, 4-day transit visa, TSA exemptions incl. transit passengers and under-2s, 6-month passport rule)
+  //  https://www.ease.gov.cv/ (official pre-registration portal)
+  //  https://www.gov.uk/foreign-travel-advice/cape-verde/entry-requirements (FCDO, 28 Jul 2026: 30 days, EASE 5 days ahead, double fee
+  //    without pre-registration from 1 Jul 2026, 6-month passport, yellow fever only from risk countries)
+  //  https://travel.gc.ca/destinations/cabo-verde (26 May 2026: 30 days visa-free, business visa needed for Canadians)
+  // Nationalities on neither GOV.CV list (e.g. IN, JP, AU, TR, CM) return "check": the official FAQ mentions buying a tourist visa at
+  // entry, but no official page confirms who can. Cuba ("duration of mission") and airside transit for these also return "check".
+  // Puerto Rico and Tokelau are on the visa list but not in countries.js. The online visa platform's launch isn't confirmed.
+  // =====================================================================
+  const CV_30 = S("AD AT BE BR BG CA CN HR CY CZ DK EE FI FR DE GR HK HU IS IE IT LV LI LT LU MT MC MA NL NO PL PT RO SM SG SK SI ZA ES SE CH TL GB US VA");
+  const CV_60 = S("RU ST");
+  const CV_90 = S("BJ BF GM GH GN CI LR MO ML NE NG SN SL KR TG");
+  const CV_180 = S("AO GW MZ UA");
+  const CV_VISA = S("AF DZ AM AZ BH BD BY BO BW BN BI BT KH KZ TD CL CO KM CG KP CR DJ DM EG SV EC ER SZ ET PH GA GT GY HT HN YE ID IR IQ JM JO KI LA LS LB LY MG MW MR MX MN MM NA NR NP NI OM PS PW PA PG PK PY PE KG CF CD DO WS SY SO LK SD SS SR TJ TZ TO TT TN TM TV UG UZ VU VE VN ZM ZW");
+  const CV_EASE = "https://www.ease.gov.cv/";
+  const CV_VISA_URL = "https://www.gov.cv/en/pedir-visto";
+  const CV_CONS = "https://portalconsular.mnec.gov.cv/en/vistos";
+
+  const CV = {
+    id: "CV", name: "Cabo Verde", flag: "🇨🇻", verified: "2026-11-30",
+    links: [
+      ["EASE pre-registration and airport fee (official)", CV_EASE],
+      ["Visa-free nationalities (GOV.CV)", "https://www.gov.cv/en/paises-isentos-de-visto-para-cabo-verde"],
+      ["Nationalities that need a visa (GOV.CV)", "https://www.gov.cv/en/paises-com-visto-obrigatorio-para-cabo-verde"],
+      ["Visas (Cabo Verde Consular Portal)", CV_CONS]
+    ],
+    evaluate(nat, ctx) {
+      const p = ctx.purpose;
+      const passport = "Valid at least 6 months on arrival.";
+      const ease = item("EASE pre-registration and airport fee", "Register at ease.gov.cv at least 5 days before you arrive and pay the Airport Security Fee (4,400 CVE). Without it you pay double at the border. Under-2s are exempt from the fee.", CV_EASE);
+      const yf = item("Yellow fever certificate", "Only if you arrive from a country with yellow fever risk.");
+      const resPR = has(ctx, "pr:US", "pr:CA", "pr:GB", "pr:EU");
+      if (nat === "CV") return { status: "citizen", summary: "Enter on your Cabo Verdean passport. No pre-registration or airport fee." };
+      if (p === "work" || p === "study") return {
+        status: "permit",
+        summary: p === "work" ? "Work needs a residence visa (or a temporary visa for short professional work), then a residence permit. Residence visas are decided in Cabo Verde by the Foreigners and Borders Directorate (DEF)." : "Study longer than a year needs a residence visa, then a residence permit. Shorter courses use a temporary visa.",
+        auth: { name: p === "work" ? "Residence visa (professional activity)" : "Residence visa (higher education)", fee: "Set by the Cabo Verde government", time: "Varies", url: CV_CONS },
+        checklist: [common.passport(passport), item(p === "work" ? "Employment contract or proof of professional activity" : "Admission letter", ""), common.funds(), item("Criminal record certificate", "May be needed, translated into Portuguese."), item("Health and vaccination certificates", ""), ease]
+      };
+      const stay = CV_30.has(nat) ? "30 days" : CV_60.has(nat) ? "60 days" : CV_90.has(nat) ? "90 days" : CV_180.has(nat) ? "180 days" : null;
+      if (stay) return {
+        status: "free", ...(p === "transit" ? {} : { stay }),
+        summary: p === "transit" ? "No visa needed. Transit passengers don't pay the airport fee." : "No visa needed, but you must pre-register on EASE and pay the airport fee before you travel.",
+        checklist: p === "transit" ? [common.passport(passport), common.ticket()] : lightChecklist({ purpose: p, passport, extra: [ease, yf] }),
+        notes: ["To stay longer, apply for a visa at a Cabo Verde embassy or consulate before your visa-free period ends.", ...(nat === "CA" && p === "business" ? ["Canada's travel advice says Canadians need a visa for business. Check with a Cabo Verde embassy."] : [])]
+      };
+      if (CV_VISA.has(nat) && resPR) return {
+        status: "resident",
+        summary: "No advance visa needed: holders of a valid US, Canadian, UK or EU residence permit are exempt from Cabo Verde's prior-visa rule. You still pre-register on EASE.",
+        checklist: [common.passport(passport), item("Your residence permit", "Must be valid and let you return to the issuing country. Norwegian permits aren't on the official list."), common.ticket(), ...(p === "transit" ? [] : [ease, yf])]
+      };
+      if (CV_VISA.has(nat)) return {
+        status: "visa",
+        auth: { name: p === "transit" ? "Transit visa" : "Cabo Verde visa", fee: "4,898 CVE", time: "Varies", url: CV_VISA_URL },
+        summary: p === "transit" ? "You need a transit or airport transit visa before you travel, even to change planes." : "You need a visa before you travel, from a Cabo Verde embassy or consulate. There's no visa on arrival for your nationality.",
+        checklist: p === "transit" ? [common.passport(passport), common.ticket(), item("Visa for your next destination", "If needed.")] : visitorChecklist({ purpose: p, passport, extra: [ease, yf] }),
+        notes: ["A November 2026 law allows these visas to be requested online, but EASE still directs applicants to embassies. Check before you apply.", "A valid US, Canadian, UK or EU residence permit removes the need for an advance visa."]
+      };
+      if (p === "transit") return { status: "check", summary: "We couldn't confirm Cabo Verde's transit rules for your nationality. Ask your airline.", checklist: [common.passport(passport), common.ticket()], links: [["Visas (Cabo Verde Consular Portal)", CV_CONS]] };
+      return {
+        status: "check",
+        summary: nat === "CU" ? "Cuban nationals are exempt only for official missions. Ask a Cabo Verde embassy." : "Your nationality isn't on Cabo Verde's visa-free or visa-required lists. Official pages mention buying a tourist visa (4,898 CVE) on arrival or with EASE pre-registration, but we couldn't confirm it applies to you. Ask a Cabo Verde embassy.",
+        checklist: [common.passport(passport), ease, common.ticket(), common.funds(), yf],
+        links: [["Visa information (GOV.CV)", CV_VISA_URL], ["EASE pre-registration", CV_EASE]]
+      };
+    }
+  };
+
+  // =====================================================================
+  // CAMEROON
+  // Sources (checked 2026-11-30):
+  //  https://www.evisacam.cm/ (official consular services portal: online visa applications)
+  //  https://www.prc.cm/files/47/4a/a3/a84330acd666b5684ff46711e2b7669e.pdf (Decree 2023/047, 2 Mar 2023: visas applied for and paid
+  //    online only, decision within 3 days or 24h express, biometrics and visa printed at border post; transit visa max 5 days,
+  //    short stay max 6 months, long stay max 12 months; only long-stay visa allows work or study; work contract endorsed by the
+  //    Employment Minister; carte de séjour / carte de résident)
+  //  https://prc.cm/files/b0/d6/cc/836c05f5343abd438e0cd3fd4375bb1c.pdf (Presidency, 31 Oct 2017: CEMAC free movement in force in Cameroon)
+  //  https://ambacamcaire.com/consular-services/general-info/exemption-to-the-requirement-of-an-entry-visa/ (Embassy of Cameroon,
+  //    Cairo, modified 8 Sep 2024: NG, CG, CF, TD exempt)
+  //  https://www.cameroonembassyusa.org/main23/Images/documents_folder/EVisaRequirements.pdf (Embassy in Washington, Jan 2026:
+  //    fees US$181.82 / US$272.73, 3 business days, yellow fever certificate for all over 1 year, 6-month passport)
+  //  https://cameroonhighcommission.co.uk/faq-e-visa.html (High Commission London, 2026: €153 short stay, €229 express, up to 72h)
+  //  https://www.gov.uk/foreign-travel-advice/cameroon/entry-requirements (FCDO, 12 Nov 2026: eVisa, no visa on arrival, eVisa only
+  //    at airports, 6-month passport, yellow fever certificate)
+  //  https://www.diplomatie.gouv.fr/fr/information-par-pays/cameroun/conseils-aux-voyageurs-entree-sejour (France MFA, 5 Nov 2026)
+  // Airside transit (no official rule found) returns "check". Stay limits for visa-exempt nationals aren't on an official page.
+  // Other bilateral exemptions for ordinary passports, if any, couldn't be confirmed.
+  // =====================================================================
+  const CM_FREE = S("CF CG GA GQ TD NG");
+  const CM_EV = "https://www.evisacam.cm/";
+
+  const CM = {
+    id: "CM", name: "Cameroon", flag: "🇨🇲", verified: "2026-11-30",
+    links: [
+      ["Cameroon eVisa (official)", CM_EV],
+      ["eVisa FAQ (High Commission, London)", "https://cameroonhighcommission.co.uk/faq-e-visa.html"],
+      ["Visa exemptions (Embassy of Cameroon, Cairo)", "https://ambacamcaire.com/consular-services/general-info/exemption-to-the-requirement-of-an-entry-visa/"]
+    ],
+    evaluate(nat, ctx) {
+      const p = ctx.purpose;
+      const passport = "Valid at least 6 months after you arrive.";
+      const yf = item("Yellow fever certificate", "Mandatory for everyone over 1 year old.");
+      if (nat === "CM") return { status: "citizen", summary: "Enter on your Cameroonian passport or ID card." };
+      if (p === "work" || p === "study") return {
+        status: "permit",
+        summary: p === "work" ? "Work needs a long-stay visa, applied for online, with a work contract endorsed by the Ministry of Employment. Then apply for a residence card (carte de séjour)." : "Study needs a long-stay visa, applied for online, with your enrolment certificate. Then apply for a residence card (carte de séjour).",
+        auth: { name: "Long-stay visa", fee: "Set by the Cameroon mission where you apply (e.g. US$272.73 in the US)", time: "About 3 working days", url: CM_EV },
+        checklist: [common.passport(passport), item(p === "work" ? "Work contract endorsed by the Ministry of Employment" : "Enrolment certificate from a Cameroonian institution", ""), common.funds(), yf],
+        ...(CM_FREE.has(nat) ? { notes: ["You can visit without a visa, but you may still need the right papers to work or study. Check with a Cameroon embassy."] } : {})
+      };
+      if (CM_FREE.has(nat)) return {
+        status: "free",
+        summary: ["CF", "CG", "GA", "GQ", "TD"].includes(nat) ? "No visa needed: free movement for CEMAC citizens." : "No visa needed for Nigerian citizens.",
+        checklist: lightChecklist({ purpose: p, passport, extra: [yf] })
+      };
+      if (p === "transit") return {
+        status: "check",
+        summary: "We couldn't find an official rule for staying airside. If you leave the airport you need a transit visa (eVisa, up to 5 days). Ask your airline.",
+        checklist: [common.passport(passport), common.ticket(), yf],
+        links: [["Cameroon eVisa (official)", CM_EV]]
+      };
+      return {
+        status: "evisa",
+        auth: { name: "Cameroon eVisa (short stay)", fee: "Set by the mission for where you live (e.g. €153 via London, US$181.82 via Washington); express costs more", time: "Up to 3 working days (24 hours express)", url: CM_EV },
+        summary: "Apply online for an eVisa at least 10 days before you travel. You give fingerprints and get the visa printed on arrival at the airport.",
+        checklist: visitorChecklist({ purpose: p, passport, photo: false, extra: [yf, item("Invitation or hotel booking", "Invitations must be legalised by the police in Cameroon.")] }),
+        notes: ["There's no visa on arrival without an approved eVisa.", "eVisas are only valid at Yaoundé and Douala airports. Arriving by land or sea needs a visa from an embassy.", "Apply through the Cameroon mission that covers the country where you live."]
+      };
+    }
+  };
+
+  // =====================================================================
+  // CENTRAL AFRICAN REPUBLIC
+  // Sources (checked 2026-11-30):
+  //  https://paris.diplomatie.gouv.cf/services/24/visa-court-sejour (CAR Embassy Paris: short-stay visa, online or paper form,
+  //    passport + 2 photos; latest news item on page 14 Sep 2023) ; https://paris.diplomatie.gouv.cf/nos-services (visa long séjour listed)
+  //  https://sgg.cg/fr/droit-rgional/cemac.html?page=2 (Congo government legal register: CEMAC Additional Act 01/13-CEMAC-070 U-CCE-SE,
+  //    25 Jun 2013, "suppression du visa pour tous les ressortissants de la CEMAC")
+  //  https://au.int/fr/pressreleases/20171103/communique-du-president-de-la-commission-de-l%E2%80%99union-africaine-sur-la-libre
+  //    (AU Commission, 3 Nov 2017: free movement in force in all six CEMAC states incl. CAR)
+  //  https://www.gov.uk/foreign-travel-advice/central-african-republic/entry-requirements (FCDO, 28 May 2026: visa needed, apply via
+  //    Paris embassy, passport 6 months, yellow fever certificate required)
+  //  https://travel.gc.ca/destinations/central-african-republic (14 Oct 2026: visa required, 6 months beyond departure, YF for all)
+  //  https://www.diplomatie.gouv.fr/files/files/pdf/cav/R%C3%A9publique%20centrafricaine%20-%20Minist%C3%A8re%20de%20l%27Europe%20et%20des%20Affaires%20%C3%A9trang%C3%A8res.pdf
+  //    (France MFA travel advice,
+  //    15 Sep 2026: visa obligatoire, YF certificate at entry, 6 months after departure)
+  //  https://travel.state.gov/content/travel/en/international-travel/International-Travel-Country-Information-Pages/CentralAfricanRepublic.html
+  //    (11 Dec 2023: visa required for US citizens, no visa on arrival, YF from 9 months)
+  // No official eVisa, visa-free list or residence-permit exemption was found. Non-CEMAC African nationalities (possible bilateral
+  // exemptions) and UAE (reported visa on arrival, unconfirmed) return "check", as do transit and the long-stay visa details.
+  // =====================================================================
+  const CF_CEMAC = S("CM CG GA GQ TD");
+  const CF_AFRICA = S("DZ AO BJ BW BF BI CV KM CD CI DJ EG ER SZ ET GM GH GN GW KE LS LR LY MG MW ML MR MU MA MZ NA NE NG RW ST SN SC SL SO SS SD TZ TG TN UG ZM ZW");
+  const CF_EMB = "https://paris.diplomatie.gouv.cf/services/24/visa-court-sejour";
+
+  const CF = {
+    id: "CF", name: "Central African Republic", flag: "🇨🇫", verified: "2026-11-30",
+    links: [
+      ["Short-stay visa (CAR Embassy in Paris)", CF_EMB],
+      ["Entry requirements (UK FCDO)", "https://www.gov.uk/foreign-travel-advice/central-african-republic/entry-requirements"]
+    ],
+    evaluate(nat, ctx) {
+      const p = ctx.purpose;
+      const passport = "Valid at least 6 months beyond your departure, with a blank page.";
+      const yf = item("Yellow fever certificate", "Required for all travellers aged 9 months and over. You'll be checked at the border.");
+      if (nat === "CF") return { status: "citizen", summary: "Enter on your Central African passport or ID card." };
+      if (p === "work" || p === "study") return {
+        status: "permit",
+        summary: CF_CEMAC.has(nat) ? "As a CEMAC national you don't need a visa to enter, but ask a CAR embassy what permit you need to work or study." : "Work or study needs a long-stay visa from a CAR embassy. We couldn't read the official page, so ask the embassy what's needed.",
+        auth: { name: "Long-stay visa (visa long séjour)", fee: "Set by the embassy", time: "Varies", url: "https://paris.diplomatie.gouv.cf/services/7/visa-long-sejour" },
+        checklist: [common.passport(passport), common.photo(), item(p === "work" ? "Employment contract" : "Admission letter", ""), yf]
+      };
+      if (CF_CEMAC.has(nat) && p !== "transit") return {
+        status: "free",
+        summary: "No visa needed: CEMAC citizens move freely between member states.",
+        checklist: lightChecklist({ purpose: p, passport, extra: [yf] })
+      };
+      if (p === "transit") return { status: "check", summary: "We couldn't find the Central African Republic's transit rules on an official page. Ask your airline or a CAR embassy.", checklist: [common.passport(passport), common.ticket(), yf], links: [["CAR Embassy in Paris", CF_EMB]] };
+      if (CF_AFRICA.has(nat) || nat === "AE") return {
+        status: "check",
+        summary: "The Central African Republic doesn't publish its visa-free list. Some African countries have visa deals with it, so ask a CAR embassy before you travel.",
+        checklist: [common.passport(passport), yf], links: [["CAR Embassy in Paris", CF_EMB]]
+      };
+      return {
+        status: "visa",
+        auth: { name: "CAR short-stay visa", fee: "Set by the embassy", time: "Varies", url: CF_EMB },
+        summary: "You need a visa before you travel, from a Central African Republic embassy. Where there's no CAR embassy, ask the French embassy.",
+        checklist: visitorChecklist({ purpose: p, passport, photoSpec: "2 passport photos.", extra: [yf] }),
+        notes: ["There's no visa on arrival and no eVisa.", "Declare all cash when you arrive."]
+      };
+    }
+  };
+
+  // =====================================================================
+  // CHAD
+  // Sources (checked 2026-11-30):
+  //  https://evisa.td (official eVisa platform, Direction de l'Emigration et de l'Immigration: 22 exempt countries, apply 7 to 90 days
+  //    ahead, documents, yellow fever proof checked on arrival, no refunds)
+  //  https://evisa.td/articles/8/nouvelles-tarifications-des-visas-en-republique-du-tchad (11 May 2026: all visas online only;
+  //    visas issued outside evisa.td invalid after 21 May 2026; new fees under Arrêté conjoint 033/PR/PM/MFBEPCI/MSPI/2026, amounts not shown)
+  //  https://www.gov.uk/foreign-travel-advice/chad/entry-requirements (FCDO, 12 Nov 2026: visa, evisa.td, police registration after 72 hours)
+  //  https://travel.gc.ca/destinations/chad (2 Nov 2026: 6 months beyond departure, register with police within 72 hours, onward ticket)
+  //  https://travel.state.gov/content/travel/en/international-travel/International-Travel-Country-Information-Pages/Chad.html (YF required, 2 blank pages)
+  // Bermuda and Cook Islands are on Chad's exempt list but not in our country list. Fees, stay length and processing time aren't on an
+  // official page. US citizens return "check" (Chad announced a suspension of visas for US citizens in June 2025; current status not on an
+  // official page). Transit returns "check". No residence-permit exemption found.
+  // =====================================================================
+  const TD_FREE = S("BB BJ BF CM CG CI DM GA GQ ML MR FM NE NG CF RW VC SR TG");
+  const TD_EV = "https://evisa.td";
+
+  const TD = {
+    id: "TD", name: "Chad", flag: "🇹🇩", verified: "2026-11-30",
+    links: [
+      ["Chad eVisa (official)", TD_EV],
+      ["Online visas and new fees (Chad eVisa, May 2026)", "https://evisa.td/articles/8/nouvelles-tarifications-des-visas-en-republique-du-tchad"]
+    ],
+    evaluate(nat, ctx) {
+      const p = ctx.purpose;
+      const passport = "Valid at least 6 months beyond your departure, with 2 blank pages.";
+      const yf = item("Yellow fever certificate", "Checked by immigration when you arrive.");
+      const reg = item("Police registration", "Register with the police within 72 hours of arrival. Bring a passport photo.");
+      if (nat === "TD") return { status: "citizen", summary: "Enter on your Chadian passport or ID card." };
+      if (nat === "US") return {
+        status: "check",
+        summary: "In June 2025 Chad said it would stop issuing visas to US citizens. We couldn't confirm the current position on an official page. Ask a Chad embassy before you apply.",
+        checklist: [common.passport(passport), yf], links: [["Chad eVisa (official)", TD_EV]]
+      };
+      if (p === "work" || p === "study") return {
+        status: "permit",
+        summary: TD_FREE.has(nat) ? "You don't need a visa to enter, but ask a Chad embassy what permit you need to work or study." : p === "work" ? "Apply for your visa on the Chad eVisa platform with your employment contract. Ask your employer about the work permit." : "Apply for your visa on the Chad eVisa platform with your admission documents.",
+        auth: { name: p === "work" ? "Visa (work) via eVisa platform" : "Visa (study) via eVisa platform", fee: "Shown when you apply", time: "Apply at least 7 days ahead", url: TD_EV },
+        checklist: [common.passport(passport), common.photo(), item(p === "work" ? "Employment contract" : "Admission letter", ""), yf, reg]
+      };
+      if (TD_FREE.has(nat) && p !== "transit") return {
+        status: "free",
+        summary: "No visa needed.",
+        checklist: lightChecklist({ purpose: p, passport, extra: [yf, reg] })
+      };
+      if (p === "transit") return { status: "check", summary: "We couldn't find Chad's transit rules on an official page. Ask your airline.", checklist: [common.passport(passport), common.ticket(), yf], links: [["Chad eVisa (official)", TD_EV]] };
+      return {
+        status: "evisa",
+        auth: { name: "Chad eVisa", fee: "Shown when you apply (non-refundable)", time: "Apply at least 7 days ahead (not more than 90)", url: TD_EV },
+        summary: "Apply online for an eVisa before you travel. Since May 2026 all Chad visas are issued online only.",
+        checklist: visitorChecklist({ purpose: p, passport, photoSpec: "Visa-format photo.", extra: [yf, reg] }),
+        notes: ["There's no visa on arrival.", "Visas issued outside evisa.td after 21 May 2026 aren't valid."]
+      };
+    }
+  };
+
   // ---------- Engine ----------
   const DESTINATIONS = [US, CA, GB, FR, DE, IT, ES, NL, PT, GR, CH, AU, JP, AE, MX, BH, IN, TH, IE, NZ, TR, SG, KR, CN, SA,
     BR, AT, BE, CZ, PL, HU, HR, DK, SE, NO,
@@ -4368,7 +5094,8 @@
     IL, AR, CO, PE, CL, CR, DO, JM, CU, KE,
     TZ, LK, MV, NP, KH, TW, HK, MO, JO, OM,
     KW, GE, AM, AZ, KZ, UZ, CY, BS, BB, AF,
-    AL, DZ, AD, AO, AG, BD, BY, BZ, BJ, BT];
+    AL, DZ, AD, AO, AG, BD, BY, BZ, BJ, BT,
+    BO, BA, BW, BN, BF, BI, CV, CM, CF, TD];
 
   function evaluateTrip({ nationalities, destination, purpose, docs }) {
     const dest = DESTINATIONS.find((d) => d.id === destination);
