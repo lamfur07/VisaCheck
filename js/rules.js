@@ -5086,6 +5086,647 @@
     }
   };
 
+  // =====================================================================
+  // COMOROS
+  // Sources (checked 2026-12-01):
+  //  https://www.gov.uk/foreign-travel-advice/comoros/entry-requirements (FCDO, 26 Nov 2026: visa on arrival, €30 / 15,000 KMF,
+  //    at Hahaya airport or other points of entry; passport 6 months from arrival; visa needed to enter or travel through)
+  //  https://travel.gc.ca/destinations/comoros (26 May 2026: visa on arrival, fee payable in euros, student visa required,
+  //    passport 6 months beyond departure)
+  //  https://www.auswaertiges-amt.de/de/service/laender/komoren-node/komorensicherheit-226660 (German MFA, 1 Dec 2026: visa on
+  //    arrival up to 45 days, extendable; return ticket, €30 a day, address)
+  //  https://www.diplomatie.gouv.fr/fr/information-par-pays/comores/conseils-aux-voyageurs-entree-sejour and
+  //    .../conseils-aux-voyageurs-voyages-d-affaires (France MFA, 15 Sep 2026: one-month visa at the airport; conversion to a
+  //    one-year visa for €240 with an employment contract or investment project)
+  //  https://km.diplomatie.gouv.fr/fr/vivre-venir/formalites-dentree-et-dinstallation (French Embassy, 20 Feb 2026: ports of entry)
+  // No Comorian government page could be read. Visa on arrival is confirmed only for UK, US, German, French and Canadian
+  // citizens (each by its own government); all other nationalities return "check". No official eVisa exists: sites selling a
+  // "Comoros eVisa" are unofficial. Transit returns "check".
+  // =====================================================================
+  const KM_VOA = S("GB US DE FR CA");
+  const KM_UK = "https://www.gov.uk/foreign-travel-advice/comoros/entry-requirements";
+
+  const KM = {
+    id: "KM", name: "Comoros", flag: "🇰🇲", verified: "2026-12-01",
+    links: [
+      ["Entry requirements (UK FCDO)", KM_UK],
+      ["Entry and stay (France MFA)", "https://www.diplomatie.gouv.fr/fr/information-par-pays/comores/conseils-aux-voyageurs-entree-sejour"],
+      ["Comoros travel advice (Government of Canada)", "https://travel.gc.ca/destinations/comoros"]
+    ],
+    evaluate(nat, ctx) {
+      const p = ctx.purpose;
+      const passport = "Valid at least 6 months after you arrive, with a blank page.";
+      if (nat === "KM") return { status: "citizen", summary: "Enter on your Comorian passport." };
+      if (p === "work" || p === "study") return {
+        status: "permit",
+        summary: p === "work" ? "Arrive on an ordinary visa, then convert it in the Comoros into a one-year visa with your employment contract (or investment project)." : "Study needs a student visa. We couldn't find an official Comorian page on it, so ask a Comoros embassy.",
+        auth: { name: p === "work" ? "One-year visa (converted on site)" : "Student visa", fee: p === "work" ? "€240 (France MFA)" : "Set by the Comoros authorities", time: "Varies", url: "https://www.diplomatie.gouv.fr/fr/information-par-pays/comores/conseils-aux-voyageurs-voyages-d-affaires" },
+        checklist: [common.passport(passport), item(p === "work" ? "Employment contract or investment project" : "Admission letter", ""), common.funds()]
+      };
+      if (p === "transit") return {
+        status: "check",
+        summary: "The UK says you need a visa even to travel through the Comoros, but we couldn't find official airside transit rules. Ask your airline.",
+        checklist: [common.passport(passport), common.ticket()],
+        links: [["Entry requirements (UK FCDO)", KM_UK]]
+      };
+      if (KM_VOA.has(nat)) return {
+        status: "voa", stay: "Up to 45 days (France says one month), extendable",
+        auth: { name: "Visa on arrival", fee: "€30 (15,000 KMF)", time: "At the airport or port of entry", url: KM_UK },
+        summary: "Get your visa when you arrive in the Comoros. Pay €30 in cash.",
+        checklist: lightChecklist({ purpose: p, passport, extra: [item("Cash for the visa", "€30 (15,000 KMF), payable in euros."), item("About €30 a day", "Immigration may ask for proof of funds of about €30 for each day of your stay.")] }),
+        notes: ["There's no official Comoros eVisa. Sites selling one aren't government sites."]
+      };
+      return {
+        status: "check",
+        summary: "The Comoros is reported to give visas on arrival (€30) to all nationalities, but no official source confirms it for your passport. Ask a Comoros embassy or your airline before you travel.",
+        checklist: [common.passport(passport), common.ticket(), common.stay(), common.funds()],
+        links: [["Entry requirements (UK FCDO)", KM_UK]]
+      };
+    }
+  };
+
+  // =====================================================================
+  // CONGO (DEMOCRATIC REPUBLIC)
+  // Sources (checked 2026-12-01):
+  //  https://ambardcke.org/?p=2045 (DRC Embassy, Nairobi, notice effective 10 Nov 2025: Kenyan citizens visa-free)
+  //  https://eac.int/press-releases/2871-eac-lauds-the-republic-of-kenya-and-the-united-republic-of-tanzania-for-waiving-visa-requirements-for-citizens-of-the-democratic-republic-of-congo (EAC, 8 Sep 2023)
+  //  https://www.eac.int/press-releases/2889-eac-lauds-the-republic-of-uganda-and-the-democratic-republic-of-congo-for-waiving-visa-requirements-for-their-citizens
+  //    (EAC, 21 Oct 2023: says both "visa free" and "visa fee waiver" for Ugandans: ambiguous)
+  //  https://www.ambadrcusa.org/consular-affairs/passport-visa-tenant-lieu/ (DRC Embassy, Washington: fees, US citizens' 2-year
+  //    reciprocity visa US$185, airport transit visa US$45 / US$75)
+  //  https://ambardcparis.com/en/visas/ (DRC Embassy, Paris, 31 Aug 2025: 1-6 month visas €85-310, legalised invitation letter)
+  //  https://forms.ambardc.london/visa/ (DRC Embassy, London: up to 21 days, needs approval from Kinshasa)
+  //  https://acp.cd/nation/rdc-le-gouvernement-engage-la-modernisation-du-systeme-de-delivrance-des-visas/ (ACP, 18 Nov 2026:
+  //    eVisa concession cancelled 23 Oct 2026, new tender, no launch date)
+  //  https://www.exteriores.gob.es/Embajadas/kinshasa/es/ViajarA/Paginas/Documentaci%C3%B3n-y-tr%C3%A1mites.aspx (Spain: residence visa types)
+  //  https://www.gov.uk/foreign-travel-advice/democratic-republic-of-congo/entry-requirements (FCDO, 26 Nov 2026: 6-month passport,
+  //    yellow fever, Ebola passenger locator form) ; https://travel.gc.ca/destinations/congo-kinshasa (27 Nov 2026: no visa at entry,
+  //    transit visa required) ; https://www.smartraveller.gov.au/destinations/africa/democratic-republic-congo (no visa on arrival)
+  // evisa.gouv.cd couldn't be read. Tanzania (April 2025 exemption, official text not found) and Uganda (fee waiver vs visa-free)
+  // return "check". congo-evisa.com is NOT an official site. No residence- or visa-based exemption found.
+  // =====================================================================
+  const CD_FREE = S("KE");
+  const CD_CHECK = S("TZ UG");
+  const CD_US = "https://www.ambadrcusa.org/consular-affairs/passport-visa-tenant-lieu/";
+
+  const CD = {
+    id: "CD", name: "Congo (DR)", flag: "🇨🇩", verified: "2026-12-01",
+    links: [
+      ["Visas (DRC Embassy, Washington)", CD_US],
+      ["Visas (DRC Embassy, Paris)", "https://ambardcparis.com/en/visas/"],
+      ["Entry requirements (UK FCDO)", "https://www.gov.uk/foreign-travel-advice/democratic-republic-of-congo/entry-requirements"]
+    ],
+    evaluate(nat, ctx) {
+      const p = ctx.purpose;
+      const passport = "Valid at least 6 months after you arrive, with 2 blank pages.";
+      const yf = item("Yellow fever certificate", "Mandatory for all arrivals.");
+      const ebola = "An Ebola outbreak is under way: expect health screening and fill in the passenger locator form on arrival and departure.";
+      if (nat === "CD") return { status: "citizen", summary: "Enter on your Congolese (DRC) passport." };
+      if (p === "work" || p === "study") return {
+        status: "permit",
+        summary: p === "work" ? "Work needs a work visa from the Directorate-General of Migration (DGM), requested by your employer, and a foreign worker's card from the national commission for foreign employment (CNEE)." : "Study needs a student residence visa from the Directorate-General of Migration (DGM). Canada notes students first enter on a visa from a DRC embassy.",
+        auth: { name: p === "work" ? "Work residence visa + work card" : "Student residence visa", fee: "Set by DGM", time: "Varies", url: "https://www.exteriores.gob.es/Embajadas/kinshasa/es/ViajarA/Paginas/Documentaci%C3%B3n-y-tr%C3%A1mites.aspx" },
+        checklist: [common.passport(passport), item(p === "work" ? "Employment contract" : "Admission letter", ""), yf],
+        warn: [ebola]
+      };
+      if (CD_FREE.has(nat) && p !== "transit") return {
+        status: "free",
+        summary: "No visa needed for Kenyan citizens.",
+        checklist: lightChecklist({ purpose: p, passport, extra: [yf] }),
+        warn: [ebola]
+      };
+      if (CD_CHECK.has(nat)) return {
+        status: "check",
+        summary: nat === "TZ" ? "The DRC reportedly exempted Tanzanians from visas in April 2025, but we couldn't find the official text. Ask a DRC embassy." : "The DRC and Uganda agreed in 2023 to waive visas or visa fees for each other's citizens. It's unclear which, so ask a DRC embassy.",
+        checklist: [common.passport(passport), yf], links: [["Visas (DRC Embassy, Washington)", CD_US]]
+      };
+      if (p === "transit") return {
+        status: "visa",
+        auth: { name: "Transit visa", fee: "US$45 one way / US$75 return (Washington embassy)", time: "Apply before you travel", url: CD_US },
+        summary: "Canada says you need a transit visa. We couldn't confirm whether staying airside is allowed without one, so get it before you fly.",
+        checklist: [common.passport(passport), common.ticket(), item("Visa for your next country", "If it needs one."), yf]
+      };
+      return {
+        status: "visa", stay: "1 to 6 months, as on your visa",
+        auth: { name: nat === "US" ? "Reciprocity visa (2 years, tourism, business or study)" : "DRC visa", fee: nat === "US" ? "US$185" : "Set by the embassy (e.g. €85 for one month via Paris, US$100 via Washington)", time: "Up to about 3 weeks (needs approval from Kinshasa)", url: nat === "US" ? CD_US : "https://ambardcparis.com/en/visas/" },
+        summary: "You need a visa before you travel, from the DRC embassy covering where you live. There's no visa on arrival.",
+        checklist: visitorChecklist({ purpose: p, passport, extra: [item("Invitation letter", "Legalised by a notary and the DRC Foreign Ministry in Kinshasa (or a hotel booking where accepted)."), yf] }),
+        warn: [ebola],
+        notes: ["The DRC's online eVisa isn't running yet (tender relaunched in October 2026). Sites like congo-evisa.com aren't official.", "You pay a 'Go Pass' departure fee when you leave."]
+      };
+    }
+  };
+
+  // =====================================================================
+  // CONGO (REPUBLIC)
+  // Sources (checked 2026-12-01):
+  //  https://www.diplomatie.gouv.fr/fr/information-par-pays/congo/conseils-aux-voyageurs-entree-sejour (France MFA, 26 Nov 2026:
+  //    no visa issued on arrival; 6-month passport; yellow fever)
+  //  https://www.diplomatie.gouv.fr/fr/information-par-pays/congo/conseils-aux-voyageurs-voyages-d-affaires (26 Nov 2026: about 7
+  //    working days / 3 express; DDST-approved invitation; work contract endorsed by labour ministry)
+  //  https://ambacongofr.org/site/services?cat=visas (Congo Embassy, Paris: online form, €55 15 days / €110 91 days, express x2)
+  //  https://www.beac.int/wp-content/uploads/2016/10/CEMAC_17_octobre_2017.pdf (CEMAC, 31 Oct 2017: free movement in force) and
+  //    https://au.int/fr/pressreleases/20171103/communique-du-president-de-la-commission-de-l%E2%80%99union-africaine-sur-la-libre
+  //  https://travel.gc.ca/destinations/congo-brazzaville (8 Sep 2026: visa from embassy for your country of residence; transit and
+  //    student visas required)
+  //  https://www.gov.uk/foreign-travel-advice/congo/entry-requirements (FCDO, 30 Oct 2026)
+  //  https://interieur.gouv.cg/e-services (Interior Ministry lists e-Visa / e-TA, not live)
+  // Pending: a bill (Council of Ministers, 14 Oct 2026) for visa-free entry for Africans with an ETA from 1 Jan 2027 is not law
+  // yet. No residence- or visa-based exemption found. Airside transit couldn't be confirmed, so transit returns "visa" (Canada).
+  // =====================================================================
+  const CG_CEMAC = S("CM CF TD GA GQ");
+  const CG_EMB = "https://ambacongofr.org/site/services?cat=visas";
+
+  const CG = {
+    id: "CG", name: "Congo (Republic)", flag: "🇨🇬", verified: "2026-12-01",
+    links: [
+      ["Visas (Embassy of Congo in Paris)", CG_EMB],
+      ["Entry and stay (France MFA)", "https://www.diplomatie.gouv.fr/fr/information-par-pays/congo/conseils-aux-voyageurs-entree-sejour"]
+    ],
+    evaluate(nat, ctx) {
+      const p = ctx.purpose;
+      const passport = "Valid at least 6 months beyond your trip, with a blank page.";
+      const yf = item("Yellow fever certificate", "Mandatory. Get vaccinated at least 10 days before you travel.");
+      if (nat === "CG") return { status: "citizen", summary: "Enter on your Congolese passport or ID card." };
+      if (p === "work" || p === "study") return {
+        status: "permit",
+        summary: CG_CEMAC.has(nat) ? "As a CEMAC national you don't need a visa to enter, but ask a Congo embassy what permit you need to work or study." : p === "work" ? "Work needs a visa from a Congo embassy, with a work contract endorsed by the labour ministry. Then renew your stay in Congo." : "Study needs a student visa from a Congo embassy.",
+        auth: { name: p === "work" ? "Visa with endorsed work contract" : "Student visa", fee: "Set by the embassy", time: "About 7 working days", url: CG_EMB },
+        checklist: [common.passport(passport), item(p === "work" ? "Work contract endorsed by the labour ministry" : "Admission letter", ""), yf]
+      };
+      if (CG_CEMAC.has(nat) && p !== "transit") return {
+        status: "free",
+        summary: "No visa needed: CEMAC citizens move freely between member states.",
+        checklist: lightChecklist({ purpose: p, passport, extra: [yf] })
+      };
+      if (p === "transit") return {
+        status: "visa",
+        auth: { name: "Transit visa", fee: "Set by the embassy", time: "About 7 working days", url: CG_EMB },
+        summary: "Canada says you need a transit visa. We couldn't confirm a visa-free airside transit, so get one before you fly.",
+        checklist: [common.passport(passport), common.ticket(), yf]
+      };
+      return {
+        status: "visa", stay: "As on your visa (15 or 91 days via Paris)",
+        auth: { name: "Congo visa", fee: "e.g. €55 (15 days) or €110 (91 days) via Paris; express costs double", time: "About 7 working days (3 express)", url: CG_EMB },
+        summary: "You need a visa before you travel, from the Congo embassy covering where you live. There's no visa on arrival.",
+        checklist: visitorChecklist({ purpose: p, passport, insurance: "Repatriation insurance is required.", extra: [item("Invitation or hotel booking", "Invitations need approval from the DDST in Congo; a paid hotel booking also works."), yf] }),
+        notes: [
+          "Congo's online e-Visa isn't live yet.",
+          ...(["DZ","AO","BJ","BW","BF","BI","CV","KM","CD","CI","DJ","EG","ER","SZ","ET","GM","GH","GN","GW","KE","LS","LR","LY","MG","MW","ML","MR","MU","MA","MZ","NA","NE","NG","RW","ST","SN","SC","SL","SO","ZA","SS","SD","TZ","TG","TN","UG","ZM","ZW"].includes(nat) ? ["Congo plans visa-free entry (with an online authorisation) for all Africans from 1 January 2027, if Parliament passes the law."] : [])
+        ]
+      };
+    }
+  };
+
+  // =====================================================================
+  // CÔTE D'IVOIRE
+  // Sources (checked 2026-12-01):
+  //  https://snedai.com/e-visa/ (official e-Visa portal, "the only site officially recognised and approved by the State")
+  //  https://snedai.com/faq-visa-biometrique/ (€73 incl. commission, 3-month multiple-entry visa, ~48 working hours, residence card holders exempt)
+  //  https://sftp.225invest.ci/CEPICI/EDBI/DOCUMENTS/Informations_essentielles_Visa_02102018.pdf (CEPICI, Government investment
+  //    centre, about 2018: visa-exempt list, 3-day transit visa) ; https://ecowas.int/wp-content/uploads/2024/08/PROTOCOL-RELATING-TO-FREE-MOVEMENT-OF-PERSONS.pdf (90 days)
+  //  https://www.mfa.gov.sg/Countries-Regions/C/Cote-d-Ivoire/Travel-Page (Singapore MFA, 1 Dec 2026: 90 days visa-free)
+  //  https://www.gov.uk/foreign-travel-advice/cote-d-ivoire/entry-requirements (FCDO, 9 Nov 2026: eVisa via snedai, 6-month passport,
+  //    yellow fever, health declaration on destinationci.com if arriving from or via Africa)
+  //  https://www.travel.gc.ca/destinations/cote-d-ivoire-ivory-coast (2 Nov 2026) ; https://exteriores.gob.es/Embajadas/abidjan/es/ViajarA/Paginas/Trabajar.aspx (work visa, AGEPE)
+  // The newest official exempt list is from about 2018. Burkina Faso, Mali and Niger (left ECOWAS in January 2025) return "check".
+  // Transit for non-exempt nationalities returns "check". No exemption based on other countries' visas or residence was found.
+  // =====================================================================
+  const CI_FREE = S("BJ CV GM GH GN GW LR NG SN SL TG CF CG MA MR SC SG TD TN PH");
+  const CI_CHECK = S("BF ML NE");
+  const CI_EV = "https://snedai.com/e-visa/";
+
+  const CI = {
+    id: "CI", name: "Côte d'Ivoire", flag: "🇨🇮", verified: "2026-12-01",
+    links: [
+      ["Côte d'Ivoire e-Visa (official, SNEDAI)", CI_EV],
+      ["e-Visa FAQ (SNEDAI)", "https://snedai.com/faq-visa-biometrique/"],
+      ["Entry requirements (UK FCDO)", "https://www.gov.uk/foreign-travel-advice/cote-d-ivoire/entry-requirements"]
+    ],
+    evaluate(nat, ctx) {
+      const p = ctx.purpose;
+      const passport = "Valid at least 6 months, with a blank page.";
+      const yf = item("Yellow fever certificate", "Mandatory for all travellers.");
+      const health = item("Health declaration", "If you arrive from or via another African country, fill it in at destinationci.com and show the QR code.", "https://www.destinationci.com");
+      if (nat === "CI") return { status: "citizen", summary: "Enter on your Ivorian passport or ID card." };
+      if (p === "work" || p === "study") return {
+        status: "permit",
+        summary: p === "work" ? "Work needs a work-contract visa approved by AGEPE (the employment agency), then a residence card from ONECI." : "Study needs a long-stay visa and then a residence card. Ask a Côte d'Ivoire embassy for the documents.",
+        auth: { name: p === "work" ? "Work-contract visa + residence card" : "Long-stay visa + residence card", fee: "Set by AGEPE / ONECI", time: "Varies", url: p === "work" ? "https://exteriores.gob.es/Embajadas/abidjan/es/ViajarA/Paginas/Trabajar.aspx" : CI_EV },
+        checklist: [common.passport(passport), item(p === "work" ? "Employment contract" : "Admission letter", ""), yf],
+        ...(CI_FREE.has(nat) ? { notes: ["You can visit without a visa, but you still need the right permit to work or study."] } : {})
+      };
+      if (CI_CHECK.has(nat)) return {
+        status: "check",
+        summary: "Your country left ECOWAS in January 2025. We couldn't confirm whether its citizens still enter Côte d'Ivoire without a visa. Ask a Côte d'Ivoire embassy.",
+        checklist: [common.passport(passport), yf], links: [["Côte d'Ivoire e-Visa (SNEDAI)", CI_EV]]
+      };
+      if (CI_FREE.has(nat)) return {
+        status: "free", ...(p === "transit" ? {} : { stay: "Up to 90 days" }),
+        summary: "No visa needed.",
+        checklist: lightChecklist({ purpose: p, passport, extra: [yf, health] })
+      };
+      if (p === "transit") return {
+        status: "check",
+        summary: "Côte d'Ivoire issues transit visas for up to 3 days, but we couldn't confirm whether airside transit needs one. Ask your airline.",
+        checklist: [common.passport(passport), common.ticket(), yf],
+        links: [["Côte d'Ivoire e-Visa (SNEDAI)", CI_EV]]
+      };
+      return {
+        status: "evisa", stay: "Visa valid 3 months, multiple entry",
+        auth: { name: "Côte d'Ivoire e-Visa (biometric visa)", fee: "€73 (non-refundable)", time: "Usually within 48 working hours (apply 10 working days ahead)", url: CI_EV },
+        summary: "Apply online first. Your visa is printed at Abidjan airport after fingerprints, using your approval letter.",
+        checklist: visitorChecklist({ purpose: p, passport, extra: [item("e-Visa approval letter and payment receipt", "Show both at the airport.", CI_EV), item("Invitation letter or hotel booking", ""), yf, health] }),
+        notes: ["Only use snedai.com. It's the only state-approved e-Visa site.", "Children under 12 don't give fingerprints but must come to the counter."]
+      };
+    }
+  };
+
+  // =====================================================================
+  // DJIBOUTI
+  // Sources (checked 2026-12-01):
+  //  https://www.evisa.gouv.dj/ (official eVisa portal: confirmed by FCDO, Canada, Germany, France; the portal itself couldn't be read)
+  //  https://www.diplomatie.gouv.fr/fr/information-par-pays/djibouti/conseils-aux-voyageurs-entree-sejour (France MFA, 15 Sep 2026:
+  //    eVisa transit / short stay; one-month visa on arrival at the airline's and immigration's discretion; residence card holders
+  //    exempt; temporary residence card for stays over 3 months; overstay fines)
+  //  https://www.diplomatie.gouv.fr/fr/conseils-aux-voyageurs/conseils-par-pays-destination/djibouti/ (France MFA, undated: fees
+  //    US$12 transit, US$23 short stay, US$180 long stay)
+  //  https://www.gov.uk/foreign-travel-advice/djibouti/entry-requirements (FCDO, 12 Nov 2026: eVisa or tourist VOA paid in US$ cash,
+  //    onward travel, 6-month passport, yellow fever)
+  //  https://www.auswaertiges-amt.de/de/service/laender/dschibuti-node/dschibutisicherheit-212168 (German MFA, 1 Dec 2026)
+  //  https://travel.gc.ca/destinations/djibouti (14 Oct 2026) ; travel.state.gov Djibouti page (2 blank pages)
+  // No visa-free nationality confirmed officially: Singapore and Kenya (reported) return "check". Visa on arrival fee and eVisa
+  // processing time aren't on an official page. Airside transit without a visa couldn't be confirmed.
+  // =====================================================================
+  const DJ_CHECK = S("SG KE");
+  const DJ_EV = "https://www.evisa.gouv.dj/";
+
+  const DJ = {
+    id: "DJ", name: "Djibouti", flag: "🇩🇯", verified: "2026-12-01",
+    links: [
+      ["Djibouti eVisa (official)", DJ_EV],
+      ["Entry and stay (France MFA)", "https://www.diplomatie.gouv.fr/fr/information-par-pays/djibouti/conseils-aux-voyageurs-entree-sejour"],
+      ["Entry requirements (UK FCDO)", "https://www.gov.uk/foreign-travel-advice/djibouti/entry-requirements"]
+    ],
+    evaluate(nat, ctx) {
+      const p = ctx.purpose;
+      const passport = "Valid at least 6 months after you arrive, with 2 blank pages.";
+      const yf = item("Yellow fever certificate", "Only if you arrive from a country with yellow fever risk.");
+      if (nat === "DJ") return { status: "citizen", summary: "Enter on your Djiboutian passport." };
+      if (p === "work" || p === "study") return {
+        status: "permit",
+        summary: "Stays over 3 months need a temporary residence card (up to one year) from the Djibouti authorities. Arrive on a long-stay visa (eVisa).",
+        auth: { name: "Long-stay visa + temporary residence card", fee: "US$180 long-stay visa (France MFA)", time: "Varies", url: DJ_EV },
+        checklist: [common.passport(passport), item(p === "work" ? "Employment contract" : "Admission letter", ""), yf]
+      };
+      if (DJ_CHECK.has(nat)) return {
+        status: "check",
+        summary: "Your nationality is reported to be visa-free, but we couldn't confirm it on an official page. Ask a Djibouti embassy, or apply for an eVisa to be safe.",
+        checklist: [common.passport(passport), yf], links: [["Djibouti eVisa (official)", DJ_EV]]
+      };
+      if (p === "transit") return {
+        status: "evisa",
+        auth: { name: "Transit eVisa", fee: "US$12 (France MFA)", time: "Apply before you travel", url: DJ_EV },
+        summary: "If you leave the airport you need a transit eVisa. We couldn't confirm whether staying airside needs one: ask your airline.",
+        checklist: [common.passport(passport), common.ticket(), yf]
+      };
+      return {
+        status: "evisa", stay: "Up to 90 days (short-stay eVisa)",
+        auth: { name: "Short-stay eVisa", fee: "US$23 (France MFA)", time: "Apply before you travel", url: DJ_EV },
+        summary: "Apply online for an eVisa before you travel. A visa on arrival may be possible, but it's at the airline's and immigration's discretion.",
+        checklist: visitorChecklist({ purpose: p, passport, extra: [yf] }),
+        notes: ["Use only evisa.gouv.dj. Other 'Djibouti eVisa' sites aren't official.", "If you hold a valid Djibouti residence card, you don't need a visa.", "Overstaying is fined 40,000 FDJ (more after 90 days)."]
+      };
+    }
+  };
+
+  // =====================================================================
+  // DOMINICA
+  // Sources (checked 2026-12-01):
+  //  https://www.dominica.gov.dm/services/passports-and-travel-documents-non-nationals/do-i-need-a-visa-to-enter-into-dominica
+  //    (Government of Dominica: Commonwealth, CARICOM and listed countries exempt)
+  //  https://printery.dominica.gov.dm/ProductDocuments/DownloadPreview/3726 (Aliens (Visa Exemption) Regulations 2019, SRO 37/2019:
+  //    listed countries exempt for 6 months. Where gov.dm says 3 months for some, we follow the regulation)
+  //  http://www.dominica.gov.dm/laws/2015/Aliens%20(Visa%20Exemption)%20Regulations,%202015.pdf (2015 regs: 21-day tourist/transit
+  //    exemption and US/UK/Schengen/Canada visa exemption; replaced in 2019, so whether they still apply is unconfirmed)
+  //  https://discoverdominica.com/en/visa-and-entry-requirements (Discover Dominica Authority: Dominican Republic and Haiti need a visa)
+  //  https://dominica.gov.dm/services/passports-and-travel-documents-non-nationals/how-do-i-apply-for-a-visitor-s-visa (24 Aug 2023: paper
+  //    application to the Ministry of National Security, $200 fee at the Treasury)
+  //  https://www.dominica.gov.dm/services/residency/how-do-i-apply-for-a-residence-permit (EC$800, EC$250 CARICOM)
+  //  https://dominica.gov.dm/notices/online-immigration-and-customs-declaration-card-website-notice (online ED card, 2 Jan 2025)
+  //  https://www.foreign.gov.bb/public-diplomacy/history-is-made-free-movement-between-barbados-belize-dominica-st-vincent-the-grenadines/
+  //    (Barbados MFA, 21 Oct 2025: full free movement BB, BZ, DM, VC from 1 Oct 2025)
+  //  https://www.gov.uk/foreign-travel-advice/dominica/entry-requirements (FCDO, 10 Dec 2025: 6-month passport, departure tax)
+  // Haiti returns "check" (CARICOM member, but listed as visa-required). Nationalities not on any exempt list return "check"
+  // (the 21-day and US/UK/Schengen/Canada visa exemptions may have lapsed). SRO 2/2026 amendment couldn't be read.
+  // =====================================================================
+  const DM_COMMONWEALTH = S("AG AU BS BD BB BZ BW BN CM CA CY FJ GA GM GH GD GY IN JM KE KI LS MW MY MV MT MU MZ NA NR NZ NG PK PG RW KN LC VC WS SC SL SG SB ZA LK SZ TZ TG TO TT TV UG GB VU ZM");
+  const DM_CARICOM = S("AG BS BB BZ GD GY JM KN LC VC SR TT");
+  const DM_SRO = S("AR AT BE BG CR HR CY CZ DK EE FI FR DE GR HU IS IE IL IT JP LV LI LT LU MT MX NL NO CN PL PT RO SK SI KR ES SR SE CH GB US VE");
+  const DM_FULL = S("BB BZ VC");
+  const DM_VISA = "https://dominica.gov.dm/services/passports-and-travel-documents-non-nationals/how-do-i-apply-for-a-visitor-s-visa";
+  const DM_LIST = "https://www.dominica.gov.dm/services/passports-and-travel-documents-non-nationals/do-i-need-a-visa-to-enter-into-dominica";
+  const DM_ED = "https://edcard.dominica.gov.dm";
+
+  const DM = {
+    id: "DM", name: "Dominica", flag: "🇩🇲", verified: "2026-12-01",
+    links: [
+      ["Do I need a visa? (Government of Dominica)", DM_LIST],
+      ["Apply for a visitor's visa (Government of Dominica)", DM_VISA],
+      ["Online ED card (official)", DM_ED]
+    ],
+    evaluate(nat, ctx) {
+      const p = ctx.purpose;
+      const passport = "Valid at least 6 months from arrival.";
+      const ed = item("Immigration and customs (ED) card", "Free, online.", DM_ED);
+      const yf = item("Yellow fever certificate", "Only if you arrive from a country with yellow fever risk.");
+      if (nat === "DM") return { status: "citizen", summary: "Enter on your Dominican (Dominica) passport." };
+      if (DM_FULL.has(nat)) return {
+        status: "free", stay: "Indefinite",
+        summary: "Full free movement between Barbados, Belize, Dominica and St Vincent since 1 October 2025: you get an indefinite-stay stamp.",
+        checklist: lightChecklist({ purpose: p, passport: "Valid passport.", extra: [ed] })
+      };
+      const exempt = DM_COMMONWEALTH.has(nat) || DM_CARICOM.has(nat) || DM_SRO.has(nat);
+      if (p === "work" || p === "study") return {
+        status: "permit",
+        summary: p === "work" ? "Work needs a work permit from the Ministry of National Security (with job adverts and an employer letter), and longer stays a residence permit." : "Long study needs a residence permit. Ask the Immigration Department which permit fits your course.",
+        auth: { name: p === "work" ? "Work permit + residence permit" : "Residence permit", fee: DM_CARICOM.has(nat) ? "EC$250 (CARICOM)" : "EC$800", time: "Varies", url: "https://www.dominica.gov.dm/services/residency/how-do-i-apply-for-a-residence-permit" },
+        checklist: [common.passport(passport), item(p === "work" ? "Employer letter and job adverts" : "Admission letter", ""), item("Medical certificate", "Including HIV test and chest X-ray."), item("Police record", ""), common.funds()],
+        ...(!exempt && nat !== "HT" ? { notes: ["You may need a visitor's visa to enter first."] } : {})
+      };
+      if (nat === "DO") return {
+        status: "visa",
+        auth: { name: "Visitor's visa", fee: "$200, paid at the Treasury", time: "Not published", url: DM_VISA },
+        summary: "Dominican Republic citizens need a visa before they travel. Apply on paper to the Ministry of National Security in Roseau.",
+        checklist: visitorChecklist({ purpose: p, passport, photoSpec: "2 passport photos.", form: item("Visa application form", "", "https://www.nationalsecurity.gov.dm/forms/4-visas"), extra: [item("Medical certificate", ""), item("Invitation letter", "Notarised."), ed] })
+      };
+      if (nat === "HT") return {
+        status: "check",
+        summary: "Haiti is in CARICOM, but Dominica's tourism authority lists Haitians as needing a visa. Ask Dominica's Immigration Department before you travel.",
+        checklist: [common.passport(passport), ed], links: [["Apply for a visitor's visa", DM_VISA]]
+      };
+      if (exempt) return {
+        status: "free", ...(p === "transit" ? {} : { stay: "Up to 6 months" }),
+        summary: "No visa needed.",
+        checklist: lightChecklist({ purpose: p, passport, extra: [ed, yf] }),
+        notes: ["You pay a departure tax (XCD 86 / US$33), usually included in your ticket."]
+      };
+      return {
+        status: "check",
+        summary: "Your nationality isn't on Dominica's visa-exempt list. Older rules let tourists stay up to 21 days, and holders of US, UK, Canada or Schengen visas up to 6 months, but we couldn't confirm these still apply. Ask Dominica's Immigration Department.",
+        checklist: [common.passport(passport), common.ticket(), ed],
+        links: [["Do I need a visa? (Government of Dominica)", DM_LIST], ["Apply for a visitor's visa", DM_VISA]]
+      };
+    }
+  };
+
+  // =====================================================================
+  // ECUADOR
+  // Sources (checked 2026-12-01):
+  //  https://www.gob.ec/mremh/tramites/concesion-visa-visitante-temporal-turista-90-dias (Foreign Ministry, 31 Dec 2024: the 45
+  //    nationalities that need a tourist visa; online only; USD 50 + 30; 6-month passport, criminal record, funds, itinerary)
+  //  https://www.gob.ec/sites/default/files/sign/procedure-17317-20260909141414-20312742-signed.pdf (transit visa for the same 45,
+  //    from 1 Sep 2025: up to 30 days, USD 50 + 30, apply 20 days ahead)
+  //  https://www.gob.ec/mdi/tramites/emision-prorroga-autorizacion-permanencia-territorio-extranjeros (Interior Ministry, 31 Oct 2025:
+  //    90 days a year, one extension; South Americans 180 days)
+  //  https://www.gob.ec/mdi/tramites/registro-ingreso-al-pais-personas-extranjeras-turistas (9 Jun 2025: South Americans with ID card)
+  //  https://www.gob.ec/mremh/tramites/concesion-visa-residencia-temporal-estudiante ; .../concesion-visa-residencia-temporal-trabajo-actividades-laborales-relacion-dependencia
+  //  https://serviciosdigitales.cancilleria.gob.ec/ (official e-VISAS portal)
+  //  https://www.gov.uk/foreign-travel-advice/ecuador/entry-requirements (FCDO, 26 Nov 2026: Galápagos insurance and transit card)
+  //  https://travel.gc.ca/destinations/ecuador (9 Nov 2026: health insurance no longer required for mainland)
+  //  https://www.salud.gob.ec/el-ministerio-de-salud-publica-de-ecuador-modifica-la-obligatoriedad-del-carne-de-vacunacion-contra-fiebre-amarilla/ (28 Aug 2025)
+  // No exemption based on other countries' visas or residence was found. eVisa processing time isn't published.
+  // =====================================================================
+  const EC_VISA = S("AF AL AO BD CM TD CI CU EG ER ET PH GM GH GN GW HT IN IQ IR KE KG LY ML MR MM NP NG PK CG CD CN KP SN SL SY SO LK SD SS TJ UZ VE VN YE");
+  const EC_SOUTH = S("AR BO BR CL CO GY PY PE SR UY VE");
+  const EC_ID = S("AR BO BR CL CO PE PY UY");
+  const EC_EV = "https://serviciosdigitales.cancilleria.gob.ec/";
+
+  const EC = {
+    id: "EC", name: "Ecuador", flag: "🇪🇨", verified: "2026-12-01",
+    links: [
+      ["Tourist visa and who needs it (gob.ec)", "https://www.gob.ec/mremh/tramites/concesion-visa-visitante-temporal-turista-90-dias"],
+      ["e-VISAS portal (Foreign Ministry)", EC_EV],
+      ["Extending your stay (Interior Ministry)", "https://www.gob.ec/mdi/tramites/emision-prorroga-autorizacion-permanencia-territorio-extranjeros"]
+    ],
+    evaluate(nat, ctx) {
+      const p = ctx.purpose;
+      const passport = "Valid at least 6 months.";
+      const galap = "Going to the Galápagos? You need health insurance, a Transit Control Card, a hotel booking or invitation, and a return ticket (max 60 days).";
+      if (nat === "EC") return { status: "citizen", summary: "Enter on your Ecuadorian passport or ID card." };
+      if (p === "work" || p === "study") return {
+        status: "permit",
+        summary: p === "work" ? "Work needs a temporary residence visa for work, applied for online, with a contract registered with the labour ministry." : "Study needs a temporary student residence visa (up to 2 years), applied for online with your enrolment certificate.",
+        auth: { name: p === "work" ? "Temporary residence visa (work)" : "Temporary residence visa (student)", fee: p === "work" ? "USD 50 + 270" : "USD 50 + 80", time: "Not published", url: p === "work" ? "https://www.gob.ec/mremh/tramites/concesion-visa-residencia-temporal-trabajo-actividades-laborales-relacion-dependencia" : "https://www.gob.ec/mremh/tramites/concesion-visa-residencia-temporal-estudiante" },
+        checklist: [common.passport(passport), item(p === "work" ? "Employment contract registered with the labour ministry" : "Enrolment certificate", ""), item("Criminal record certificate", "From your home country, if over 18."), common.funds()]
+      };
+      if (EC_VISA.has(nat)) {
+        if (p === "transit") return {
+          status: "evisa", stay: "Up to 30 days",
+          auth: { name: "Transit visa (visitante temporal de transeúnte)", fee: "USD 50 + 30", time: "Apply at least 20 days ahead", url: EC_EV },
+          summary: "Since 1 September 2025 your nationality needs a transit visa, applied for online. We couldn't confirm an airside exemption.",
+          checklist: [common.passport(passport), common.ticket(), item("Proof of funds", "At least one basic monthly wage (SBU).")]
+        };
+        return {
+          status: "evisa", stay: "Up to 90 days",
+          auth: { name: "Tourist visa (visitante temporal turista)", fee: "USD 50 application + USD 30 visa", time: "Not published", url: EC_EV },
+          summary: "You need a tourist visa before you travel, applied for online from outside Ecuador.",
+          checklist: visitorChecklist({ purpose: p, passport, extra: [item("Criminal record certificate", "If you're over 18.")] }),
+          notes: [galap]
+        };
+      }
+      const south = EC_SOUTH.has(nat);
+      return {
+        status: "free", ...(p === "transit" ? {} : { stay: south ? "Up to 180 days" : "90 days in any 12 months (one extension possible)" }),
+        summary: "No visa needed." + (EC_ID.has(nat) ? " You can enter with your national ID card." : ""),
+        checklist: lightChecklist({ purpose: p, passport }),
+        notes: [galap, ...(south ? [] : ["Extend once by up to 90 days at the Interior Ministry before your first 90 days end."])]
+      };
+    }
+  };
+
+  // =====================================================================
+  // EL SALVADOR
+  // Sources (checked 2026-12-01):
+  //  https://www.gov.uk/foreign-travel-advice/el-salvador/entry-requirements (FCDO, 25 Nov 2026: UK no visa, up to 180 days,
+  //    6-month passport, CA-4 90 days combined)
+  //  https://travel.gc.ca/destinations/el-salvador (2 Nov 2026: Canada no visa for tourism, business or study up to 180 days)
+  //  https://www.transparencia.gob.sv/institutions/dgme/services/9721.pdf (DGME: CA-4 nationals enter with ID, free, up to 180 days)
+  //  https://www.migracion.gob.sv/servicios/listado-visa/ (DGME visa list: links to a Drive PDF we couldn't open)
+  //  https://www.migracion.gob.sv/servicios/residencias-temporales/ (temporary residence: work F3, study F10)
+  //  https://www.migracion.gob.sv/wp-content/uploads/2022/04/F.47-VISA-MULTIPLE-DE-NO-RESIDENTE.pdf (multiple-entry visa US$50)
+  // rree.gob.sv, cepa.gob.sv and travel.state.gov couldn't be read. Only UK, Canadian and CA-4 citizens are confirmed; every other
+  // nationality (including the US) returns "check". The US$1,130 airport fee for Indian and many African nationals, and the
+  // US/Canada/Schengen visa exemption, couldn't be confirmed officially.
+  // =====================================================================
+  const SV_CA4 = S("GT HN NI");
+  const SV_FREE = S("GB CA");
+  const SV_LIST = "https://www.migracion.gob.sv/servicios/listado-visa/";
+
+  const SV = {
+    id: "SV", name: "El Salvador", flag: "🇸🇻", verified: "2026-12-01",
+    links: [
+      ["Countries that need a visa (DGME)", SV_LIST],
+      ["Visas and extensions (DGME)", "https://www.migracion.gob.sv/servicios/visas-prorrogas/"],
+      ["Entry requirements (UK FCDO)", "https://www.gov.uk/foreign-travel-advice/el-salvador/entry-requirements"]
+    ],
+    evaluate(nat, ctx) {
+      const p = ctx.purpose;
+      const passport = "Valid at least 6 months from arrival.";
+      const yf = item("Yellow fever certificate", "Only if you arrive from, or transited through, a country with yellow fever risk.");
+      const ca4 = "El Salvador, Guatemala, Honduras and Nicaragua share one 90-day limit (CA-4). It doesn't restart when you cross a border.";
+      if (nat === "SV") return { status: "citizen", summary: "Enter on your Salvadoran passport or ID card." };
+      if (SV_CA4.has(nat)) return {
+        status: "free", ...(p === "transit" ? {} : { stay: "Up to 180 days" }),
+        summary: "No visa needed. CA-4 citizens can enter with their national ID card by land or sea.",
+        checklist: lightChecklist({ purpose: p, passport: "Passport or national ID card." }),
+        ...(p === "work" || p === "study" ? { notes: ["To live, work or study long-term you still need temporary residence from DGME."] } : {})
+      };
+      if (p === "work" || p === "study") return {
+        status: "permit",
+        summary: p === "work" ? "Work needs temporary residence with permission to work (form F3) from the Directorate-General of Migration (DGME)." : "Study needs temporary residence for studies (form F10) from DGME." + (nat === "CA" ? " Canadians can study up to 180 days without a visa." : ""),
+        auth: { name: p === "work" ? "Temporary residence with work authorisation" : "Temporary residence for studies", fee: "Set by DGME", time: "Varies", url: "https://www.migracion.gob.sv/servicios/residencias-temporales/" },
+        checklist: [common.passport(passport), item(p === "work" ? "Employment contract" : "Enrolment letter", ""), item("Criminal record certificate", "")]
+      };
+      if (SV_FREE.has(nat)) return {
+        status: "free", ...(p === "transit" ? {} : { stay: "Up to 180 days" }),
+        summary: "No visa needed.",
+        checklist: lightChecklist({ purpose: p, passport, extra: [yf] }),
+        notes: [ca4]
+      };
+      return {
+        status: "check",
+        summary: "We couldn't read El Salvador's official list of nationalities that need a visa. Check the DGME list or ask a Salvadoran consulate before you travel.",
+        checklist: [common.passport(passport), common.ticket(), yf],
+        links: [["Countries that need a visa (DGME)", SV_LIST]],
+        notes: [ca4]
+      };
+    }
+  };
+
+  // =====================================================================
+  // EQUATORIAL GUINEA
+  // Sources (checked 2026-12-01):
+  //  https://equatorialguinea-evisa.com/ (eVisa portal run by VFS Global for the Ministry of Foreign Affairs since 1 Jul 2023;
+  //    endorsed by FCDO and Spain) ; https://equatorialguinea-evisa.com/tourist-visa.html (US$50 + US$25 service, 24-72 hours)
+  //  https://www.gov.uk/foreign-travel-advice/equatorial-guinea/entry-requirements (FCDO, 8 Jan 2026: eVisa, residence permit holders
+  //    exempt, 6-month passport, yellow fever)
+  //  https://www.exteriores.gob.es/Embajadas/malabo/es/ViajarA/Paginas/Recomendaciones-de-viaje.aspx (Spain MFA, 19 Jun 2026: eVisa,
+  //    residence and work permits mandatory, Decree 49/2019 visa types)
+  //  https://www.diplomatie.gouv.fr/fr/conseils-aux-voyageurs/conseils-par-pays-destination/guinee-equatoriale/ (France: no visa on arrival)
+  //  https://www.osac.gov/Country/EquatorialGuinea/Content/Detail/Report/4b73afa7-da00-49a6-8319-21520fced689 (OSAC: US visa-free
+  //    entry suspended 24 Apr 2023)
+  //  https://www.beac.int/wp-content/uploads/2016/10/CEMAC_17_octobre_2017.pdf (CEMAC free movement)
+  // Transit rules couldn't be found ("check"). China and India exemptions cover official passports only. Spain quotes €105 for a
+  // short stay; we show the portal's fee.
+  // =====================================================================
+  const GQ_CEMAC = S("CM CF TD CG GA");
+  const GQ_EV = "https://equatorialguinea-evisa.com/";
+
+  const GQ = {
+    id: "GQ", name: "Equatorial Guinea", flag: "🇬🇶", verified: "2026-12-01",
+    links: [
+      ["Equatorial Guinea eVisa (official, run by VFS Global)", GQ_EV],
+      ["Travel advice (Spanish Embassy in Malabo)", "https://www.exteriores.gob.es/Embajadas/malabo/es/ViajarA/Paginas/Recomendaciones-de-viaje.aspx"],
+      ["Entry requirements (UK FCDO)", "https://www.gov.uk/foreign-travel-advice/equatorial-guinea/entry-requirements"]
+    ],
+    evaluate(nat, ctx) {
+      const p = ctx.purpose;
+      const passport = "Valid at least 6 months from entry, with a blank page.";
+      const yf = item("Yellow fever certificate", "Required.");
+      if (nat === "GQ") return { status: "citizen", summary: "Enter on your Equatoguinean passport or ID card." };
+      if (p === "work" || p === "study") return {
+        status: "permit",
+        summary: "Stays over 90 days need a residence permit, and work needs a work permit too. Ask an Equatorial Guinea embassy how to apply.",
+        auth: { name: "Residence permit (+ work permit)", fee: "Set by the Ministry of National Security", time: "Varies", url: "https://www.exteriores.gob.es/Embajadas/malabo/es/ViajarA/Paginas/Recomendaciones-de-viaje.aspx" },
+        checklist: [common.passport(passport), item(p === "work" ? "Employment contract" : "Admission letter", ""), yf],
+        ...(GQ_CEMAC.has(nat) ? { notes: ["As a CEMAC national you don't need a visa to enter."] } : {})
+      };
+      if (GQ_CEMAC.has(nat) && p !== "transit") return {
+        status: "free",
+        summary: "No visa needed: CEMAC citizens move freely between member states.",
+        checklist: lightChecklist({ purpose: p, passport, extra: [yf] }),
+        notes: ["Land borders can be strictly controlled. Carry your passport and yellow fever certificate."]
+      };
+      if (p === "transit") return {
+        status: "check",
+        summary: "We couldn't find Equatorial Guinea's transit rules on an official page. Ask your airline.",
+        checklist: [common.passport(passport), common.ticket(), yf],
+        links: [["Equatorial Guinea eVisa", GQ_EV]]
+      };
+      return {
+        status: "evisa", stay: "Up to 90 days",
+        auth: { name: p === "business" ? "Business eVisa" : "Tourist eVisa", fee: "US$50 + US$25 service fee (non-refundable)", time: "24 to 72 hours", url: GQ_EV },
+        summary: "Apply online for an eVisa before you travel. It's valid only for arrival by air at Malabo, where it's stamped in your passport.",
+        checklist: visitorChecklist({ purpose: p, passport, insurance: "Travel insurance is required for the eVisa.", extra: [item("Bank statements", "Last 90 days."), yf] }),
+        notes: ["There's no visa on arrival.", "If you hold an Equatorial Guinea residence permit, you don't need a visa.", ...(nat === "US" ? ["US citizens' visa-free entry was suspended in April 2023."] : [])]
+      };
+    }
+  };
+
+  // =====================================================================
+  // ERITREA
+  // Sources (checked 2026-12-01):
+  //  https://us.embassyeritrea.org/visa/ and https://us.embassyeritrea.org/?p=3560 (Embassy of Eritrea, Washington, 19 Apr 2025:
+  //    online CAPS form + mailed passport; tourist US$50, transit US$30, student US$50, employment US$100, business US$100-300,
+  //    plus US$13 photo and US$10 service fee; at least 15 business days; visa valid 3 months, stay usually 1 month)
+  //  https://home.eritreaembassy.ch/our-services/visa-and-travel-services (Embassy in Switzerland: ~10 working days, 3 blank pages)
+  //  https://eritreaembindia.com/visa/ (Embassy in India: business and employment visas need Immigration approval)
+  //  https://president.go.ke/?p=5160 (Kenya Presidency, 9 Feb 2023: Kenya and Eritrea scrap visas for each other's citizens)
+  //  https://travel.gc.ca/destinations/eritrea (14 Oct 2026: all visas before travel, transit visa required, travel permits)
+  //  https://www.gov.uk/foreign-travel-advice/eritrea/entry-requirements (FCDO, 26 Nov 2026: 6-month passport, 2 blank pages, exit visa)
+  // Uganda (reported visa-free) returns "check". Visa on arrival via a sponsor and airside transit couldn't be confirmed officially.
+  // =====================================================================
+  const ER_FREE = S("KE");
+  const ER_EMB = "https://us.embassyeritrea.org/visa/";
+
+  const ER = {
+    id: "ER", name: "Eritrea", flag: "🇪🇷", verified: "2026-12-01",
+    links: [
+      ["Visa information (Embassy of Eritrea, Washington)", ER_EMB],
+      ["Entry requirements (UK FCDO)", "https://www.gov.uk/foreign-travel-advice/eritrea/entry-requirements"]
+    ],
+    evaluate(nat, ctx) {
+      const p = ctx.purpose;
+      const passport = "Valid at least 6 months from arrival, with 2 blank pages next to each other.";
+      const permit = "Travelling more than 25 km outside Asmara needs a travel permit (for tourists, from the Ministry of Tourism).";
+      const yf = item("Yellow fever certificate", "If you arrive from a country with yellow fever risk.");
+      if (nat === "ER") return { status: "citizen", summary: "Enter on your Eritrean passport or national ID card.", warn: ["If you hold another nationality and entered on Eritrean documents, you'll need an exit visa to leave."] };
+      if (p === "work" || p === "study") return {
+        status: "permit",
+        summary: p === "work" ? "Work needs an employment visa, which first needs approval from Eritrea's Department of Immigration, started by your employer in Eritrea." : "Study needs a student visa from an Eritrean embassy, with a letter from your school.",
+        auth: { name: p === "work" ? "Employment visa" : "Student visa", fee: p === "work" ? "US$100 (Washington embassy)" : "US$50 (Washington embassy)", time: "At least 15 business days", url: ER_EMB },
+        checklist: [common.passport(passport), item(p === "work" ? "Letter from your employer in Eritrea" : "Letter from your school", ""), common.photo(), yf],
+        warn: [permit]
+      };
+      if (ER_FREE.has(nat) && p !== "transit") return {
+        status: "free",
+        summary: "No visa needed for Kenyan citizens, under a 2023 agreement.",
+        checklist: lightChecklist({ purpose: p, passport, extra: [yf] }),
+        warn: [permit]
+      };
+      if (nat === "UG") return {
+        status: "check",
+        summary: "Ugandans are reported to be visa-free, but we couldn't confirm it on an official page. Ask an Eritrean embassy.",
+        checklist: [common.passport(passport), yf], links: [["Visa information (Embassy of Eritrea)", ER_EMB]]
+      };
+      if (p === "transit") return {
+        status: "visa",
+        auth: { name: "Transit visa", fee: "US$30 (Washington embassy)", time: "At least 15 business days", url: ER_EMB },
+        summary: "You need a transit visa before you travel. We couldn't confirm any airside exemption.",
+        checklist: [common.passport(passport), common.ticket(), item("Visa for your final destination", "If it needs one."), yf]
+      };
+      return {
+        status: "visa", stay: "Usually up to 1 month (extendable in Asmara)",
+        auth: { name: p === "business" ? "Business visa" : "Tourist visa", fee: p === "business" ? "US$100-300 (Washington embassy)" : "US$50 (Washington embassy), plus photo and service fees", time: "At least 15 business days (about 10 in Switzerland)", url: ER_EMB },
+        summary: "You need a visa before you travel, from an Eritrean embassy. You'll send your original passport.",
+        checklist: visitorChecklist({ purpose: p, passport, extra: [yf] }),
+        warn: [permit],
+        notes: ["Declare more than US$10,000 on arrival. Change money only at official Himbol offices.", "Your visa is valid for 3 months from issue."]
+      };
+    }
+  };
+
   // ---------- Engine ----------
   const DESTINATIONS = [US, CA, GB, FR, DE, IT, ES, NL, PT, GR, CH, AU, JP, AE, MX, BH, IN, TH, IE, NZ, TR, SG, KR, CN, SA,
     BR, AT, BE, CZ, PL, HU, HR, DK, SE, NO,
@@ -5095,7 +5736,8 @@
     TZ, LK, MV, NP, KH, TW, HK, MO, JO, OM,
     KW, GE, AM, AZ, KZ, UZ, CY, BS, BB, AF,
     AL, DZ, AD, AO, AG, BD, BY, BZ, BJ, BT,
-    BO, BA, BW, BN, BF, BI, CV, CM, CF, TD];
+    BO, BA, BW, BN, BF, BI, CV, CM, CF, TD,
+    KM, CD, CG, CI, DJ, DM, EC, SV, GQ, ER];
 
   function evaluateTrip({ nationalities, destination, purpose, docs }) {
     const dest = DESTINATIONS.find((d) => d.id === destination);
