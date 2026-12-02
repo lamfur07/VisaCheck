@@ -123,16 +123,16 @@ When a country is verified and merged, tick it and add the date. The 15 already 
 
 ## Batch 10
 
-- [ ] KM Comoros
-- [ ] CD Congo (DR)
-- [ ] CG Congo (Republic)
-- [ ] CI Côte d'Ivoire
-- [ ] DJ Djibouti
-- [ ] DM Dominica
-- [ ] EC Ecuador
-- [ ] SV El Salvador
-- [ ] GQ Equatorial Guinea
-- [ ] ER Eritrea
+- [x] KM Comoros (2026-12-01)
+- [x] CD Congo (DR) (2026-12-01)
+- [x] CG Congo (Republic) (2026-12-01)
+- [x] CI Côte d'Ivoire (2026-12-01)
+- [x] DJ Djibouti (2026-12-01)
+- [x] DM Dominica (2026-12-01)
+- [x] EC Ecuador (2026-12-01)
+- [x] SV El Salvador (2026-12-01)
+- [x] GQ Equatorial Guinea (2026-12-01)
+- [x] ER Eritrea (2026-12-01)
 
 ## Batch 11
 
