@@ -3132,13 +3132,1243 @@
     }
   };
 
+  // =====================================================================
+  // KUWAIT
+  // Sources (checked 2026-11-28):
+  //  https://washington.mofa.gov.kw/en/evisa-application/ (Kuwait Embassy Washington: 52 nationalities, visa on arrival or eVisa)
+  //  https://washington.mofa.gov.kw/en/frequently-asked-questions/ (no transit visas; others need a visa and a contact in Kuwait)
+  //  https://www.gov.uk/foreign-travel-advice/kuwait/entry-requirements (FCDO, 18 Nov 2026: 6-month passport, place-of-birth exclusions)
+  //  https://travel.gc.ca/destinations/kuwait (Government of Canada, 21 Aug 2026: work visas need a criminal record check)
+  //  https://e.gov.kw/sites/kgoenglish/Pages/Services/MOI/GovernmentSectorResidenceArticle17.aspx (residence permits)
+  // kuwaitvisa.moi.gov.kw is JavaScript-only, so fees and stay lengths couldn't be read. The US isn't on the embassy's
+  // list, the GCC-resident visa (reported Aug 2025) wasn't found on an official page, and Israeli passport entry isn't
+  // confirmed: all return "check".
+  // =====================================================================
+  const KW_VOA = S("AD AU AT BE BT BN BG KH CA HR CY CZ DK EE FI FR GE DE GB GR NL HK HU IS IE IT JP LA LV LI LT LU MY MT MC NZ NO PL PT RO SM RS SG SK SI KR ES SE CH TR UA VA");
+  const KW_EV = "https://kuwaitvisa.moi.gov.kw";
+
+  const KW = {
+    id: "KW", name: "Kuwait", flag: "🇰🇼", verified: "2026-11-28",
+    links: [
+      ["Kuwait eVisa (Ministry of Interior)", KW_EV],
+      ["Visa on arrival / eVisa nationalities (Kuwait Embassy, Washington)", "https://washington.mofa.gov.kw/en/evisa-application/"],
+      ["Visa FAQ (Kuwait Embassy, Washington)", "https://washington.mofa.gov.kw/en/frequently-asked-questions/"]
+    ],
+    evaluate(nat, ctx) {
+      const p = ctx.purpose;
+      const passport = "Valid at least 6 months from arrival.";
+      if (nat === "KW") return { status: "citizen", summary: "Enter on your Kuwaiti passport or civil ID." };
+      if (GCC.has(nat)) return { status: "free", summary: "GCC citizens don't need a visa for Kuwait.", checklist: [item("GCC passport or national ID card", "")] };
+      if (p === "work") return {
+        status: "permit",
+        summary: "Work needs a work entry visa arranged by your employer, then a work residence permit (Article 18 private sector, Article 17 government).",
+        auth: { name: "Work entry visa + residence", fee: "Residence fee set by the Ministry of Interior", time: "Your employer applies", url: "https://e.gov.kw/sites/kgoenglish/Pages/Services/MOI/GovernmentSectorResidenceArticle17.aspx" },
+        checklist: [item("Employer sponsorship", ""), item("Authenticated criminal record check", "Usually issued no more than 3 months before arrival."), item("Medical certificate", ""), common.passport("Valid at least 2 years for a residence visa.")]
+      };
+      if (p === "study") return { status: "check", summary: "We couldn't find Kuwait's student visa rules on an official page. Ask your institution or a Kuwaiti embassy.", checklist: [common.passport(passport)], links: [["Kuwait eVisa (Ministry of Interior)", KW_EV]] };
+      if (p === "transit") return { status: "check", summary: "Kuwait doesn't issue transit visas: if you leave the airport you need a visit visa. We couldn't confirm the rules for staying airside. Ask your airline.", checklist: [common.passport(passport)], links: [["Visa FAQ (Kuwait Embassy, Washington)", "https://washington.mofa.gov.kw/en/frequently-asked-questions/"]] };
+      if (nat === "IL") return { status: "check", summary: "Kuwait has no relations with Israel. We couldn't confirm the entry rules on an official page.", checklist: [common.passport(passport)] };
+      if (KW_VOA.has(nat)) return {
+        status: "voa",
+        auth: { name: "Visa on arrival or eVisa", fee: "Not shown on an official page we could read", time: "On arrival, or apply online before travel", url: KW_EV },
+        summary: "Get a visa on arrival at Kuwait airport, or apply for an eVisa before you travel.",
+        checklist: lightChecklist({ purpose: p, passport }),
+        ...(nat === "GB" ? { warn: ["British citizens born in Afghanistan, Iran, Iraq, Lebanon, Pakistan, Sudan, Syria or Yemen can't use visa on arrival. Apply at a Kuwaiti embassy."] } : {}),
+        notes: ["Passports with an Israeli stamp may be refused."]
+      };
+      if (nat === "US") return { status: "check", summary: "The US isn't on the Kuwait embassy's list of visa-on-arrival nationalities, though it's widely reported as eligible. Check the Ministry of Interior eVisa site.", checklist: [common.passport(passport)], links: [["Kuwait eVisa (Ministry of Interior)", KW_EV]] };
+      if (has(ctx, "pr:AE")) return { status: "check", summary: "A visa on arrival for GCC residents was reported in 2025, but we couldn't confirm it on an official page. Check the Ministry of Interior eVisa site.", checklist: [common.passport(passport), item("GCC residence permit", "Reported to need at least 6 months' validity.")], links: [["Kuwait eVisa (Ministry of Interior)", KW_EV]] };
+      return {
+        status: "visa",
+        auth: { name: "Visit visa", fee: "Not shown on an official page we could read", time: "Varies", url: KW_EV },
+        summary: "You need a visa before you travel, sponsored by a contact in Kuwait (family, company or hotel).",
+        checklist: visitorChecklist({ purpose: p, passport, extra: [item("Sponsor or contact in Kuwait", "They apply for or support your visa.")] })
+      };
+    }
+  };
+
+  // =====================================================================
+  // GEORGIA
+  // Sources (checked 2026-11-28):
+  //  https://matsne.gov.ge/en/document/view/2867361 (Government Ordinance 255 of 2015, visa-free list, amended to No. 80 of 24 Feb 2026)
+  //  https://matsne.gov.ge/ka/document/view/3556338 (Jordan added) ; https://matsne.gov.ge/ka/document/view/5916029 (China: 30 days, tourism)
+  //  https://matsne.gov.ge/ka/document/view/6463219 and /6793257 (Ukraine)
+  //  https://matsne.gov.ge/en/document/view/2867377 (Ordinance 256: 90/180 days with a visa or residence permit of listed countries)
+  //  https://matsne.gov.ge/ka/document/view/6478000 (Ordinance 122, from 16 May 2025: Gulf document rule for 17 nationalities)
+  //  https://www.evisa.gov.ge/GeoVisa/en/Home/FAQ (eVisa: US$20 + 2%, at least 5 working days)
+  //  https://slovenia.mfa.gov.ge/en/samogzauro_dazgveva and https://matsne.gov.ge/ka/document/view/6728816 (mandatory insurance from 1 Jan 2026)
+  //  https://norway.mfa.gov.ge/en/news/929284-new-rules-for-the-employed-self-employed-aliens-with-no-permit-for-permanent-residence-in-georgia-sh (right to work from 1 Mar 2026)
+  //  https://mfa.gov.ge/pfiles/files/Study%20Visa-%20D3.pdf (D3 study visa) ; https://sda.gov.ge/en/products/migration-residence-permits/
+  //  https://www.gov.uk/foreign-travel-advice/georgia/entry-requirements (FCDO, 12 Nov 2026)
+  // The eVisa eligibility list couldn't be read, so other nationalities return "check". Peru (agreement in force date
+  // unconfirmed) and transit for visa nationals also return "check". Territories on the list aren't in countries.js.
+  // =====================================================================
+  const GE_1Y = S("AD AE AG AL AM AR AT AU AZ BA BB BE BG BH BN BR BS BW BY BZ CA CH CO CR CY CZ DE DK DO EC EE ES FI FR GB GR HN HR HU IE IL IS IT JP JO KG KR KW KZ LB LI LT LU LV MC MD ME MT MU MX MY NL NO NZ OM PA PL PT QA RO RS RU SA SC SE SG SI SK SM SV TH TJ TM TR UA US UZ VA VC ZA");
+  const GE_GULF_RULE = S("AF BD GH ET ER YE CM CI CD MA NG PK SO SY SD TZ UG");
+  const GE_EV = "https://www.evisa.gov.ge/GeoVisa/en/VisaApp";
+
+  const GE = {
+    id: "GE", name: "Georgia", flag: "🇬🇪", verified: "2026-11-28",
+    links: [
+      ["Georgia eVisa portal", GE_EV],
+      ["Visa-free list (Ordinance 255, matsne.gov.ge)", "https://matsne.gov.ge/en/document/view/2867361"],
+      ["Entry with a foreign visa or residence permit (Ordinance 256)", "https://matsne.gov.ge/en/document/view/2867377"]
+    ],
+    evaluate(nat, ctx) {
+      const p = ctx.purpose;
+      const ins = item("Health and accident insurance", "Mandatory for tourists since 1 Jan 2026: at least 30,000 GEL cover for the whole stay.");
+      if (nat === "GE") return { status: "citizen", summary: "Enter on your Georgian passport or ID card." };
+      if (p === "work") return {
+        status: "permit",
+        summary: "Since 1 March 2026 every foreigner without permanent residence needs a right to work (work activity permit) before working, including remote and self-employed work. Then get a work visa or residence permit.",
+        auth: { name: "Right to work + work residence permit", fee: "Residence permit from 300 GEL", time: "Apply online", url: "https://labourmigration.moh.gov.ge" },
+        checklist: [item("Right to work from the State Employment Support Agency", "Tied to your employer and job."), common.passport()]
+      };
+      if (p === "study") return {
+        status: "permit",
+        summary: "Study needs a D3 study visa (or a study residence permit), after admission and a Ministry of Education acceptance order.",
+        auth: { name: "D3 study visa", fee: "US$20", time: "Varies", url: "https://mfa.gov.ge/pfiles/files/Study%20Visa-%20D3.pdf" },
+        checklist: [item("University admission and Ministry of Education order", ""), common.insurance(), common.funds(), common.stay(), common.passport()]
+      };
+      if (GE_1Y.has(nat)) return {
+        status: "free", stay: "1 year",
+        summary: nat === "UA" ? "No visa needed. Ukrainians can stay 1 year (extended stays apply for some who entered before 25 Feb 2025)." : "No visa needed for stays up to 1 year.",
+        checklist: [common.passport(EU.has(nat) || nat === "CH" || nat === "LI" ? "Passport or national ID card, valid for your stay." : "Valid for your whole stay."), ...(p === "transit" ? [] : [ins])]
+      };
+      if (nat === "CN") return {
+        status: "free", stay: "30 days",
+        summary: p === "transit" ? "No visa needed." : "No visa needed for tourism stays of up to 30 days.",
+        checklist: [common.passport("Valid for your whole stay."), ...(p === "transit" ? [] : [ins])]
+      };
+      const docOk = has(ctx, "pr:US", "pr:CA", "pr:GB", "pr:EU", "pr:JP", "pr:AU", "pr:NZ", "pr:KR", "pr:AE",
+        "visa:US", "visa:CA", "visa:GB", "visa:SCHENGEN", "visa:JP", "visa:AU", "visa:NZ", "visa:KR");
+      if (docOk) {
+        const onlyGulf = has(ctx, "pr:AE") && !has(ctx, "pr:US", "pr:CA", "pr:GB", "pr:EU", "pr:JP", "pr:AU", "pr:NZ", "pr:KR", "visa:US", "visa:CA", "visa:GB", "visa:SCHENGEN", "visa:JP", "visa:AU", "visa:NZ", "visa:KR");
+        return {
+          status: "resident", stay: "90 days in any 180",
+          summary: "Your valid visa or residence permit from a listed country lets you visit Georgia without a visa.",
+          checklist: [common.passport("Valid for your whole stay."), item("Your visa or residence permit", "Must be valid on the day you enter."), ...(p === "transit" ? [] : [ins])],
+          ...(onlyGulf && GE_GULF_RULE.has(nat) ? { warn: ["For your nationality, a Gulf visa or residence permit must be multiple-entry and valid at least 1 year on the day you enter."] } : {})
+        };
+      }
+      if (nat === "PE") return { status: "check", summary: "Georgia and Peru signed a visa-free agreement in 2023, but we couldn't confirm when it took effect or the stay allowed. Ask a Georgian embassy.", checklist: [common.passport()], links: [["MFA Georgia announcement", "https://mfa.gov.ge/en/news/979610-saqartvelosa-da-perus-respublikas-shoris-uvizo-mimosvlis-shesakheb-shetankhmeba-gaphormda"]] };
+      if (p === "transit") return { status: "check", summary: "We couldn't confirm Georgia's transit rules for your nationality. Ask your airline.", checklist: [common.passport()], links: [["Georgia eVisa portal", GE_EV]] };
+      return {
+        status: "check",
+        summary: "You need a visa. Georgia's eVisa (US$20 + 2% fee, at least 5 working days) is open to many nationalities, but we couldn't read the official eligibility list. Try the eVisa portal or ask a Georgian embassy.",
+        checklist: [common.passport("Valid 3 months beyond the visa, issued within 10 years, with 2 blank pages."), ins],
+        links: [["Georgia eVisa portal", GE_EV], ["eVisa FAQ", "https://www.evisa.gov.ge/GeoVisa/en/Home/FAQ"]]
+      };
+    }
+  };
+
+  // =====================================================================
+  // ARMENIA
+  // Sources (checked 2026-11-28):
+  //  https://www.mfa.am/en/visa/ ; https://www.mfa.am/en/visafreelist (unilateral list, 02.02.2024) ; https://www.mfa.am/en/whoneedvisa (agreements)
+  //  https://www.mfa.am/en/invitation_only (invitation-only nationalities) ; https://www.mfa.am/en/fees (fees from 1 Jan 2026)
+  //  https://www.mfa.am/filemanager/consular/visa/2025/2026-06-30-LIST-OF-COUNTRIES-TEMPORARY-VISA-EXEMPTION.pdf
+  //    (1 Jul 2026 - 1 Jul 2027: 111 nationalities with a US, EU/Schengen or GCC residence permit)
+  //  https://consular.e-gov.am/en/service/e_visa/info and /visa/info (eVisa for 73 nationalities, VOA for 21)
+  //  https://kuwait.mfa.am/en/news/2026/01/01/important-clarifications-regarding-updates-on-visa-free-entry-to-armenia/15211 (EG, IQ, PH, IN get VOA)
+  //  https://migration.mia.gov.am/en/acquiring-employment-based-residence-status ; https://www.mfa.am/en/residency/
+  //  https://www.gov.uk/foreign-travel-advice/armenia/entry-requirements (FCDO, 1 Mar 2026)
+  // The 73 eVisa and 21 VOA nationalities aren't published, so others return "check". SA, KW, BH, OM (embassy says
+  // visa-free, MFA lists don't) and AZ return "check".
+  // =====================================================================
+  const AM_FREE = S("AD AU AT BE BG HR CY CZ DK EE FI FR DE GR HU IS IE IT JP LV LI LT LU MT MC ME NL NZ NO PL PT QA KR RO SM SG SK SI ES SE CH VA AE GB US AL AR BY BR CN GE HK IR KZ KG MO PA MD RU RS TJ UA UY UZ EC");
+  const AM_RES = S("DZ AO AG BS BZ BJ BT BO BA BW BN BF BI CV KH CM CA CF TD CL CO KM CG CR CI CU KP CD DJ DM DO EG SV GQ ER SZ ET FJ GA GM GH GD GT GN GW GY HT HN IN ID IQ IL JM JO KE KI LA LB LR LY MG MW MY MV ML MR MU MX FM MN MA MZ NA NR NP NI NE MK PK PW PY PE PH RW KN LC VC SN SC SL SB SO ZA LK PS SR SY TH TL TG TT TN TM TV UG TZ VU VE VN ZM ZW");
+  const AM_INVITE = S("AF AO BD BJ BW BF BI CM CV CF TD KM CG CD CI DJ GQ ER SZ ET GA GM GH GN GW KE LS LR LY MG MW ML MR MU MZ NA NP NE NG PK PS RW ST SN SC SL SO SS LK SD SY TZ TG UG YE ZM ZW");
+  const AM_VOA = S("EG IQ PH IN");
+  const AM_EV = "https://evisa.mfa.am";
+  const EAEU = S("RU BY KZ KG");
+
+  const AM = {
+    id: "AM", name: "Armenia", flag: "🇦🇲", verified: "2026-11-28",
+    links: [
+      ["Armenia eVisa (MFA)", AM_EV],
+      ["Visa information (MFA)", "https://www.mfa.am/en/visa/"],
+      ["Residence-permit exemption list (2026-27, PDF)", "https://www.mfa.am/filemanager/consular/visa/2025/2026-06-30-LIST-OF-COUNTRIES-TEMPORARY-VISA-EXEMPTION.pdf"]
+    ],
+    evaluate(nat, ctx) {
+      const p = ctx.purpose;
+      const passport = "Valid for your whole stay.";
+      if (nat === "AM") return { status: "citizen", summary: "Enter on your Armenian passport." };
+      if (p === "work" && EAEU.has(nat)) return { status: "free", summary: "EAEU citizens can work in Armenia without a work permit. Register online once you start.", checklist: [common.passport(passport), item("Employment contract", "")] };
+      if (p === "study" || p === "work") return {
+        status: "permit",
+        summary: p === "study" ? "Study longer than your visa-free or visa stay needs a temporary residence permit, based on your enrolment." : "Work needs a work permit (your employer applies at workpermit.am, with Labour Ministry consent), then a temporary residence card.",
+        auth: { name: "Temporary residence (up to 1 year)", fee: "AMD 105,000 (US citizens AMD 85,000)", time: "Up to 30 days", url: "https://migration.mia.gov.am/en/acquiring-employment-based-residence-status" },
+        checklist: [item(p === "study" ? "Enrolment letter from an Armenian institution" : "Work permit (employer applies)", ""), common.passport(passport), common.photo()],
+        notes: ["Since 1 Nov 2026 residence applications go through a new electronic system."]
+      };
+      if (AM_FREE.has(nat)) return { status: "free", stay: "Up to 180 days a year", summary: "No visa needed.", checklist: [common.passport(passport), ...(p === "transit" ? [] : [common.ticket()])] };
+      if (nat === "AZ" || S("SA KW BH OM").has(nat)) return {
+        status: "check",
+        summary: nat === "AZ" ? "We couldn't confirm the entry rules for Azerbaijani citizens on an official page. Ask Armenia's Ministry of Foreign Affairs." : "Official sources disagree on whether your nationality is visa-free. Ask an Armenian embassy before you travel.",
+        checklist: [common.passport(passport)],
+        links: [["Visa information (MFA)", "https://www.mfa.am/en/visa/"]]
+      };
+      if (AM_RES.has(nat) && has(ctx, "pr:US", "pr:EU", "pr:AE")) return {
+        status: "resident", stay: "Up to 180 days a year",
+        summary: "Your US, EU/Schengen or Gulf residence permit lets you enter Armenia without a visa (scheme runs to 1 July 2027). Border guards decide on entry.",
+        checklist: [common.passport(passport), item("Residence permit card or sticker", "Valid at least 6 months from entry, with your details in Latin script. Visas don't count.")]
+      };
+      if (p === "transit") return { status: "check", summary: "A transit visa (AMD 10,000) exists. We couldn't confirm the rules for staying airside. Ask your airline.", checklist: [common.passport(passport)], links: [["Visa fees (MFA)", "https://www.mfa.am/en/fees"]] };
+      if (AM_INVITE.has(nat)) return {
+        status: "visa",
+        auth: { name: "Visa with an invitation", fee: "AMD 5,000 invitation fee + visa fee", time: "Varies", url: "https://www.mfa.am/en/invitation_only" },
+        summary: "Your nationality needs an invitation from a host in Armenia. Then apply at an Armenian embassy.",
+        checklist: visitorChecklist({ purpose: p, passport, extra: [item("Invitation from a host in Armenia", "Applied for at e-request.am.")] })
+      };
+      if (AM_VOA.has(nat)) return {
+        status: "voa", stay: "21 or 120 days",
+        auth: { name: "Visa on arrival or eVisa", fee: "AMD 3,000 (21 days) or AMD 15,000 (120 days)", time: "On arrival, or apply online", url: AM_EV },
+        summary: "Get a visa on arrival, or apply for an eVisa before you travel.",
+        checklist: lightChecklist({ purpose: p, passport })
+      };
+      return {
+        status: "check",
+        summary: "Armenia offers an eVisa to 73 nationalities (AMD 3,000 for 21 days, AMD 15,000 for 120 days), but the official list isn't published. Check the eVisa portal or ask an Armenian embassy.",
+        checklist: [common.passport(passport)],
+        links: [["Armenia eVisa (MFA)", AM_EV]]
+      };
+    }
+  };
+
+  // =====================================================================
+  // AZERBAIJAN
+  // Sources (checked 2026-11-28):
+  //  https://mfa.gov.az/en/category/visa/visa-free-countries (agreements and unilateral regimes to Feb 2027)
+  //  https://evisa.gov.az/en/ (ASAN Visa: US$20, 3 working days) ; https://canberra.mfa.gov.az/en/category/asan-visa-e-visa (eligible list)
+  //  https://washington.mfa.gov.az/en/content/203/e-visa (single entry, 30 days, valid 90 days)
+  //  https://migration.gov.az/en/page/49 (registration within 15 days; airport visa list, 30.06.2022)
+  //  https://london.mfa.gov.az/en/content/83/transit-visa (airside transit under 24 hours)
+  //  https://migration.gov.az/en/page/75 (work permit) ; https://migration.gov.az/en/page/73 (study residence)
+  //  https://www.gov.uk/foreign-travel-advice/azerbaijan/entry-requirements (FCDO, 26 Nov 2026: land borders closed, 6-month passport)
+  // The airport visa page is from 2022, so it isn't used except as a "check" pointer for UAE residents.
+  // =====================================================================
+  const AZ_90 = S("BY GE KZ KG MD UZ TJ UA TR AE RS AL MA MV");
+  const AZ_30 = S("QA CN HK MO SA OM BH KW");
+  const AZ_EVISA = S("AL DZ AD AR AU AT BH BE BO BA BR BN BG CA CL CN CO CR HR CU CY CZ DK EE FI FR DE GR GT VA HU IS IN ID IR IE IL IT JP JO KW LV LI LT LU MK MY MT MX MC MN ME MA NP NL NZ NO OM PK PA PY PL PT QA KR RO SM SA RS SG SK SI ZA ES LK SE CH TH TR TM AE GB US UY VN");
+  const AZ_EV = "https://evisa.gov.az/en/";
+
+  const AZ = {
+    id: "AZ", name: "Azerbaijan", flag: "🇦🇿", verified: "2026-11-28",
+    links: [
+      ["ASAN Visa (official eVisa)", AZ_EV],
+      ["Visa-free countries (MFA)", "https://mfa.gov.az/en/category/visa/visa-free-countries"],
+      ["State Migration Service", "https://migration.gov.az/en/page/49"]
+    ],
+    evaluate(nat, ctx) {
+      const p = ctx.purpose;
+      const passport = "Valid at least 6 months from arrival, with 2 blank pages (recommended).";
+      const reg = "Staying more than 15 days? Register your address with the State Migration Service within 15 days of arrival.";
+      const border = "Land borders are closed to travellers: enter by air.";
+      if (nat === "AZ") return { status: "citizen", summary: "Enter on your Azerbaijani passport." };
+      if (p === "study" || p === "work") return {
+        status: "permit",
+        summary: p === "study" ? "Full-time study needs a temporary residence permit from the State Migration Service." : "Work needs a work permit, applied for by your employer through the State Migration Service.",
+        auth: { name: p === "study" ? "Temporary residence (study)" : "Work permit", fee: p === "study" ? "State fee applies" : "AZN 350 to 1,400 (by length and speed)", time: p === "study" ? "Apply 30+ days before your stay ends" : "10 to 20 working days", url: p === "study" ? "https://migration.gov.az/en/page/73" : "https://migration.gov.az/en/page/75" },
+        checklist: [item(p === "study" ? "Enrolment at an Azerbaijani institution" : "Employer application", ""), common.passport(passport), ...(p === "work" ? [item("Medical certificate", "Including HIV and hepatitis B/C tests.")] : [])]
+      };
+      if (p === "transit") return {
+        status: "free",
+        summary: "No transit visa needed if you stay airside for under 24 hours with an onward ticket.",
+        checklist: [common.passport(passport), common.ticket()]
+      };
+      if (AZ_90.has(nat) || AZ_30.has(nat) || nat === "RU") return {
+        status: "free",
+        stay: nat === "RU" ? "90 days a year" : nat === "CN" ? "30 days per entry (90 in 180)" : AZ_90.has(nat) ? "90 days" : "30 days per entry (up to 3 entries)",
+        summary: "No visa needed." + (S("SA OM BH KW HK MO").has(nat) ? " This one-sided scheme runs until February 2027." : ""),
+        checklist: [common.passport(passport), common.ticket()],
+        notes: [reg, border]
+      };
+      if (nat === "AM") return { status: "check", summary: "Armenian citizens can't use the eVisa. We couldn't confirm the entry rules on an official page. Ask Azerbaijan's Ministry of Foreign Affairs.", checklist: [common.passport(passport)], links: [["Visa-free countries (MFA)", "https://mfa.gov.az/en/category/visa/visa-free-countries"]] };
+      if (AZ_EVISA.has(nat)) return {
+        status: "evisa", stay: "30 days",
+        auth: { name: "ASAN Visa (eVisa)", fee: "US$20 state fee (urgent option costs more)", time: "3 working days (urgent: 3 hours)", url: AZ_EV },
+        summary: "Apply online for an ASAN eVisa before you travel. It's single entry and valid 90 days.",
+        checklist: lightChecklist({ purpose: p, passport, auth: item("ASAN Visa printout", "", AZ_EV) }),
+        notes: [reg, border, "Visited Karabakh without Azerbaijan's permission? You could be refused entry."]
+      };
+      if (has(ctx, "pr:AE")) return { status: "check", summary: "UAE residents could get an airport visa under a 2022 rule we couldn't confirm is still current. Ask an Azerbaijani embassy.", checklist: [common.passport(passport)], links: [["State Migration Service", "https://migration.gov.az/en/page/49"]] };
+      return {
+        status: "visa",
+        auth: { name: "Visa from an embassy", fee: "US$20 single entry", time: "Varies", url: "https://www.mfa.gov.az/en/category/visa/state-fee" },
+        summary: "You need a visa from an Azerbaijani embassy or consulate before you travel.",
+        checklist: visitorChecklist({ purpose: p, passport }),
+        notes: [reg, border]
+      };
+    }
+  };
+
+  // =====================================================================
+  // KAZAKHSTAN
+  // Sources (checked 2026-11-28):
+  //  https://www.gov.kz/memleket/entities/mfa-newyork/press/article/details/21798 (57 countries, 30 days, 90 in 180)
+  //  https://www.gov.kz/memleket/entities/mfa-abudhabi/press/article/details/42871?lang=en (30-day and 90-day groups)
+  //  https://www.gov.kz/memleket/entities/mfa-london/press/article/details/7002?lang=en (India and Iran: 14 days, 42 in 180)
+  //  https://english.beijing.gov.cn/latest/news/202311/t20231113_3300275.html (China mutual visa exemption, 30 days, 90 in 180)
+  //  https://www.gov.kz/org/mfa-brussels/projects/details/4047?lang=en and https://www.gov.kz/org/mfa-busan/press/news/details/1143480?lang=en
+  //    (QazETA rollout from 1 Nov 2026, mandatory 1 Jul 2027; eVisa list of 104 countries)
+  //  https://www.gov.kz/memleket/entities/mfa/activities/34748?lang=en (eVisa fees) ; https://www.gov.kz/situations/497/1149?lang=en (registration)
+  //  https://invest.gov.kz/invest-guide/arrival/visa/types-of-visas/ (visa categories)
+  //  https://www.gov.uk/foreign-travel-advice/kazakhstan/entry-requirements (FCDO, 26 Nov 2026)
+  // Argentina is visa-free but its stay is unconfirmed (30 or 90 days). Transit for visa nationals returns "check".
+  // =====================================================================
+  const KZ_30 = S("AU US AT BH BE BG AE VA VN DE GR DK NZ JP IL IE IS ES ID IT CA QA CY CO KR KW LV LT LI LU HU MY MT MX MC NL NO OM PL PT RO SA SG SK SI TH TR GB PH FI FR HR CZ CL CH SE EE AZ BR RS TJ UZ CN");
+  const KZ_90 = S("AM BY GE KG MD MN RU UA");
+  const KZ_14 = S("IN IR HK");
+  const KZ_EVISA = S("DZ AO AD AG BS BB BZ BJ BO BA BW BN BF BI BT VU VE GA GY HT GM GT GN GW HN GD DJ DM DO EG ZM ZW IN IR KH CM KI KP TW MO KM CG CR CI CU LA LS LR LB MU MR MG MK MW ML MV MA MH FM MZ MM NA NR NP NE NI PW PA PG PY PE RW SV SM WS ST SZ SC SN VC KN LC SR SL TZ TG TO TT TV UG UY FJ CF TD ME LK ER ET ZA JM TN TM");
+  const KZ_EV = "https://www.vmp.gov.kz";
+
+  const KZ = {
+    id: "KZ", name: "Kazakhstan", flag: "🇰🇿", verified: "2026-11-28",
+    links: [
+      ["Kazakhstan eVisa (Migration Service portal)", KZ_EV],
+      ["How to get an eVisa (gov.kz)", "https://www.gov.kz/situations/763/1629?lang=en"],
+      ["QazETA travel authorisation (MFA)", "https://www.gov.kz/org/mfa-brussels/projects/details/4047?lang=en"]
+    ],
+    evaluate(nat, ctx) {
+      const p = ctx.purpose;
+      const passport = "Valid for your whole stay (at least 3 months beyond a visa's expiry).";
+      const reg = "Your hotel or host must notify the migration police within 3 working days of your arrival.";
+      const eta = "QazETA, a free online travel authorisation for visa-free visitors, is being rolled out (Aktau from 1 Nov 2026, Astana and Almaty airports from 1 Jan 2027). It becomes mandatory on 1 Jul 2027. Apply at least 72 hours ahead in the QazETA app.";
+      if (nat === "KZ") return { status: "citizen", summary: "Enter on your Kazakh passport or ID card." };
+      if (p === "work" && S("AM BY KG RU").has(nat)) return { status: "free", summary: "EAEU citizens can work in Kazakhstan without a work permit.", checklist: [common.passport(passport), item("Employment contract", "")], notes: [reg] };
+      if (p === "study" || p === "work") return {
+        status: "permit",
+        summary: p === "study" ? "Study needs a C9 education visa, with an invitation from your institution." : "Work needs a C3 work visa, with an invitation carrying a Ministry of Internal Affairs visa support number and an employment contract.",
+        auth: { name: p === "study" ? "C9 education visa" : "C3 work visa", fee: "Varies by visa type", time: "Varies", url: "https://invest.gov.kz/invest-guide/arrival/visa/types-of-visas/" },
+        checklist: [item(p === "study" ? "Invitation from a Kazakh institution" : "Invitation with visa support number", ""), common.passport(passport), common.photo()],
+        notes: [reg]
+      };
+      const stay = KZ_90.has(nat) ? "90 days" : KZ_30.has(nat) ? "30 days per entry (90 in 180)" : KZ_14.has(nat) ? "14 days (42 in 180)" : nat === "AR" ? "30 or 90 days (unconfirmed)" : null;
+      if (stay) return {
+        status: "free", stay,
+        summary: p === "transit" ? "No visa needed." : "No visa needed." + (KZ_14.has(nat) ? " For a longer stay, get an eVisa." : ""),
+        checklist: [common.passport(passport), common.ticket()],
+        notes: p === "transit" ? [] : [eta, reg]
+      };
+      if (p === "transit") return { status: "check", summary: "A B13 transit visa (up to 5 days) exists. We couldn't confirm the rules for staying airside. Ask your airline.", checklist: [common.passport(passport)], links: [["Visa types (Kazakh Invest)", "https://invest.gov.kz/invest-guide/arrival/visa/types-of-visas/"]] };
+      if (KZ_EVISA.has(nat)) return {
+        status: "evisa", stay: "30 days",
+        auth: { name: "eVisa (tourist B12)", fee: "US$60 tourist, US$80 business", time: "Needs an approved invitation first", url: KZ_EV },
+        summary: "Apply for an eVisa online. You need an invitation from a host or tour company in Kazakhstan. Enter and leave through an international airport.",
+        checklist: lightChecklist({ purpose: p, passport, auth: item("eVisa approval", "", KZ_EV), extra: [item("Invitation from a host in Kazakhstan", "")] }),
+        notes: [reg]
+      };
+      return {
+        status: "visa",
+        auth: { name: "Visa from an embassy", fee: "Varies", time: "Varies", url: "https://www.gov.kz/memleket/entities/mfa/activities/34748?lang=en" },
+        summary: "You need a visa from a Kazakh embassy or consulate, usually with an invitation.",
+        checklist: visitorChecklist({ purpose: p, passport, extra: [item("Invitation from a host in Kazakhstan", "")] }),
+        notes: [reg]
+      };
+    }
+  };
+
+  // =====================================================================
+  // UZBEKISTAN
+  // Sources (checked 2026-11-28):
+  //  https://gov.uz/en/mfa/pages/o-zbekiston-respublikasi-vizasi (MFA, updated 2026-11-06: visa-free groups, eVisa Annex 1,
+  //    5-day transit Annex 2, fees, visa categories, India rule from 2026-09-01)
+  //  https://kuwait.mfa.uz/page/452 (eVisa: 2 working days, 30 days, valid 90 days)
+  //  https://gov.uz/en/iiv/news/view/10609 and https://gendermadad.adliya.uz/en/document/1827 (registration within 3 days)
+  //  https://www.gov.uk/foreign-travel-advice/uzbekistan/entry-requirements (FCDO, 26 Nov 2026)
+  // e-visa.gov.uz couldn't be loaded. The countries whose visas qualify Indians for visa-free entry aren't listed,
+  // so Indians get the eVisa result with a note.
+  // =====================================================================
+  const UZ_NOLIMIT = S("AZ GE AM BY KZ MD RU UA");
+  const UZ_30 = S("AU AT AR BA VA LU HU BN IL GR IE IS IT CA AD LI MC BE DK ES NL NO SE LV LT MY MN NZ AE PT BG ID CY KR MT PL SM RS SI HR CL RO SG SK GB TR BR DE FI FR ME CZ CH EE JP AG BB BZ GD DO MX GT HN CR CU NI PA TT SV VC LC BS DM KN JM QA US TJ CN BH KW OM");
+  const UZ_EVISA = S("DZ EG VE UY GA QA KW LK JO IR CN HK GY KP BH BT KH MA SA TH TO LA LB MV BO BD WS AL AO VU GH IN CV CM KI CO CI MU MK MH NR PW PY PE SC SN SR FJ PH EC SB VN OM TN NP FM");
+  const UZ_TRANSIT = S("AL DZ AG BS BB BZ BT VE VN GA GY GT HN GD DM DO IN CO CR LB MU MK MV MA MX NR PW PA PE SA SC VC KN LC SR TH TT TN TM UY FJ PH LK EC GQ ZA JM");
+  const UZ_EV = "https://e-visa.gov.uz";
+  const UZ_MFA = "https://gov.uz/en/mfa/pages/o-zbekiston-respublikasi-vizasi";
+
+  const UZ = {
+    id: "UZ", name: "Uzbekistan", flag: "🇺🇿", verified: "2026-11-28",
+    links: [
+      ["Uzbekistan eVisa (official)", UZ_EV],
+      ["Visa rules (Ministry of Foreign Affairs)", UZ_MFA],
+      ["Register your stay (E-mehmon)", "https://reg.emehmon.uz"]
+    ],
+    evaluate(nat, ctx) {
+      const p = ctx.purpose;
+      const passport = "Valid at least 3 months after arrival (3 months beyond a visa's expiry).";
+      const reg = "Register your stay within 3 days of arrival. Hotels do this for you; if you stay privately, register at emehmon.uz.";
+      if (nat === "UZ") return { status: "citizen", summary: "Enter on your Uzbek passport." };
+      if (p === "study" || p === "work") return {
+        status: "permit",
+        summary: p === "study" ? "Study needs an A-1 student visa (up to 1 year), with enrolment at an Uzbek institution." : "Work needs an E work visa, after your employer gets labour-right confirmation from the External Labour Migration Agency.",
+        auth: { name: p === "study" ? "A-1 student visa" : "E work visa", fee: "Consular fee applies", time: "Varies", url: p === "study" ? UZ_MFA : "https://gov.uz/en/migration" },
+        checklist: [item(p === "study" ? "Enrolment letter" : "Employer's labour-right confirmation", ""), common.passport(passport)],
+        notes: [reg]
+      };
+      const stay = UZ_NOLIMIT.has(nat) ? "No fixed limit" : nat === "KG" ? "60 days" : UZ_30.has(nat) ? "30 days" : (nat === "HK" || nat === "MO") ? "10 days" : null;
+      if (stay) return {
+        status: "free", stay,
+        summary: "No visa needed.",
+        checklist: [common.passport(passport), ...(S("BH KW OM QA").has(nat) ? [item("Onward air ticket", "Required for your nationality.")] : [common.ticket()])],
+        notes: p === "transit" ? [] : [reg]
+      };
+      if (p === "transit" && UZ_TRANSIT.has(nat)) return {
+        status: "free", stay: "5 days",
+        summary: "Visa-free transit for up to 5 days when you fly through Uzbekistan on an Uzbekistan Airways ticket to a third country.",
+        checklist: [common.passport(passport), item("Uzbekistan Airways ticket to a third country", "")]
+      };
+      if (p === "transit") return { status: "visa", auth: { name: "Transit visa (TRAN, up to 72 hours)", fee: "US$40", time: "About 3 days", url: UZ_MFA }, summary: "You need a transit visa, with a visa for your next country and a confirmed departure.", checklist: [common.passport(passport), common.ticket()] };
+      if (UZ_EVISA.has(nat)) return {
+        status: "evisa", stay: "30 days",
+        auth: { name: "Uzbekistan eVisa", fee: "US$20 single entry (US$35 double, US$50 multiple)", time: "2 working days", url: UZ_EV },
+        summary: "Apply online for an eVisa at least 3 working days before travel. It's valid 90 days.",
+        checklist: lightChecklist({ purpose: p, passport, auth: item("eVisa printout", "", UZ_EV) }),
+        notes: [reg, ...(nat === "IN" ? ["Since 1 Sep 2026, Indians with a valid multiple-entry business or tourist visa from certain countries can visit for 30 days visa-free. The MFA doesn't name the countries, so check before relying on it."] : [])]
+      };
+      return {
+        status: "visa",
+        auth: { name: "Visa from an embassy", fee: "From US$40", time: "Varies", url: UZ_MFA },
+        summary: "You need a visa from an Uzbek embassy or consulate, usually with an invitation.",
+        checklist: visitorChecklist({ purpose: p, passport, extra: [item("Invitation from a host in Uzbekistan", "")] }),
+        notes: [reg]
+      };
+    }
+  };
+
+  // =====================================================================
+  // CYPRUS (EU, not Schengen: national visas under EU rules)
+  // Sources (checked 2026-11-28):
+  //  https://www.legislation.gov.uk/eur/2018/1806/data.html and https://eur-lex.europa.eu/eli/reg/2025/11/oj (EU visa-exempt list, Annex II; Vanuatu removed)
+  //  https://cyprusinuk.com/visa-information/ (Cyprus High Commission London, © 2026: Schengen/BG/RO/HR visa rule, TR and AZ excluded,
+  //    passport valid 3 months after leaving, €90 fee, 15 days)
+  //  https://mfa.gov.cy/requiring-airport-transit-visa.html (airport transit visa list) ; https://mfa.gov.cy/types-of-visa ; https://mfa.gov.cy/visa-fees.html
+  //  https://moi.gov.cy/moi/CRMD/crmd.nsf/All/6324DD28E926D4CEC22589200033B369 (student entry permit)
+  //  https://www.gov.uk/foreign-travel-advice/cyprus/entry-requirements (FCDO, 14 Aug 2026: Cyprus not in EES)
+  // Cyprus's own visa-exempt list on gov.cy couldn't be read; Annex II applies directly. Kosovo (not recognised by
+  // Cyprus) returns "check".
+  // =====================================================================
+  const CY_FREE = S("AD AE AG AL AR AU BA BB BN BR BS CA CL CO CR DM FM GD GE GT HN IL JP KI KN KR LC MC MD ME MH MK MU MX MY NI NR NZ PA PE PW PY RS SB SC SG SM SV TL TO TT TV UA GB US UY VA VC VE WS HK MO TW");
+  const CY_BIO = S("AL BA GE MD ME MK RS UA");
+  const CY_ATV = S("AF BD CD ER ET GH IR IQ NG PK SO LK TR");
+  const CY_MFA = "https://mfa.gov.cy/types-of-visa";
+
+  const CY = {
+    id: "CY", name: "Cyprus", flag: "🇨🇾", verified: "2026-11-28",
+    links: [
+      ["Visa information (Cyprus High Commission, London)", "https://cyprusinuk.com/visa-information/"],
+      ["Types of visa (Ministry of Foreign Affairs)", CY_MFA],
+      ["Civil Registry and Migration Department", "https://moi.gov.cy/moi/CRMD/crmd.nsf/index_en/index_en"]
+    ],
+    evaluate(nat, ctx) {
+      const p = ctx.purpose;
+      const passport = "Valid at least 3 months after you leave Cyprus, and issued within the last 10 years.";
+      if (nat === "CY") return { status: "citizen", summary: "Travel on your Cypriot passport or ID card." };
+      if (EEA_CH.has(nat)) return { status: "free", summary: "EU/EEA/Swiss free movement: you can visit, study and work without a visa.", checklist: [item("Passport or national ID card", "Valid for your stay."), ...(p === "work" || p === "study" ? [item("Register if staying over 3 months", "With the Civil Registry and Migration Department.")] : [])] };
+      if (p === "study" || p === "work") return {
+        status: "permit",
+        summary: p === "study" ? "Study needs a student entry permit from the Civil Registry and Migration Department, then a temporary residence permit. Register within 7 days of arrival." : "Work needs an entry permit and a temporary residence and employment permit, applied for with your employer.",
+        auth: { name: p === "study" ? "Student entry permit" : "Entry + employment permit", fee: p === "study" ? "€70 application + €55 residence permit" : "Set by the Civil Registry and Migration Department", time: p === "study" ? "About 1 month for the entry permit" : "Varies", url: p === "study" ? "https://moi.gov.cy/moi/CRMD/crmd.nsf/All/6324DD28E926D4CEC22589200033B369" : "https://moi.gov.cy/moi/CRMD/crmd.nsf/All/B7B7F5D47ED0F2FAC2258903002E3ED7" },
+        checklist: [item(p === "study" ? "Admission letter from a Cypriot institution" : "Employment contract", ""), common.passport(passport), common.insurance("Must cover the whole stay, including medical repatriation.")]
+      };
+      if (p === "transit") {
+        if (CY_ATV.has(nat)) return { status: "visa", auth: { name: "Airport transit visa", fee: "€90", time: "Apply at a Cyprus mission", url: "https://mfa.gov.cy/requiring-airport-transit-visa.html" }, summary: "Your nationality needs an airport transit visa, even to stay airside.", checklist: [common.passport(passport), common.ticket()] };
+        return { status: "free", summary: "No visa needed to stay airside.", checklist: [common.passport(passport), common.ticket()] };
+      }
+      if (nat === "XK") return { status: "check", summary: "Cyprus doesn't recognise Kosovo and has its own rules for Kosovo passports. Ask a Cypriot embassy.", checklist: [common.passport(passport)], links: [["Cyprus MFA notice on Kosovo passports", "https://mfa.gov.cy/pdfs/Visa%20liberalization%20for%20Kosovo%20passport%20holders.pdf"]] };
+      const notes = ["Cyprus isn't in the EU Entry/Exit System, and ETIAS isn't live yet.", "Time spent in the north counts toward your 90 days."];
+      if (CY_FREE.has(nat)) return {
+        status: "free", stay: "90 days in any 180",
+        summary: "No visa needed for short stays.",
+        checklist: [common.passport(CY_BIO.has(nat) ? "Biometric passport, " + passport.charAt(0).toLowerCase() + passport.slice(1) : passport), common.ticket(), common.funds()],
+        notes
+      };
+      if (nat !== "TR" && nat !== "AZ" && has(ctx, "visa:SCHENGEN", "pr:EU")) return {
+        status: "resident", stay: "90 days in any 180",
+        summary: "A valid double- or multiple-entry Schengen visa, or a Schengen residence permit, lets you visit Cyprus without a Cyprus visa.",
+        checklist: [common.passport(passport), item("Schengen visa or residence permit", "Single-entry visas don't count. It must cover your whole stay.")],
+        notes
+      };
+      return {
+        status: "visa", stay: "Up to 90 days in any 180",
+        auth: { name: "Cyprus short-stay visa", fee: "€90 (children 6 to 12: €45)", time: "15 days (up to 45)", url: CY_MFA },
+        summary: "You need a Cyprus national visa. A Schengen visa doesn't replace it" + (nat === "TR" || nat === "AZ" ? " for your nationality." : " unless it's double- or multiple-entry."),
+        checklist: visitorChecklist({ purpose: p, passport, insurance: "Must cover the whole stay, including medical repatriation." }),
+        notes
+      };
+    }
+  };
+
+  // =====================================================================
+  // THE BAHAMAS
+  // Sources (checked 2026-11-28):
+  //  https://mofa.gov.bs/visa-information-for-foreigners/ (MOFA table, modified 3 Nov 2026: 8-month and 3-month groups, visa nationals)
+  //  https://www.immigration.gov.bs/entry-requirements/before-your-arrival/ (Immigration: DO/HT/IN/SA exemptions, 6-month passport, D/E card)
+  //  https://mofa.gov.bs/consular-services/needs-visas-enter-bahamas/ (KM, TN need visas)
+  //  https://mofa.gov.bs/evisa-online-services (eVisa: $160 single, 7 to 10 business days)
+  //  https://www.immigration.gov.bs/residence/annual-work-permit/ ; https://www.immigration.gov.bs/applying-to-stay/immigration-fee-scale/
+  // Transit rules weren't found on an official page, so transit for visa nationals returns "check". Nationalities on
+  // no list return "check".
+  // =====================================================================
+  const BS_8M = S("AG BE CA DK GR IS IT LI LU NO SM CH TR GB US");
+  const BS_3M = S("AR AM AU AT AZ BH BD BB BZ BJ BO BW BR BN BG CV CL CN CO CR HR CY CZ DM EC SV EE SZ FJ FI FR GM GE DE GH GD GT GY VA HN HU IE IL JM JP KE KI KR XK KW LV LS LT MW MY MV ML MT MH MU MX FM MD MC NA NR NL NZ NI MK OM PA PG PY PE PL PT QA RO RU RW KN LC VC WS ST SC SL SG SK SI SB ZA ES LK SR SE TZ TO TT TV UG AE UY VU VE ZM ZW HK");
+  const BS_VISA = S("AF AL DZ AO BY BT BA BF BI KH CM CF TD CD CG CI DJ EG ER ET GA GN GW ID IR IQ JO KZ KP KG LA LB LR LY MG MR MN ME MA MZ MM NP NE NG PK PW PS PH SN RS SO SS SD SY TJ TH TL TG TM UA UZ VN YE MO TW CU GQ KM TN");
+  const BS_EV = "https://evisa.mofa.gov.bs/bs-evics-entitlement-online-ui/";
+
+  const BS = {
+    id: "BS", name: "Bahamas", flag: "🇧🇸", verified: "2026-11-28",
+    links: [
+      ["Visa information (Ministry of Foreign Affairs)", "https://mofa.gov.bs/visa-information-for-foreigners/"],
+      ["Bahamas eVisa", BS_EV],
+      ["Before your arrival (Immigration Department)", "https://www.immigration.gov.bs/entry-requirements/before-your-arrival/"]
+    ],
+    evaluate(nat, ctx) {
+      const p = ctx.purpose;
+      const passport = "Valid at least 6 months. Passport cards aren't accepted.";
+      const card = item("Immigration disembarkation/embarkation card", "Filled in on arrival.");
+      const notes = ["The officer at the border decides how long you can stay and stamps it in your passport."];
+      if (nat === "BS") return { status: "citizen", summary: "Enter on your Bahamian passport." };
+      if (p === "study" || p === "work") return {
+        status: "permit",
+        summary: p === "study" ? "Study needs a student permit (permit to reside) from the Immigration Department." : "Work needs a work permit, applied for with your employer. Short-term permits cover up to 90 days.",
+        auth: { name: p === "study" ? "Student permit" : "Work permit", fee: p === "study" ? "$300 a year + $100 processing" : "$200 processing + annual fee by scale ($500 to $16,275)", time: p === "work" ? "8 to 12 weeks" : "Varies", url: p === "study" ? "https://www.immigration.gov.bs/applying-to-stay/immigration-fee-scale/" : "https://www.immigration.gov.bs/residence/annual-work-permit/" },
+        checklist: [item(p === "study" ? "Admission letter" : "Labour Certificate and job offer", ""), common.passport(passport), item("Police certificate", ""), item("Medical certificate", "")]
+      };
+      const lightChecks = [common.passport(passport), common.ticket(), common.funds(), card];
+      if (BS_8M.has(nat) || BS_3M.has(nat)) return { status: "free", stay: BS_8M.has(nat) ? "Up to 8 months" : "Up to 3 months", summary: "No visa needed.", checklist: lightChecks, notes };
+      const caGbUsSch = has(ctx, "visa:CA", "visa:GB", "visa:US", "visa:SCHENGEN");
+      const prOk = has(ctx, "pr:CA", "pr:GB", "pr:US", "pr:EU");
+      if (((nat === "DO" || nat === "HT" || nat === "IN") && (caGbUsSch || prOk)) || (nat === "SA" && caGbUsSch)) return {
+        status: "resident", stay: "Up to 3 months",
+        summary: "Your valid Canadian, UK, US or Schengen visa or residence lets you visit the Bahamas without a visa.",
+        checklist: [...lightChecks, item("Your visa or residence card", "Valid at least 6 more months.")], notes
+      };
+      if (BS_VISA.has(nat) || S("DO HT IN SA").has(nat)) {
+        if (p === "transit") return { status: "check", summary: "We couldn't find the Bahamas' transit rules on an official page. Ask your airline.", checklist: [common.passport(passport)], links: [["Visa information (Ministry of Foreign Affairs)", "https://mofa.gov.bs/visa-information-for-foreigners/"]] };
+        return {
+          status: "evisa",
+          auth: { name: "Bahamas visitor eVisa", fee: "$160 single entry, $250 multiple entry", time: "7 to 10 business days", url: BS_EV },
+          summary: "You need a visa before you travel. Apply online through the Ministry of Foreign Affairs eVisa system. There's no visa on arrival.",
+          checklist: visitorChecklist({ purpose: p, passport, extra: [card] }), notes
+        };
+      }
+      return { status: "check", summary: "Your nationality isn't on the Bahamas' official visa table. Ask the Ministry of Foreign Affairs.", checklist: [common.passport(passport)], links: [["Visa information (Ministry of Foreign Affairs)", "https://mofa.gov.bs/visa-information-for-foreigners/"]] };
+    }
+  };
+
+  // =====================================================================
+  // BARBADOS
+  // Sources (checked 2026-11-28):
+  //  https://www.foreign.gov.bb/wp-content/uploads/2022/08/Updated-visa-list-August-2022.pdf (MFA visa list, revised 5 Aug 2022;
+  //    the ministry warns it may be out of date) ; https://gisbarbados.gov.bb/?p=521564 (2019 visa waivers)
+  //  https://immigration.gov.bb/pages/Visa_Requirements.aspx (fees, 12-hour transit exemption) ; https://apps.immigration.gov.bb/portal/portal/login
+  //  https://immigration.gov.bb/pages/visitor.aspx (6-month passport, return ticket) ; https://travelform.gov.bb/ (mandatory form)
+  //  https://immigration.gov.bb/pages/WorkPermit.aspx ; https://immigration.gov.bb/pages/StudentVisa.aspx
+  //  https://travel.state.gov/content/tsg_data/en/destinations/brb.html (US: 6 months) ; https://travel.gc.ca/destinations/barbados (13 Nov 2026)
+  // Australia (PDF row misaligned) and nationalities not on the PDF (MV, XK, PS, TL) return "check".
+  // =====================================================================
+  const BB_VISA = S("AF BA DO ER HT IR IQ KP LA LY MM PG SO SY TW YE");
+  const BB_FREE = S("AL DZ AD AO AG AR AM AT AZ BS BH BD BY BE BZ BJ BT BO BW BR BN BG BF BI KH CM CA CV CF TD CL CN HK MO CO KM CG CD CR CI HR CU CY CZ DK DJ DM EC EG SV GQ EE ET FJ FI FR GA GM GE DE GH GR GD GT GN GW GY HN HU IS IN ID IE IL IT JM JP JO KZ KE KI KR KW KG LV LB LS LR LI LT LU MK MG MW MY ML MT MH MR MU MX FM MD MC MN ME MA MZ NA NR NP NL NZ NI NE NG NO OM PK PW PA PY PE PH PL PT QA RO RU RW WS SM ST SA SN RS SC SL SG SK SI SB ZA SS ES LK KN LC VC SD SR SZ SE CH TJ TZ TH TG TO TT TN TR TM TV UG UA AE GB UY UZ VU VE VN ZM ZW VA US");
+  const BB_PORTAL = "https://apps.immigration.gov.bb/portal/portal/login";
+
+  const BB = {
+    id: "BB", name: "Barbados", flag: "🇧🇧", verified: "2026-11-28",
+    links: [
+      ["Visa requirements (Immigration Department)", "https://immigration.gov.bb/pages/Visa_Requirements.aspx"],
+      ["Immigration and Customs form (mandatory)", "https://travelform.gov.bb/"],
+      ["Visa list (Ministry of Foreign Affairs, 2022)", "https://www.foreign.gov.bb/wp-content/uploads/2022/08/Updated-visa-list-August-2022.pdf"]
+    ],
+    evaluate(nat, ctx) {
+      const p = ctx.purpose;
+      const passport = "Valid at least 6 months.";
+      const form = item("Immigration and Customs form", "Fill it in online within 72 hours before arrival and show the receipt.", "https://travelform.gov.bb/");
+      if (nat === "BB") return { status: "citizen", summary: "Enter on your Barbadian passport." };
+      if (p === "study" || p === "work") return {
+        status: "permit",
+        summary: p === "study" ? "Study needs a student visa, obtained before you arrive." : "Work needs a work permit, applied for by your employer. Remote workers for foreign employers can apply for the 12-month Welcome Stamp instead.",
+        auth: { name: p === "study" ? "Student visa" : "Work permit", fee: "BDS$300 application", time: p === "study" ? "Up to 60 working days" : "Varies", url: p === "study" ? "https://immigration.gov.bb/pages/StudentVisa.aspx" : "https://immigration.gov.bb/pages/WorkPermit.aspx" },
+        checklist: [item(p === "study" ? "Forms H-1 (school) and H-2" : "Forms C-1/C-2 (long term) or C-3 (short term)", ""), common.passport(passport), item("Police certificate", "")]
+      };
+      if (p === "transit") return { status: "free", summary: "No visa needed if you continue to another destination within 12 hours.", checklist: [common.passport(passport), common.ticket()] };
+      if (nat === "HT" && has(ctx, "pr:GB", "pr:US", "pr:CA", "pr:EU")) return {
+        status: "resident",
+        summary: "Haitian nationals with UK, US or Canadian permanent residence, or Schengen residence, don't need a visa.",
+        checklist: [common.passport(passport), item("Residence card", ""), item("Return ticket to your country of residence", ""), form]
+      };
+      if (BB_VISA.has(nat)) return {
+        status: "visa",
+        auth: { name: "Barbados entry visa", fee: "US$107 single, US$211 multiple (older official figures)", time: "About 3 weeks", url: BB_PORTAL },
+        summary: "You need a visa before you travel. Apply through the Immigration Department's online portal.",
+        checklist: visitorChecklist({ purpose: p, passport, extra: [form] })
+      };
+      if (BB_FREE.has(nat)) return {
+        status: "free",
+        stay: EU.has(nat) || S("IS LI NO CH").has(nat) ? "90 days in any 180" : (nat === "US" || nat === "CA") ? "Up to 6 months" : "Set on arrival",
+        summary: "No visa needed.",
+        checklist: [common.passport(passport), item("Return ticket to your country of residence", ""), common.stay(), common.funds(), form],
+        notes: ["Barbados's official visa list dates from 2022. Check the Immigration Department if in doubt."]
+      };
+      return { status: "check", summary: "We couldn't confirm the rules for your nationality on an official page. Ask the Barbados Immigration Department.", checklist: [common.passport(passport), form], links: [["Visa requirements (Immigration Department)", "https://immigration.gov.bb/pages/Visa_Requirements.aspx"]] };
+    }
+  };
+
+  // =====================================================================
+  // AFGHANISTAN
+  // Sources (checked 2026-11-28):
+  //  https://www.gov.uk/foreign-travel-advice/afghanistan/entry-requirements (FCDO, 30 Jul 2026: advise against all travel, visa required)
+  //  https://travel.state.gov/content/travel/en/international-travel/International-Travel-Country-Information-Pages/Afghanistan.html (Level 4)
+  //  https://travel.gc.ca/destinations/afghanistan (14 Oct 2026: avoid all travel, visa required)
+  //  https://www.smartraveller.gov.au/destinations/asia/afghanistan (do not travel)
+  // No internationally recognised government. The e-visa site eafghans.com isn't on a government domain, so it isn't
+  // linked. Only nationalities whose own governments confirm a visa is required get "visa"; everyone else "check".
+  // =====================================================================
+  const AF_WARN = ["The UK, US, Canada and Australia all advise against all travel to Afghanistan. There's no internationally recognised government and consular help is very limited."];
+
+  const AF = {
+    id: "AF", name: "Afghanistan", flag: "🇦🇫", verified: "2026-11-28",
+    links: [
+      ["UK travel advice: entry requirements", "https://www.gov.uk/foreign-travel-advice/afghanistan/entry-requirements"],
+      ["US State Department: Afghanistan", "https://travel.state.gov/content/travel/en/international-travel/International-Travel-Country-Information-Pages/Afghanistan.html"],
+      ["Government of Canada: Afghanistan", "https://travel.gc.ca/destinations/afghanistan"]
+    ],
+    evaluate(nat, ctx) {
+      const p = ctx.purpose;
+      if (nat === "AF") return { status: "citizen", summary: "Enter on your Afghan passport or ID (tazkira).", warn: AF_WARN };
+      if (S("US GB CA AU").has(nat) && p !== "transit") return {
+        status: "visa",
+        summary: "You need a visa before you travel, from an Afghan mission that can issue valid visas. You must also register with the Foreigners' Registration Office on arrival.",
+        checklist: [common.passport("Valid at least 6 months from entry, with a blank page."), item("Afghan visa", "Not every Afghan mission can issue valid documents.")],
+        warn: AF_WARN,
+        ...(nat === "US" ? { notes: ["US citizens born in Afghanistan to Afghan parents don't need a visa."] } : {})
+      };
+      return { status: "check", summary: "We couldn't confirm Afghanistan's entry rules for your nationality on an official page. Ask your own government for advice before any travel.", checklist: [common.passport("Valid at least 6 months from entry.")], warn: AF_WARN, links: [["UK travel advice: entry requirements", "https://www.gov.uk/foreign-travel-advice/afghanistan/entry-requirements"]] };
+    }
+  };
+
+  // =====================================================================
+  // ALBANIA
+  // Sources (checked 2026-11-29):
+  //  https://punetejashtme.gov.al/en/?p=553 and https://punetejashtme.gov.al/regjimi-i-vizave-per-te-huajt/ (MFA visa regime: Schengen
+  //    visa-free nationals are visa-free; holders of used multiple-entry Schengen/EU/US/UK visas or permits; 10-year UAE permit; IR excluded;
+  //    SA and QA seasonal exemption 15 Apr - 31 Dec 2026)
+  //  https://punetejashtme.gov.al/en/aplikim-per-vize/ (e-visa.al application, C/D/A visas, 15-30 days processing)
+  //  https://punetejashtme.gov.al/en/?p=1323 (22 Aug 2024: Kazakhstan) ; https://www.mfa.gov.tr/turk-vatandaslarinin-tabi-oldugu-vize-uygulamalari.tr.mfa (TR 90 days)
+  //  https://mfa.gov.az/en/category/visa/visa-free-countries (AZ) ; https://www.mfa.am/en/bilateral-relations/al (AM)
+  //  https://cs.mfa.gov.cn/lh/lhqz_149493/list/202607/t20260713_11981384.html (CN ordinary passports, since 18 Mar 2023)
+  //  https://mb.gov.al/wp-content/uploads/2024/10/Ligj-per-te-Huajt-%E2%80%93-nr.-79.2021_English.pdf (Law 79/2021: 90/180, registration, permits)
+  //  https://aida.gov.al/en/business-in-albania/obtaining-work-and-residence-permit/ (Unique Permit)
+  //  https://www.gov.uk/foreign-travel-advice/albania/entry-requirements (FCDO, 15 Oct 2026)
+  // The MFA per-country table loads dynamically and couldn't be read. Small Pacific and Caribbean states on the Schengen
+  // list (not confirmed for Albania), Kuwait (2015 embassy page only), NR and VU return "check".
+  // =====================================================================
+  const AL_CHECK = S("DM GD KI MH FM PW LC VC WS SB TL TO TV NR VU KW");
+  const AL_FREE = new Set([...union(SCH_EXEMPT, EEA_CH, S("AD MC SM VA TR AZ AM KZ CN"))].filter((c) => !AL_CHECK.has(c) && c !== "AL" && c !== "IR"));
+  const AL_SEASONAL = S("SA QA");
+  const AL_EV = "https://e-visa.al/";
+
+  const AL = {
+    id: "AL", name: "Albania", flag: "🇦🇱", verified: "2026-11-29",
+    links: [
+      ["Visa regime for foreigners (Albanian MFA)", "https://punetejashtme.gov.al/en/?p=553"],
+      ["Albania e-Visa application", AL_EV],
+      ["Work and residence permits (AIDA)", "https://aida.gov.al/en/business-in-albania/obtaining-work-and-residence-permit/"]
+    ],
+    evaluate(nat, ctx) {
+      const p = ctx.purpose;
+      const passport = "Valid at least 3 months after you leave, and issued in the last 10 years.";
+      if (nat === "AL") return { status: "citizen", summary: "Enter on your Albanian passport or ID card." };
+      if (p === "work" || p === "study") return {
+        status: "permit",
+        summary: p === "work" ? "Work needs a Unique Permit (combined residence and work permit), applied for on e-albania. Visa nationals first need a type D visa." : "Study needs a residence permit for study. Visa nationals first need a type D (ST) visa. Apply for the permit within 30 days of entry.",
+        auth: { name: p === "work" ? "Unique Permit (Leje Unike)" : "Residence permit for study", fee: "Set by the Albanian government", time: "Varies", url: p === "work" ? "https://aida.gov.al/en/business-in-albania/obtaining-work-and-residence-permit/" : "https://punetejashtme.gov.al/en/aplikim-per-vize/" },
+        checklist: [common.passport(passport), item(p === "work" ? "Employment contract or business documents" : "University admission letter", ""), common.funds(), item("Health insurance", "")]
+      };
+      if (nat === "IR") return {
+        status: "visa",
+        auth: { name: "Albania visa (type C)", fee: "Set by reciprocity", time: "Usually 15 days, up to 30", url: AL_EV },
+        summary: "Iranian citizens always need a visa for Albania, even with a Schengen, EU, US or UK visa or residence permit.",
+        checklist: visitorChecklist({ purpose: p, passport: "Valid at least 3 months after the visa ends, issued in the last 10 years, with 2 blank pages." })
+      };
+      if (AL_FREE.has(nat)) return {
+        status: "free", stay: "90 days in any 180",
+        summary: "No visa needed.",
+        checklist: lightChecklist({ purpose: p, passport }),
+        ...(nat === "US" ? { notes: ["The US State Department says US citizens may stay up to 1 year. Albanian law says 90 days in any 180, so plan for that unless Albanian authorities tell you otherwise."] } : {}),
+        ...(nat === "CN" ? { notes: ["Visa-free entry for Chinese ordinary passports is in force since March 2023. We couldn't confirm the stay allowed on an official page."] } : {})
+      };
+      if (AL_SEASONAL.has(nat) && p === "tourism" && Date.now() < Date.parse("2027-01-01")) return {
+        status: "free", stay: "Until 31 December 2026",
+        summary: "No visa needed for tourism under Albania's seasonal exemption, which runs until 31 December 2026.",
+        checklist: lightChecklist({ purpose: p, passport })
+      };
+      const docOk = has(ctx, "pr:EU", "visa:SCHENGEN", "pr:US", "visa:US", "pr:GB", "visa:GB");
+      if (docOk) return {
+        status: "resident", stay: "90 days in any 180",
+        summary: "A valid multiple-entry Schengen, EU, US or UK visa, or a residence permit from one of them, lets you enter Albania without a visa.",
+        checklist: [common.passport(passport), item("Your multiple-entry visa or residence permit", "A visa must already have been used to enter the country that issued it.")],
+        warn: ["Leave Albania at least 3 days before your visa or permit expires."]
+      };
+      if (has(ctx, "pr:AE")) return {
+        status: "resident", stay: "90 days in any 180",
+        summary: "Holders of a 10-year UAE residence permit can enter Albania without a visa.",
+        checklist: [common.passport(passport), item("UAE 10-year residence permit", "Must be valid at least 1 more year on the day you enter.")],
+        warn: ["Only the 10-year UAE permit counts. Other UAE residence visas don't."]
+      };
+      if (AL_CHECK.has(nat)) return { status: "check", summary: "Your nationality may be visa-free, but we couldn't confirm it on an official Albanian page. Ask an Albanian embassy.", checklist: [common.passport(passport)], links: [["Visa regime for foreigners (Albanian MFA)", "https://punetejashtme.gov.al/en/?p=553"]] };
+      if (p === "transit") return { status: "check", summary: "Albania issues airport transit (type A) visas, but we couldn't confirm which nationalities need one. Ask your airline or an Albanian embassy.", checklist: [common.passport(passport)], links: [["Visa application (Albanian MFA)", "https://punetejashtme.gov.al/en/aplikim-per-vize/"]] };
+      return {
+        status: "visa",
+        auth: { name: "Albania visa (type C)", fee: "Set by reciprocity (free under 6)", time: "Usually 15 days, up to 30", url: AL_EV },
+        summary: "You need a visa. Apply online at e-visa.al, then hand in your documents at an Albanian embassy or consulate.",
+        checklist: visitorChecklist({ purpose: p, passport: "Valid at least 3 months after the visa ends, issued in the last 10 years, with 2 blank pages.", insurance: "Travel health insurance is required for the visa." })
+      };
+    }
+  };
+
+  // =====================================================================
+  // ALGERIA
+  // Sources (checked 2026-11-29):
+  //  https://cglondon.mfa.gov.dz/services-for-foreigners/entry-visa-to-algeria (exempt list, passport, insurance list), /tourist-visa,
+  //    /transit-visa, /work-visa ; https://cglondon.mfa.gov.dz/consular-services/visa-fees
+  //  https://embdublin.mfa.gov.dz/visas/general-information ; https://embabudhabi.mfa.gov.dz/en/visa/entry-visa-to-algeria-1
+  //  https://embwashington.mfa.gov.dz/services-for-foreigners/entry-visa-to-algeria-1 (fees, study and work)
+  //  https://embbaku.mfa.gov.dz/en/announcements/southern-algeria-tourist-destination-new-visa-issuance-measures (Saharan visa on arrival)
+  //  https://amb-algerie.fr/wp-content/uploads/2025/02/Communique-Mesures-Facilitation.pdf (Algerian dual nationals)
+  //  https://www.gov.uk/foreign-travel-advice/algeria/entry-requirements (FCDO, 25 Sep 2026)
+  // Embassy exempt lists date from 2023. Morocco (visas reinstated in 2024, MFA text not read), Israel, airside transit and
+  // stay lengths for exempt nationals return "check" or are noted.
+  // =====================================================================
+  const DZ_FREE = S("LY MY MV ML MR SC TN");
+  const DZ_INSURANCE = S("AU AT BE BG CA CZ DK EE FI MK FR DE GR HU IS IT LV LT LU MT NL NZ NO PL PT SK SI ES SE CH RO");
+  const DZ_VISA_URL = "https://cglondon.mfa.gov.dz/services-for-foreigners/entry-visa-to-algeria";
+
+  const DZ = {
+    id: "DZ", name: "Algeria", flag: "🇩🇿", verified: "2026-11-29",
+    links: [
+      ["Entry visa to Algeria (Consulate General, London)", DZ_VISA_URL],
+      ["Saharan tourism visa on arrival (Embassy, Baku)", "https://embbaku.mfa.gov.dz/en/announcements/southern-algeria-tourist-destination-new-visa-issuance-measures"],
+      ["Entry visa (Embassy, Washington)", "https://embwashington.mfa.gov.dz/services-for-foreigners/entry-visa-to-algeria-1"]
+    ],
+    evaluate(nat, ctx) {
+      const p = ctx.purpose;
+      const passport = "Valid at least 6 months after arrival, with 2 blank pages.";
+      if (nat === "DZ") return { status: "citizen", summary: "Enter on your Algerian passport or ID card.", notes: ["Algerian dual nationals on a foreign passport can enter without a visa by showing an Algerian biometric ID card or passport, even an expired one."] };
+      if (nat === "IL") return { status: "check", summary: "Algeria has no relations with Israel. We couldn't confirm the entry rules on an official page.", checklist: [common.passport(passport)] };
+      if (nat === "MA") return { status: "check", summary: "Older Algerian embassy pages list Morocco as visa-free, but Algeria reportedly brought back visas for Moroccan passports in 2024. Ask an Algerian consulate.", checklist: [common.passport(passport)], links: [["Entry visa to Algeria (Consulate General, London)", DZ_VISA_URL]] };
+      if (DZ_FREE.has(nat) && p !== "work" && p !== "study") return {
+        status: "free", stay: "Not stated on an official page",
+        summary: "No visa needed.",
+        checklist: lightChecklist({ purpose: p, passport }),
+        notes: ["Algeria's official exempt list is on embassy pages from 2023. Check with an Algerian consulate if in doubt."]
+      };
+      if (p === "work" || p === "study") return {
+        status: "permit",
+        summary: p === "work" ? "Work needs a work visa, backed by a temporary work permit (APTT) from the local labour office and a work contract." : "Study needs a student visa, with an enrolment letter from an Algerian-accredited institution.",
+        auth: { name: p === "work" ? "Work visa" : "Student visa", fee: p === "work" ? "£270 (UK) / US$190 (US)" : "US$160 (US)", time: "About 5 to 15 working days", url: p === "work" ? "https://cglondon.mfa.gov.dz/services-for-foreigners/work-visa" : "https://embwashington.mfa.gov.dz/services-for-foreigners/entry-visa-to-algeria-1" },
+        checklist: [common.passport(passport), item(p === "work" ? "Work contract and APTT work permit" : "Enrolment letter", ""), common.funds()]
+      };
+      if (p === "transit") return { status: "check", summary: "Algeria issues transit visas (up to 7 days) for anyone leaving the airport. We couldn't confirm whether you can stay airside without one. Ask your airline.", checklist: [common.passport(passport), common.ticket()], links: [["Transit visa (Consulate General, London)", "https://cglondon.mfa.gov.dz/services-for-foreigners/transit-visa"]] };
+      const ins = DZ_INSURANCE.has(nat) ? [item("Travel insurance", "Required for your nationality's visa application.")] : [];
+      return {
+        status: "visa",
+        auth: { name: "Algeria tourist or business visa", fee: nat === "GB" ? "£85" : nat === "US" ? "US$160" : "Depends on nationality", time: "About 5 to 15 working days", url: DZ_VISA_URL },
+        summary: "You need a visa before you travel, from the Algerian embassy or consulate where you live. Organised Sahara trips through an accredited Algerian agency can get a visa on arrival instead.",
+        checklist: visitorChecklist({ purpose: p, passport, extra: [item("Proof of accommodation", "Hotel booking, an agency itinerary, or a host certificate stamped by the town hall."), ...ins] }),
+        notes: ["Sahara visa on arrival: up to 30 days, only for trips to the southern wilayas organised by an agency accredited by the Ministry of Tourism. The agency registers you and you get a QR boarding authorisation before you fly."]
+      };
+    }
+  };
+
+  // =====================================================================
+  // ANDORRA
+  // Sources (checked 2026-11-29):
+  //  https://www.govern.ad/en/ministries-and-secretaries-of-state/ministry-of-foreign-affairs/travel-to-andorra (no Andorran visa;
+  //    non-exempt travellers need a double or multiple-entry Schengen visa)
+  //  https://www.exteriores.gob.es/Embajadas/andorra/es/ViajarA/Paginas/Documentaci%C3%B3n-y-tr%C3%A1mites.aspx (Spain's embassy in Andorra)
+  //  https://www.consellgeneral.ad/fitxers/documents/lleis-2012/llei-9-2012.pdf (Llei 9/2012: 90-day tourist stay, immigration permits)
+  //  https://www.gov.uk/foreign-travel-advice/andorra/entry-requirements (FCDO, 10 Dec 2025)
+  // Andorra has no airport and is reached through France or Spain, so the Schengen visa-exempt list (SCH_EXEMPT) applies.
+  // govern.ad immigration pages were down for maintenance, so permit fees aren't shown.
+  // =====================================================================
+  const AD_IMMI = "https://www.govern.ad/ca/ministeris-i-secretaries-d-estat/ministeri-de-justicia-i-interior/departament-d-immigracio";
+
+  const AD = {
+    id: "AD", name: "Andorra", flag: "🇦🇩", verified: "2026-11-29",
+    links: [
+      ["Travel to Andorra (Andorran government)", "https://www.govern.ad/en/ministries-and-secretaries-of-state/ministry-of-foreign-affairs/travel-to-andorra"],
+      ["Immigration Department (Andorran government)", AD_IMMI],
+      ["EU short-stay visa rules", "https://home-affairs.ec.europa.eu/policies/schengen/visa-policy_en"]
+    ],
+    evaluate(nat, ctx) {
+      const p = ctx.purpose;
+      const note = "Andorra has no airport. You arrive through France or Spain, so Schengen entry rules apply on the way in.";
+      if (nat === "AD") return { status: "citizen", summary: "Enter on your Andorran passport or ID card." };
+      if (p === "work" || p === "study") return {
+        status: "permit",
+        summary: p === "work" ? "Andorra isn't in the EU, so everyone (EU citizens too) needs an immigration authorisation to live and work there, such as a residence and work authorisation or a seasonal temporary authorisation." : "Study needs an immigration authorisation for studies from Andorra's Immigration Department.",
+        auth: { name: p === "work" ? "Autorització de residència i treball" : "Autorització d'immigració per estudis", fee: "Set by the Andorran government", time: "Varies", url: AD_IMMI },
+        checklist: [common.passport(), item(p === "work" ? "Job offer from an Andorran employer" : "Enrolment at an Andorran school or university", ""), item("Apply in person at the Immigration Department", "Required for stays over 3 months.")],
+        ...(EEA_CH.has(nat) ? {} : { warn: ["You also need the right Schengen visa to travel through France or Spain."] })
+      };
+      if (EEA_CH.has(nat)) return { status: "free", stay: "90 days", summary: "No visa needed.", checklist: [item("Passport or national ID card", "Valid for your stay.")], notes: [note] };
+      if (SCH_EXEMPT.has(nat)) return {
+        status: "free", stay: "90 days (also counts towards your Schengen 90 in 180)",
+        summary: "No visa needed. Your entry to France or Spain follows the Schengen visa-free rules.",
+        checklist: lightChecklist({ purpose: p, passport: "Issued in the last 10 years and valid 3+ months after you leave the Schengen Area." }),
+        notes: [note]
+      };
+      if (has(ctx, "pr:EU")) return { status: "resident", stay: "90 days", summary: "A Schengen residence permit lets you travel through France or Spain to Andorra without a visa.", checklist: [item("Valid Schengen residence permit", ""), common.passport()], notes: [note] };
+      if (has(ctx, "visa:SCHENGEN")) return {
+        status: "resident", stay: "As shown on your visa",
+        summary: "Use your Schengen visa. It must allow at least two entries, because you leave the Schengen Area when you enter Andorra.",
+        checklist: [item("Double or multiple-entry Schengen visa", "A single-entry visa isn't enough."), common.passport()], notes: [note]
+      };
+      return {
+        status: "visa",
+        auth: { name: "Schengen visa (double or multiple entry)", fee: "€90", time: "Usually up to 15 days", url: "https://france-visas.gouv.fr" },
+        summary: "Andorra doesn't issue visas, but you need a double or multiple-entry Schengen visa from a French or Spanish consulate to get there.",
+        checklist: visitorChecklist({ purpose: p, passport: "Issued in the last 10 years and valid 3+ months after you leave the Schengen Area.", insurance: "Travel medical insurance (at least €30,000) is required for the Schengen visa." }),
+        notes: [note]
+      };
+    }
+  };
+
+  // =====================================================================
+  // ANGOLA
+  // Sources (checked 2026-11-29):
+  //  https://lex.ao/docs/presidente-da-republica/2023/decreto-presidencial-n-o-189-23-de-29-de-setembro/ (98 nationalities, tourism,
+  //    30 days per entry, 90 per year) ; https://governo.gov.ao/noticias/1046/ (2 Oct 2023)
+  //  https://lex.ao/docs/presidente-da-republica/2025/decreto-presidencial-n-o-193-25-de-17-de-outubro/ (Philippines added)
+  //  https://lex.ao/docs/presidente-da-republica/2018/decreto-presidencial-n-o-166-18-de-13-de-julho/ (Zambia agreement)
+  //  https://www.suedafrika.org/en/visa-immigration/... (South Africa embassy: ZA-AO exemption since 1 Dec 2017)
+  //  https://evisa.ao/ao/ and https://evisa.ao/ao/perguntas-frequentes/evisa-english-version/ (SME eVisa pre-approval, 72 hours)
+  //  https://lex.ao/docs/assembleia-nacional/2019/lei-n-o-13-19-de-23-de-maio/ (Law 13/19: visas, transit, registration)
+  //  https://www.gov.uk/foreign-travel-advice/angola/entry-requirements (FCDO, 28 May 2026)
+  // NU and CK are in the decree but not in countries.js. Stays for MZ, NA, ST, business trips for decree nationalities,
+  // and airside transit return "check" or are noted.
+  // =====================================================================
+  const AO_FREE = S("SZ MA LS GQ MU SC CV BW MG MW RW ZW DZ TZ AE IL QA JP SA KR IN ID SG TL CN PH CH VA CZ RU LU HU NL MC BE DK SE ES GB NO AT BG HR SK EE FI FR GR IE LV LT MT PL RO TR CY SI DE IT PT IS US MX AR CA CL PA BR UY AU FJ MH SB FM NR NZ PW PG WS TO TV VU AG BS BB BZ GD GY HT JM KI DO LC KN VC SR TT");
+  const AO_BILATERAL = S("MZ NA ST ZA ZM");
+  const AO_EV = "https://evisa.ao/ao/catalogo/actos/e-visa/";
+
+  const AO = {
+    id: "AO", name: "Angola", flag: "🇦🇴", verified: "2026-11-29",
+    links: [
+      ["Angola eVisa (Migration and Foreigners Service, SME)", AO_EV],
+      ["Visa-free list: Presidential Decree 189/23", "https://lex.ao/docs/presidente-da-republica/2023/decreto-presidencial-n-o-189-23-de-29-de-setembro/"],
+      ["Immigration law 13/19", "https://lex.ao/docs/assembleia-nacional/2019/lei-n-o-13-19-de-23-de-maio/"]
+    ],
+    evaluate(nat, ctx) {
+      const p = ctx.purpose;
+      const passport = "Valid more than 6 months, with 2 blank pages.";
+      const yf = item("Yellow fever vaccination certificate", "Required for the eVisa and may be checked on arrival.");
+      if (nat === "AO") return { status: "citizen", summary: "Enter on your Angolan passport." };
+      if (p === "work" || p === "study") return {
+        status: "permit",
+        summary: p === "work" ? "Work needs a work visa (Visto de Trabalho) from an Angolan embassy or consulate, tied to one employer." : "Study needs a study visa (Visto de Estudo) from an Angolan embassy or consulate.",
+        auth: { name: p === "work" ? "Visto de Trabalho" : "Visto de Estudo", fee: "Set by the consulate", time: "Varies", url: "https://evisa.ao/ao/perguntas-frequentes/vistos/" },
+        checklist: [common.passport("Valid at least 1 year, with 4 blank pages."), item(p === "work" ? "Work contract and ministry approval" : "Admission letter", ""), item("Criminal record certificate", ""), item("Medical certificate", ""), yf]
+      };
+      if (nat === "ZA" || nat === "ZM") return {
+        status: "free", stay: "30 days per visit, 90 days per year",
+        summary: p === "transit" ? "No visa needed to transit." : "No visa needed under a bilateral agreement.",
+        checklist: lightChecklist({ purpose: p, passport, extra: [yf] })
+      };
+      if (AO_BILATERAL.has(nat)) return {
+        status: "free", stay: "Not stated on an official page",
+        summary: "No visa needed under a bilateral agreement. Check the stay allowed with the SME.",
+        checklist: lightChecklist({ purpose: p, passport, extra: [yf] })
+      };
+      if (p === "transit") return { status: "check", summary: "Angola issues transit visas (up to 5 days) to people leaving the airport. We couldn't confirm the rules for staying airside. Ask your airline.", checklist: [common.passport(passport), common.ticket()], links: [["Immigration law 13/19", "https://lex.ao/docs/assembleia-nacional/2019/lei-n-o-13-19-de-23-de-maio/"]] };
+      if (AO_FREE.has(nat) && p === "tourism") return {
+        status: "free", stay: "30 days per entry, 90 days per year",
+        summary: "No visa needed for tourism.",
+        checklist: lightChecklist({ purpose: p, passport, extra: [yf] }),
+        notes: ["Visa-free entry is for tourism only. Paid work isn't allowed."]
+      };
+      if (AO_FREE.has(nat)) return { status: "check", summary: "Angola's visa exemption for your nationality covers tourism only. For a business trip, check with the SME eVisa portal or an Angolan consulate.", checklist: [common.passport(passport), yf], links: [["Angola eVisa (SME)", AO_EV]] };
+      return {
+        status: "evisa",
+        auth: { name: "Tourist visa pre-approval (eVisa)", fee: "Tourist visa 36,600 Kz (SME FAQ)", time: "Up to 72 hours", url: AO_EV },
+        summary: "Apply online for visa pre-approval before you travel. Show the approval on arrival and the visa is issued at the border.",
+        checklist: visitorChecklist({ purpose: p, passport, extra: [yf] }),
+        notes: ["Use the approval within 60 days. Stay up to 30 days, extendable once."]
+      };
+    }
+  };
+
+  // =====================================================================
+  // ANTIGUA AND BARBUDA
+  // Sources (checked 2026-11-29):
+  //  https://immigration.gov.ag/visa-services/countries-exempt-from-visa/ (exempt list, undated; CN and CU 30 days)
+  //  https://immigration.gov.ag/visa-services/visa-on-arrival/ (US$100 VOA with US, CA, UK or Schengen visa or PR card, 30 days)
+  //  https://immigration.gov.ag/visa-services/general-visa-information/ (stays up to 6 months) ; https://immigration.gov.ag/frequently-asked-questions/visa-faqs/
+  //  https://evisa.immigration.gov.ag/agEvisa-app/ (eVisa portal, 7 working days)
+  //  https://immigration.gov.ag/frequently-asked-questions/student-permit-faqs/
+  //  https://ab.gov.ag/detail_template.php?page=media%2Fcabinet_notes%2F2026%2F2026_may_27-cabinet_meeting (27 May 2026: no visa waivers
+  //    for people travelling from African countries, Ebola precautions)
+  //  https://www.gov.uk/foreign-travel-advice/antigua-and-barbuda/entry-requirements (FCDO, 13 Mar 2026: UK 90 days on entry)
+  //  https://travel.gc.ca/destinations/antigua-and-barbuda (13 Nov 2026)
+  // eVisa fees are only shown as an image. African exempt nationals return "check" because of the May 2026 measure.
+  // =====================================================================
+  const AG_FREE = S("AD AE AL AM AR AT AU AZ BB BE BG BN BO BR BS BW BY BZ CA CH CL CO CY CZ DE DK DM EE ES FI FJ FR GB GD GE GR GY HU IE IT JM JP KE KG KI KN KR KZ LC LI LS LT LU LV MC MD MT MU MV MW MX MY NA NL NO NR NZ PE PG PL PT RO RS RU SB SC SE SG SI SK SM SR SZ TJ TM TO TR TT TV TZ UA UG US UZ VC VE VU WS ZA ZM");
+  const AG_AFRICA = S("BW KE LS MW MU NA SC ZA SZ TZ UG ZM");
+  const AG_EV = "https://evisa.immigration.gov.ag/agEvisa-app/";
+
+  const AG = {
+    id: "AG", name: "Antigua and Barbuda", flag: "🇦🇬", verified: "2026-11-29",
+    links: [
+      ["Countries exempt from visa (Immigration Department)", "https://immigration.gov.ag/visa-services/countries-exempt-from-visa/"],
+      ["Antigua and Barbuda eVisa", AG_EV],
+      ["Visa on arrival (Immigration Department)", "https://immigration.gov.ag/visa-services/visa-on-arrival/"]
+    ],
+    evaluate(nat, ctx) {
+      const p = ctx.purpose;
+      const passport = "Valid at least 6 months beyond your departure.";
+      const form = item("ArriveAntigua online form", "Recommended within 72 hours before travel. You may be asked for its QR code.", "https://arriveantigua.com");
+      if (nat === "AG") return { status: "citizen", summary: "Enter on your Antigua and Barbuda passport." };
+      if (p === "work" || p === "study") return {
+        status: "permit",
+        summary: p === "study" ? "Study needs a student permit from the Immigration Department, granted 1 year at a time." : "Work needs a work permit before you start work. We couldn't find the official work permit page.",
+        auth: { name: p === "study" ? "Student permit" : "Work permit", fee: "Set by the government", time: "Varies", url: p === "study" ? "https://immigration.gov.ag/frequently-asked-questions/student-permit-faqs/" : "https://immigration.gov.ag/general-services/residency/" },
+        checklist: [common.passport(passport), ...(p === "study" ? [item("Acceptance letters from the school and the Ministry of Education", ""), item("Health certificate", ""), common.funds()] : [item("Job offer from a local employer", "")])]
+      };
+      if (p === "transit") return { status: "free", summary: "No visa needed for same-day transit if you stay at the airport and hold an onward ticket.", checklist: [common.passport(passport), common.ticket()] };
+      if (AG_AFRICA.has(nat)) return { status: "check", summary: "Your nationality is on Antigua and Barbuda's visa-exempt list, but since May 2026 no visa waivers are granted to people travelling from African countries (Ebola precautions). Check with the Immigration Department before you travel.", checklist: [common.passport(passport), form], links: [["Cabinet notes, 27 May 2026", "https://ab.gov.ag/detail_template.php?page=media%2Fcabinet_notes%2F2026%2F2026_may_27-cabinet_meeting"], ["Antigua and Barbuda eVisa", AG_EV]] };
+      if (AG_FREE.has(nat)) return {
+        status: "free", stay: "Up to 6 months (the officer decides)",
+        summary: "No visa needed.",
+        checklist: [common.passport(passport), common.ticket(), common.stay(), common.funds(), form],
+        notes: ["The official exempt list is undated. Check with the Immigration Department if in doubt.", ...(nat === "GB" ? ["The UK government says British visitors are usually given 90 days on entry. You can apply to extend."] : [])]
+      };
+      if ((nat === "CN" || nat === "CU") && p !== "business") return {
+        status: "free", stay: "30 days",
+        summary: "No visa needed for stays up to 30 days.",
+        checklist: [common.passport(passport), common.ticket(), common.stay(), common.funds(), form]
+      };
+      const africaWarn = ["Since May 2026, travellers from African countries must declare 45 days of travel history, and anyone recently in an Ebola-affected area is refused a visa."];
+      if (has(ctx, "pr:US", "pr:CA", "pr:GB", "visa:US", "visa:CA", "visa:GB", "visa:SCHENGEN") && p === "tourism") return {
+        status: "voa", stay: "Up to 30 days, single entry",
+        auth: { name: "Visa on arrival", fee: "US$100", time: "On arrival", url: "https://immigration.gov.ag/visa-services/visa-on-arrival/" },
+        summary: "With a valid US, Canadian, UK or Schengen visa or permanent residence card, you can get a visa on arrival for tourism or to visit friends and family.",
+        checklist: [common.passport(passport), item("Your US, Canadian, UK or Schengen visa or PR card", "Must be valid. The consulate says at least 6 months."), common.ticket(), common.funds(), form],
+        warn: africaWarn
+      };
+      return {
+        status: "evisa",
+        auth: { name: "Antigua and Barbuda eVisa", fee: "Shown on the Immigration Department fee page", time: "About 7 working days (up to 30)", url: AG_EV },
+        summary: "You need a visa. Apply online through the eVisa portal before you travel.",
+        checklist: visitorChecklist({ purpose: p, passport, extra: [form] }),
+        warn: africaWarn
+      };
+    }
+  };
+
+  // =====================================================================
+  // BANGLADESH
+  // Sources (checked 2026-11-29):
+  //  https://immi.specialbranch.gov.bd/docs/visa_policy.pdf (Visa Policy 2026, Ministry of Home Affairs, August 2026: VOA list,
+  //    NVR, transit, student and employment visas, registration for IN/PK, 6-month passport)
+  //  https://voa.specialbranch.gov.bd/public/voa-info.html and /voa-instructions.html (VOA pre-registration, US$50, Dhaka airport)
+  //  https://visa.gov.bd (online visa form, submitted at a mission) ; https://bida.gov.bd/details/work-permit-new
+  //  https://edcard.specialbranch.gov.bd/foreigner/register (online arrival card)
+  //  https://www.gov.uk/foreign-travel-advice/bangladesh/entry-requirements (FCDO, 22 Oct 2026)
+  // The policy's "other European countries" isn't defined: EU/EEA/CH and the European microstates get VOA, other
+  // European states (AL BA BY MD ME MK RS UA XK) return "check". Israel also returns "check".
+  // =====================================================================
+  const BD_VOA = union(S("SG MY ID CN JP KR BN SA AE QA KW OM BH EG US CA BR AU NZ RU TR GB"), EEA_CH, S("AD MC SM VA"));
+  const BD_EU_UNCLEAR = S("AL BA BY MD ME MK RS UA XK");
+  const BD_VOA_URL = "https://voa.specialbranch.gov.bd/public/voa-info.html";
+
+  const BD = {
+    id: "BD", name: "Bangladesh", flag: "🇧🇩", verified: "2026-11-29",
+    links: [
+      ["Visa Policy 2026 (Ministry of Home Affairs)", "https://immi.specialbranch.gov.bd/docs/visa_policy.pdf"],
+      ["Visa on arrival pre-registration (Special Branch)", "https://voa.specialbranch.gov.bd/login"],
+      ["Online visa application form", "https://visa.gov.bd"]
+    ],
+    evaluate(nat, ctx) {
+      const p = ctx.purpose;
+      const passport = "Valid at least 6 months, with 2 blank pages.";
+      const nvr = "Foreign citizens of Bangladeshi origin, and foreign spouses and children of Bangladeshi citizens, can get a No Visa Required (NVR) endorsement (US$80) instead.";
+      if (nat === "BD") return { status: "citizen", summary: "Enter on your Bangladeshi passport." };
+      if (p === "work" || p === "study") return {
+        status: "permit",
+        summary: p === "work" ? "Work needs an E2 employment visa. Within 15 working days of arrival, get a work permit from BIDA, BEZA, BEPZA or the relevant authority." : "Study needs an S (student) visa, with an admission letter from a government-approved institution.",
+        auth: { name: p === "work" ? "E visa + work permit" : "S (student) visa", fee: "Set by reciprocity", time: "Varies", url: p === "work" ? "https://bida.gov.bd/details/work-permit-new" : "https://visa.gov.bd" },
+        checklist: [common.passport(passport), item(p === "work" ? "Employment contract and sponsor documents" : "Admission letter", ""), common.funds(), item("Police report", "Needed for extensions.")]
+      };
+      if (nat === "IL") return { status: "check", summary: "Bangladesh has no relations with Israel. We couldn't confirm the entry rules on an official page.", checklist: [common.passport(passport)] };
+      if (BD_VOA.has(nat)) return {
+        status: "voa", stay: "30 days, single entry",
+        auth: p === "transit" ? { name: "Transit visa on arrival", fee: "US$20", time: "On arrival", url: BD_VOA_URL } : { name: "Visa on arrival", fee: "US$50 + processing fee", time: "On arrival at Dhaka airport", url: BD_VOA_URL },
+        summary: p === "transit" ? "You can get a transit visa on arrival for up to 72 hours, until your connecting flight." : "Get a visa on arrival at Dhaka (Hazrat Shahjalal) airport for tourism or business. Pre-register online first and print the acknowledgement.",
+        checklist: [common.passport(passport), item("VOA pre-registration receipt", "Register online before you fly.", "https://voa.specialbranch.gov.bd/login"), common.ticket(), item("Hotel booking", ""), item("Funds", "At least US$500 in cash, or a credit card."), ...(p === "business" ? [common.business()] : [])],
+        warn: ["Visa on arrival is at the officer's discretion. Enter and leave through the same port."],
+        notes: [nvr]
+      };
+      if (BD_EU_UNCLEAR.has(nat)) return { status: "check", summary: "Bangladesh's visa policy gives visa on arrival to 'other European countries' without listing them. Ask a Bangladesh mission whether your nationality qualifies.", checklist: [common.passport(passport)], links: [["Visa Policy 2026", "https://immi.specialbranch.gov.bd/docs/visa_policy.pdf"]] };
+      if (p === "transit") return { status: "check", summary: "Bangladesh issues transit visas (up to 96 hours) to people leaving the airport. We couldn't confirm the rules for staying airside. Ask your airline.", checklist: [common.passport(passport), common.ticket()], links: [["Visa Policy 2026", "https://immi.specialbranch.gov.bd/docs/visa_policy.pdf"]] };
+      return {
+        status: "visa",
+        auth: { name: "Bangladesh visa (T tourist / B business)", fee: "Set by reciprocity", time: "Varies by mission", url: "https://visa.gov.bd" },
+        summary: "You need a visa before you travel. Fill in the online form at visa.gov.bd, then submit it with your documents at a Bangladesh embassy or high commission.",
+        checklist: visitorChecklist({ purpose: p, passport }),
+        notes: [nvr, ...(nat === "IN" || nat === "PK" ? ["With a visa of 90 days or more, register with the police within 14 days of arrival."] : [])]
+      };
+    }
+  };
+
+  // =====================================================================
+  // BELARUS
+  // Sources (checked 2026-11-29):
+  //  https://mfa.gov.by/en/visa/freemove/europe/ (38 European countries, 30 days per entry / 90 per year, PL LT LV 90 per entry, to 31 Dec 2027)
+  //  https://mfa.gov.by/en/visa/freemove/airport/ and https://slovakia.mfa.gov.by/kcfinder/upload/files/GKU/21.10.17_List_countries_eng.pdf
+  //    (76-country airport scheme, 30 days, 12 need a used multiple-entry EU/Schengen visa)
+  //  https://usa.mfa.gov.by/en/embassy/news/ecf627e506003862.html (US citizens need a visa since 17 Oct 2021)
+  //  https://mfa.gov.by/en/visa/freemove/general/ (bilateral agreements) ; https://mfa.gov.by/en/visa/general/evisa/ (eVisa, 68 states)
+  //  https://mfa.gov.by/en/visa/viezd_vyezd/transit/ ; https://mfa.gov.by/en/visa/registration/ ; https://mfa.gov.by/en/visa/ru_visa_types/
+  //  https://www.gov.uk/foreign-travel-advice/belarus/entry-requirements (FCDO, 30 Oct 2026)
+  // The full 68-country eVisa list isn't published on the MFA page: nationalities without a visa-free scheme get "visa"
+  // with the eVisa noted. Work rules for EAEU citizens weren't checked, so they return "check".
+  // =====================================================================
+  const BY_EUROPE = S("AD AT BE BA BG HR CY CZ DK EE FI FR DE GR HU IS IE IT LV LT LI LU MT MC MK NL NO PL PT RO SM SK SI ES CH SE GB VA");
+  const BY_AIR = S("AD AG AU AT BB BH BE BA BG CA CL HR CY CZ DK DM EG EE FI FR GM DE GR HT HU IS IN ID IR IE IT JP JO KR KW LV LB LI LT LU MY MT MX FM MC NA NL NZ NI MK NO OM PK PA PE PL PT RO VC SV WS SM SA SC SG SK SI ZA ES SE CH GB UY VU VA VN");
+  const BY_AIR_STAR = S("EG GM HT IN IR JO LB NA PK WS ZA VN");
+  const BY_BI = { CU: "30 days", LA: "30 days", MM: "30 days", OM: "30 days", QA: "30 days", KN: "30 days", RS: "30 days", TR: "30 days", VN: "30 days",
+    AL: "30 days (90 per calendar year)", AR: "90 days", BR: "90 days", CO: "90 days", MN: "90 days", NI: "90 days", VE: "90 days", AE: "90 days",
+    IL: "90 days in any 180", CN: "30 days per stay (90 per calendar year)", HK: "30 days", MO: "30 days (90 per year)" };
+  const BY_CIS = S("AM AZ EC GE KZ KG MD RU TJ UA UZ");
+  const BY_EV = "https://e-pasluga.by/en_US/home.html";
+
+  const BY = {
+    id: "BY", name: "Belarus", flag: "🇧🇾", verified: "2026-11-29",
+    links: [
+      ["Visa-free entry (Belarus MFA)", "https://mfa.gov.by/en/visa/freemove/general/"],
+      ["Belarus eVisa (e-Pasluga)", BY_EV],
+      ["Registration of foreigners (Belarus MFA)", "https://mfa.gov.by/en/visa/registration/"]
+    ],
+    evaluate(nat, ctx) {
+      const p = ctx.purpose;
+      const passport = "Valid at least 90 days after you leave. National ID cards aren't accepted.";
+      const ins = item("Medical insurance", "At least €10,000 cover, valid in Belarus.");
+      const reg = item("Register within 10 days", "Free online via e-Pasluga. Hotels do it for you.");
+      const ru = "Not valid for travel to or from Russia: the Belarus-Russia border isn't an international crossing.";
+      if (nat === "BY") return { status: "citizen", summary: "Enter on your Belarusian passport." };
+      if (p === "work" || p === "study") {
+        if (S("RU AM KZ KG").has(nat) && p === "work") return { status: "check", summary: "Eurasian Economic Union citizens may be able to work without a permit. We couldn't confirm the rules on an official page.", checklist: [common.passport()] };
+        return {
+          status: "permit",
+          summary: p === "work" ? "Work needs a special permit for employment from the internal affairs citizenship and migration unit, then an employment visa." : "Study needs a study visa, based on an invitation from your educational institution.",
+          auth: { name: p === "work" ? "Special work permit + employment visa" : "Study visa", fee: "Set by the Belarus MFA", time: "About 5 working days", url: p === "work" ? "https://e-pasluga.by/en_US/services/documentation/5481541obtaining-a-special-permit-for-the-right-to-work-in-the-republic-of-belar" : "https://mfa.gov.by/en/visa/ru_visa_types/" },
+          checklist: [common.passport(passport), item(p === "work" ? "Employer's work permit" : "Invitation from the institution", ""), ins, reg]
+        };
+      }
+      if (BY_CIS.has(nat)) return {
+        status: "free", stay: "Set by the bilateral agreement",
+        summary: "No visa needed under a visa-free agreement.",
+        checklist: [common.passport(passport), reg],
+        ...(nat === "UA" ? { warn: ["The Ukraine-Belarus land border is closed."] } : {})
+      };
+      if (BY_BI[nat]) return {
+        status: "free", stay: BY_BI[nat],
+        summary: "No visa needed under a visa-free agreement.",
+        checklist: [common.passport(passport), ins, reg]
+      };
+      if (BY_EUROPE.has(nat)) return {
+        status: "free", stay: S("PL LT LV").has(nat) ? "90 days per entry (until 31 Dec 2027)" : "30 days per entry, 90 per year (until 31 Dec 2027)",
+        summary: p === "transit" ? "No visa needed." : "No visa needed under Belarus's visa-free scheme for European countries, at any road, rail or air crossing.",
+        checklist: [common.passport(passport), ins, reg, item("Funds", "About 2 base values (roughly €25) per day.")],
+        warn: [ru]
+      };
+      if (p === "transit") return { status: "free", stay: "Up to 24 hours airside", summary: "No visa needed if you stay airside for up to 24 hours with an onward ticket and the documents for your destination.", checklist: [common.passport(passport), common.ticket()], notes: ["Leaving the airport needs a transit (type B) visa, up to 2 days."] };
+      if (BY_AIR.has(nat) && (!BY_AIR_STAR.has(nat) || has(ctx, "visa:SCHENGEN"))) return {
+        status: BY_AIR_STAR.has(nat) ? "resident" : "free", stay: "30 days (arrival and departure days included)",
+        summary: "No visa needed if you arrive and leave through Minsk National Airport or Brest, Gomel, Grodno, Mogilev or Vitebsk airports.",
+        checklist: [common.passport(passport), ins, reg, item("Funds", "2 base values per day."), ...(BY_AIR_STAR.has(nat) ? [item("Multiple-entry EU or Schengen visa", "Valid, with a stamp showing it was used.")] : [])],
+        warn: ["Flights to or from Russia aren't covered.", "The 30 days can't be extended."]
+      };
+      return {
+        status: nat === "US" ? "evisa" : "visa",
+        auth: nat === "US" ? { name: "Belarus eVisa", fee: "€60 + €6 service fee", time: "Up to 7 days", url: BY_EV } : { name: "Belarus visa", fee: "Set by the Belarus MFA", time: "About 5 working days (2 urgent)", url: "https://mfa.gov.by/en/visa/oformlenie/" },
+        summary: nat === "US" ? "You need a visa. US citizens can apply online for a single-entry eVisa for up to 30 days." : "You need a visa from a Belarusian embassy. Belarus also offers an eVisa to 68 nationalities, but the full list isn't published: check the e-Pasluga portal.",
+        checklist: visitorChecklist({ purpose: p, passport, insurance: "Medical insurance of at least €10,000 is required.", extra: [reg] }),
+        warn: [ru]
+      };
+    }
+  };
+
+  // =====================================================================
+  // BELIZE
+  // Sources (checked 2026-11-29):
+  //  https://immigration.gov.bz/visa/visa-who-qualify/ (visa-free and visa-required tables; US/CA/Schengen visa and PR exemption; 2020)
+  //  https://immigration.gov.bz/visa/visa-fees/ ; https://immigration.gov.bz/visa/visa-requirements/ ; https://immigration.gov.bz/visa/visa-how-to-apply/
+  //  https://immigration.gov.bz/permits/student-permit/ (16 Oct 2026) ; https://immigration.gov.bz/permits/work-permit/ (23 Sep 2026)
+  //  https://ideclare.gov.bz/Belize_Digital_Forms/ (mandatory iDeclare form)
+  //  https://www.gov.uk/foreign-travel-advice/belize/entry-requirements (FCDO, 26 Nov 2026) ; https://travel.gc.ca/destinations/Belize (3 Nov 2026)
+  // The official tables date from 2020. SK, SI, SS and TL are in neither table and return "check", as does airside transit.
+  // =====================================================================
+  const BZ_FREE = S("AD AG AR AU AT BS BB BE BO BW BR BN BG CA CL CO CR HR CY CZ DK DM SV EE FJ FI FR GM DE GH GR GD GT GY VA HN HK HU IS IE IL IT JM JP KI LV LS LI LT LU MW MY MV MT MH MU MX FM MC MA NA NR NL NZ NI NO PW PA PG PY PE PL PT RO RU KN LC VC WS SM SC SL SG SB ZA KR ES SR SZ SE CH TW TZ TO TT TN TR TV UG GB US UY VU ZM");
+  const BZ_90 = S("AR BR CL IL JP SM TR");
+  const BZ_HIGH = S("IN NP TH MM BD PK LK");
+  const BZ_VISA_URL = "https://immigration.gov.bz/visa/visa-who-qualify/";
+
+  const BZ = {
+    id: "BZ", name: "Belize", flag: "🇧🇿", verified: "2026-11-29",
+    links: [
+      ["Who needs a visa (Belize Immigration)", BZ_VISA_URL],
+      ["iDeclare immigration and customs form", "https://ideclare.gov.bz/Belize_Digital_Forms/"],
+      ["Visa fees (Belize Immigration)", "https://immigration.gov.bz/visa/visa-fees/"]
+    ],
+    evaluate(nat, ctx) {
+      const p = ctx.purpose;
+      const passport = "Valid at least 6 months beyond your departure.";
+      const form = item("iDeclare form", "Mandatory online immigration and customs form, for arrival and departure.", "https://ideclare.gov.bz/Belize_Digital_Forms/");
+      if (nat === "BZ") return { status: "citizen", summary: "Enter on your Belizean passport." };
+      if (p === "work" || p === "study") return {
+        status: "permit",
+        summary: p === "work" ? "Work needs a Temporary Employment Permit: apply at the Labour Department, then it's processed by Immigration." : "Study needs a Student Permit, issued per school year or semester at an Immigration Office.",
+        auth: { name: p === "work" ? "Temporary Employment Permit" : "Student Permit", fee: p === "work" ? "BZ$150 to BZ$3,000, by category" : nat === "CN" ? "BZ$3,000" : BZ_HIGH.has(nat) ? "BZ$750" : "BZ$200", time: "Varies", url: p === "work" ? "https://immigration.gov.bz/permits/work-permit/" : "https://immigration.gov.bz/permits/student-permit/" },
+        checklist: [common.passport(passport), item(p === "work" ? "Job offer and Labour Department approval" : "Acceptance letter from the school", ""), common.funds(), form]
+      };
+      if (BZ_FREE.has(nat)) return {
+        status: "free", stay: BZ_90.has(nat) ? "90 days" : "30 days (extendable)",
+        summary: "No visa needed.",
+        checklist: [common.passport(passport), common.ticket(), common.funds(), form],
+        notes: ["Extend your stay with a Visitor's Permit at an Immigration Office (BZ$200 per 30 days).", ...(nat === "US" ? ["The Immigration table lists 180 days for US citizens, but the UK and Canadian governments say 30 days on entry. Plan for 30 days."] : [])]
+      };
+      if (has(ctx, "pr:US", "visa:US", "pr:CA", "visa:CA", "visa:SCHENGEN") && p !== "transit") return {
+        status: "resident", stay: "Up to 30 days",
+        summary: "A valid multiple-entry US, Canadian or Schengen visa, or a US or Canadian permanent resident card, lets you visit Belize without a visa.",
+        checklist: [common.passport(passport), item("Your multiple-entry visa or PR card", "Must be valid. Single-entry visas don't count."), common.ticket(), common.funds(), form]
+      };
+      if (p === "transit") return { status: "check", summary: "We couldn't confirm Belize's transit rules for your nationality. Ask your airline.", checklist: [common.passport(passport), common.ticket(), form], links: [["Who needs a visa (Belize Immigration)", BZ_VISA_URL]] };
+      if (S("SK SI SS TL").has(nat)) return { status: "check", summary: "Your nationality isn't in Belize's official visa tables. Ask a Belize embassy or the Immigration Department.", checklist: [common.passport(passport), form], links: [["Who needs a visa (Belize Immigration)", BZ_VISA_URL]] };
+      return {
+        status: "visa",
+        auth: { name: "Belize visa", fee: nat === "CN" ? "BZ$3,000 single / BZ$4,000 multiple" : BZ_HIGH.has(nat) ? "BZ$750 single / BZ$1,000 multiple" : "BZ$200 single / BZ$300 multiple", time: "Varies", url: "https://immigration.gov.bz/visa/visa-how-to-apply/" },
+        summary: "You need a visa before you travel, from a Belize embassy or consulate.",
+        checklist: visitorChecklist({ purpose: p, passport, extra: [form] }),
+        notes: ["A valid multiple-entry US, Canadian or Schengen visa, or a US or Canadian PR card, removes the need for a Belize visa for visits up to 30 days."]
+      };
+    }
+  };
+
+  // =====================================================================
+  // BENIN
+  // Sources (checked 2026-11-29):
+  //  https://www.gouv.bj/doc/151/download and https://www.gouv.bj/article/851/ (Sept 2020: all African nationalities visa-free, 90 days)
+  //  https://evisa.bj/faqs and https://evisa.bj/articles/les-couts-des-visas-dentree-au-benin/8c948600-ca08-443e-bac9-33aae6583b54 (eVisa, fees)
+  //  https://evisa.bj/articles/controle-du-carnet-de-vaccination-fievre-jaune-aux-points-dentree-du-benin/0225cd59-9365-4534-94ee-c1e3cdc996c7
+  //    (16 Sep 2026: yellow fever cards no longer checked at entry points)
+  //  https://www.mfa.gov.sg/Countries-Regions/B/Benin/Travel-Page (Singapore MFA: 14 days visa-free)
+  //  https://www.gouv.bj/article/1463/ (work permit on service-public.bj) ; https://travel.gc.ca/destinations/benin (14 Oct 2026)
+  //  https://www.gov.uk/foreign-travel-advice/benin/entry-requirements (FCDO, Nov 2026)
+  // diplomatie.gouv.bj/voyager-sans-visa loads by JavaScript and couldn't be read; a 2026 news report says the African list
+  // was narrowed, which isn't confirmed. Transit returns "check".
+  // =====================================================================
+  const BJ_AFRICA = S("ZA DZ AO BW BF BI CM CV KM CI DJ EG ER SZ ET GA GM GH GN GQ GW KE LS LR LY MG MW ML MA MU MR MZ NA NE NG UG CF CG CD RW ST SN SC SL SO SD SS TZ TD TG TN ZM ZW");
+  const BJ_EV = "https://evisa.bj";
+
+  const BJ = {
+    id: "BJ", name: "Benin", flag: "🇧🇯", verified: "2026-11-29",
+    links: [
+      ["Benin eVisa (official)", BJ_EV],
+      ["Visa-free nationalities (Benin government, 2020)", "https://www.gouv.bj/article/851/diplomatie---liste-pays-dont-ressortissants-sont-exemptes-visa-entree-benin-sans-exigence-reciprocite/"],
+      ["Travel without a visa (Benin MFA)", "https://diplomatie.gouv.bj/voyager-sans-visa/"]
+    ],
+    evaluate(nat, ctx) {
+      const p = ctx.purpose;
+      const passport = "Valid at least 6 months after you leave.";
+      const yf = item("Yellow fever vaccination", "Strongly recommended. Benin stopped checking certificates at entry in September 2026, but airlines may still ask.");
+      if (nat === "BJ") return { status: "citizen", summary: "Enter on your Beninese passport or ID card." };
+      if (p === "work" || p === "study") return {
+        status: "permit",
+        summary: p === "work" ? "Work needs a work permit and an approved employment contract, applied for online at service-public.bj, then a residence card." : "Study needs a student visa, then a residence card. We couldn't find the official student visa page.",
+        auth: { name: p === "work" ? "Work permit (permis de travail)" : "Student visa", fee: "Set by the Benin government", time: "Varies", url: p === "work" ? "https://service-public.bj" : BJ_EV },
+        checklist: [common.passport(passport), item(p === "work" ? "Employment contract" : "Admission letter", ""), yf],
+        ...(BJ_AFRICA.has(nat) ? { notes: ["You don't need a visa to enter Benin, but you still need the right permit to work or study."] } : {})
+      };
+      if (BJ_AFRICA.has(nat)) return {
+        status: "free", stay: "90 days",
+        summary: "No visa needed: Benin exempts all African nationalities.",
+        checklist: lightChecklist({ purpose: p, passport, extra: [yf] }),
+        notes: ["This list dates from 2020. A 2026 report says it may have been narrowed: check Benin's MFA before you travel."]
+      };
+      if (nat === "SG" && p !== "transit") return { status: "free", stay: "14 days", summary: "No visa needed for stays up to 14 days.", checklist: lightChecklist({ purpose: p, passport, extra: [yf] }) };
+      if (p === "transit") return { status: "check", summary: "The UK government says a visa is needed to enter or transit Benin. We couldn't confirm the rules for staying airside. Ask your airline.", checklist: [common.passport(passport)], links: [["Benin eVisa", BJ_EV]] };
+      return {
+        status: "evisa",
+        auth: { name: "Benin eVisa", fee: "€50 (30 days single), €75 (30 days multiple), €100 (90 days multiple)", time: "Up to 96 hours", url: BJ_EV },
+        summary: "Apply online for an eVisa before you travel, at least 7 days ahead.",
+        checklist: visitorChecklist({ purpose: p, passport, extra: [yf] }),
+        notes: ["There's no visa on arrival.", "Cruise passengers on a stop organised by a licensed Benin agency can visit for up to 72 hours without a visa."]
+      };
+    }
+  };
+
+  // =====================================================================
+  // BHUTAN
+  // Sources (checked 2026-11-29):
+  //  https://bhutan.travel/visa and https://bhutan.travel/faqs (Department of Tourism: US$40 visa, SDF, up to 5 working days, 90 days)
+  //  https://www.bhutan.travel/announcements (1 Nov 2026: SDF US$100 extended to 31 Dec 2029; insurance optional since Apr 2024)
+  //  https://www.doi.gov.bt/wp-content/uploads/2024/01/GENERAL-INFORMATION.pdf (Department of Immigration: IN permit, BD/MV, SAARC sticker)
+  //  https://www.doi.gov.bt/wp-content/uploads/2026/08/SOP-SDF-waiver-tourist_2024.pdf (24-hour border-town waiver, Jun 2026 - Aug 2027)
+  //  https://doi.gov.bt/?lang=en&page_id=627 (student visa) ; https://www.doi.gov.bt/?page_id=1288&lang=en (work permit)
+  //  https://www.gov.uk/foreign-travel-advice/bhutan/entry-requirements (FCDO, Dec 2025) ; https://travel.gc.ca/destinations/bhutan (14 Oct 2026)
+  // Maldives SDF rate, stay limits for IN/BD/MV and transit rules weren't on an official page: noted or "check".
+  // =====================================================================
+  const BT_EV = "https://visit.doi.gov.bt";
+
+  const BT = {
+    id: "BT", name: "Bhutan", flag: "🇧🇹", verified: "2026-11-29",
+    links: [
+      ["Bhutan visa portal (Department of Immigration)", BT_EV],
+      ["Visa and SDF (Department of Tourism)", "https://bhutan.travel/visa"],
+      ["Travel FAQs (Department of Tourism)", "https://bhutan.travel/faqs"]
+    ],
+    evaluate(nat, ctx) {
+      const p = ctx.purpose;
+      const passport = "Valid at least 6 months beyond your departure.";
+      if (nat === "BT") return { status: "citizen", summary: "Enter on your Bhutanese passport or citizenship ID." };
+      if (p === "work" || p === "study") return {
+        status: "permit",
+        summary: p === "work" ? "Work needs an employment visa and a work permit, arranged by your employer in Bhutan." : "Study needs a student visa, with an admission offer and a recommending agency in Bhutan.",
+        auth: { name: p === "work" ? "Employment visa + work permit" : "Student visa", fee: "Set by the Department of Immigration", time: "Varies", url: p === "work" ? "https://www.doi.gov.bt/?page_id=1288&lang=en" : "https://doi.gov.bt/?lang=en&page_id=627" },
+        checklist: [common.passport(passport), item(p === "work" ? "Employer sponsorship in Bhutan" : "Admission offer and agency recommendation", "")]
+      };
+      if (p === "transit") return { status: "check", summary: "We couldn't find Bhutan's transit rules on an official page. Ask your airline.", checklist: [common.passport(passport)], links: [["Travel FAQs (Department of Tourism)", "https://bhutan.travel/faqs"]] };
+      if (nat === "IN") return {
+        status: "free",
+        summary: "No visa needed, but you need an entry permit (apply online in advance, or on arrival) and must pay the Sustainable Development Fee.",
+        auth: { name: "Entry permit + SDF", fee: "SDF Nu 1,200 per night (Nu 600 ages 6-11)", time: "Online in advance or on arrival", url: BT_EV },
+        checklist: [item("Indian passport or Voter ID card", "Under-18s can use a birth certificate and must travel with a guardian."), item("Sustainable Development Fee", "Nu 1,200 per adult per night."), common.stay()]
+      };
+      if (nat === "BD" || nat === "MV") return {
+        status: "voa",
+        auth: { name: "Visa (in advance or on arrival) + SDF", fee: nat === "BD" ? "SDF US$15 or Nu 1,200 per day (offer for Bangladeshi guests)" : "SDF rate not shown on an official page", time: "Online in advance or on arrival", url: BT_EV },
+        summary: "Get your visa online in advance or on arrival, and pay the Sustainable Development Fee.",
+        checklist: [common.passport(passport), item("Sustainable Development Fee", "Paid per night."), common.stay()]
+      };
+      return {
+        status: "evisa", stay: "Up to 90 days",
+        auth: { name: "Bhutan visa (online)", fee: "US$40 + SDF US$100 per adult per night", time: "Up to 5 working days", url: BT_EV },
+        summary: "Apply online for your visa before you travel, yourself or through a tour operator or hotel. You pay the Sustainable Development Fee for every night.",
+        checklist: [common.passport(passport), common.photo(), item("Sustainable Development Fee", "US$100 per adult per night (US$50 ages 6-11, free under 6), discounted rate until 31 Dec 2029."), common.stay(), common.ticket(), common.insurance("Recommended. No longer mandatory since April 2024.")],
+        notes: ["A licensed guide is required outside the border towns.", "Holders of a SAARC Visa Exemption Sticker don't need a visa.", "Day visits to Samtse, Phuentsholing, Gelephu and Samdrup Jongkhar (up to 24 hours) are SDF-free until August 2027."]
+      };
+    }
+  };
+
   // ---------- Engine ----------
   const DESTINATIONS = [US, CA, GB, FR, DE, IT, ES, NL, PT, GR, CH, AU, JP, AE, MX, BH, IN, TH, IE, NZ, TR, SG, KR, CN, SA,
     BR, AT, BE, CZ, PL, HU, HR, DK, SE, NO,
     FI, IS, MT, LU, SI, SK, EE, LV, LT, RO,
     BG, LI, VN, ID, MY, PH, EG, MA, ZA, QA,
     IL, AR, CO, PE, CL, CR, DO, JM, CU, KE,
-    TZ, LK, MV, NP, KH, TW, HK, MO, JO, OM];
+    TZ, LK, MV, NP, KH, TW, HK, MO, JO, OM,
+    KW, GE, AM, AZ, KZ, UZ, CY, BS, BB, AF,
+    AL, DZ, AD, AO, AG, BD, BY, BZ, BJ, BT];
 
   function evaluateTrip({ nationalities, destination, purpose, docs }) {
     const dest = DESTINATIONS.find((d) => d.id === destination);
