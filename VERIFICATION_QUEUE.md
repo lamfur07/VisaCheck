@@ -136,16 +136,16 @@ When a country is verified and merged, tick it and add the date. The 15 already 
 
 ## Batch 11
 
-- [ ] SZ Eswatini
-- [ ] ET Ethiopia
-- [ ] FJ Fiji
-- [ ] GA Gabon
-- [ ] GM Gambia
-- [ ] GH Ghana
-- [ ] GD Grenada
-- [ ] GT Guatemala
-- [ ] GN Guinea
-- [ ] GW Guinea-Bissau
+- [x] SZ Eswatini (2026-12-02)
+- [x] ET Ethiopia (2026-12-02)
+- [x] FJ Fiji (2026-12-02)
+- [x] GA Gabon (2026-12-02)
+- [x] GM Gambia (2026-12-02)
+- [x] GH Ghana (2026-12-02)
+- [x] GD Grenada (2026-12-02)
+- [x] GT Guatemala (2026-12-02)
+- [x] GN Guinea (2026-12-02)
+- [x] GW Guinea-Bissau (2026-12-02)
 
 ## Batch 12
 
