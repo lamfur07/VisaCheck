@@ -110,16 +110,16 @@ When a country is verified and merged, tick it and add the date. The 15 already 
 
 ## Batch 9
 
-- [ ] BO Bolivia
-- [ ] BA Bosnia and Herzegovina
-- [ ] BW Botswana
-- [ ] BN Brunei
-- [ ] BF Burkina Faso
-- [ ] BI Burundi
-- [ ] CV Cabo Verde
-- [ ] CM Cameroon
-- [ ] CF Central African Republic
-- [ ] TD Chad
+- [x] BO Bolivia (2026-11-30)
+- [x] BA Bosnia and Herzegovina (2026-11-30)
+- [x] BW Botswana (2026-11-30)
+- [x] BN Brunei (2026-11-30)
+- [x] BF Burkina Faso (2026-11-30)
+- [x] BI Burundi (2026-11-30)
+- [x] CV Cabo Verde (2026-11-30)
+- [x] CM Cameroon (2026-11-30)
+- [x] CF Central African Republic (2026-11-30)
+- [x] TD Chad (2026-11-30)
 
 ## Batch 10
 
