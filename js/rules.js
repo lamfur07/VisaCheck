@@ -6417,6 +6417,619 @@
     }
   };
 
+  // =====================================================================
+  // GUYANA
+  // Sources (checked 2026-12-03):
+  //  https://www.minfor.gov.gy/node/173 (Ministry of Foreign Affairs, updated 17 Jul 2025: countries whose nationals don't need
+  //    a visa, with stays where given; several countries exempt only on diplomatic/official passports; Guatemala exempt with a
+  //    US green card or a valid US, Canadian or Schengen visa)
+  //  https://www.minfor.gov.gy/csme (CARICOM nationals work without a work permit, except the Bahamas, Montserrat and Haiti)
+  //  https://www.minfor.gov.gy/sites/default/files/2025-04/New_Immigration_Procedures_Visa_Fees_2.pdf (visa on arrival for
+  //    nationals with no Guyanese mission: sponsor letter, US$25 a month; employment/student US$140)
+  //  https://portal.gov.gy/services/work-permit and https://eservices.iss.gov.gy (Ministry of Home Affairs e-services, Oct 2025)
+  //  https://ed.gpf.gov.gy (online ED form, Guyana Police Force) ; https://www.gov.uk/foreign-travel-advice/guyana/entry-requirements
+  //  (FCDO, 30 Dec 2025: usually 30 days, 6-month passport) ; https://travel.gc.ca/destinations/guyana (26 Nov 2026: up to 90 days)
+  // Nationalities not on the list need a visa. Transit for visa nationals returns "check".
+  // =====================================================================
+  const GY_FREE = S("AG BS BB BZ DM DO GD JM KN LC VC SR TT AR BR CL CO CR EC PE PA CA US HK JP KP MV QA KR SG AE BW GH ZA AL AT AU BE DK FI FR GR IE IT LU NZ NO PT RU SE CH NL GB");
+  const GY_TOURISM_ONLY = S("CR PE PA");
+  const GY_STAY = { DO: 90, AR: 90, BR: 90, CL: 90, CO: 90, CR: 90, EC: 90, PE: 90, PA: 90, HK: 90, AE: 90, GH: 90, AL: 90, RU: 90, MV: 30, QA: 30, KR: 30, SG: 30, ZA: 30 };
+  const GY_CARICOM_WORK = S("AG BB BZ DM GD JM KN LC VC SR TT"); // Bahamas, Montserrat and Haiti excluded
+  const GY_LIST = "https://www.minfor.gov.gy/node/173";
+  const GY_ES = "https://eservices.iss.gov.gy";
+  const GY_ED = item("Online ED form", "Immigration and customs form, one per family. Fill it in before you fly and show the receipt.", "https://ed.gpf.gov.gy");
+
+  const GY = {
+    id: "GY", name: "Guyana", flag: "🇬🇾", verified: "2026-12-03",
+    links: [
+      ["Countries not needing a visa (Guyana MFA)", GY_LIST],
+      ["Immigration e-services (Ministry of Home Affairs)", GY_ES],
+      ["Online ED form (official)", "https://ed.gpf.gov.gy"]
+    ],
+    evaluate(nat, ctx) {
+      const p = ctx.purpose;
+      const passport = "Valid at least 6 months after you arrive.";
+      const yf = item("Yellow fever certificate", "Only if you arrive from, or transit through, a country with yellow fever risk.");
+      const gtOk = nat === "GT" && has(ctx, "pr:US", "visa:US", "visa:CA", "visa:SCHENGEN");
+      if (nat === "GY") return { status: "citizen", summary: "Enter on your Guyanese passport." };
+      if (p === "work" && GY_CARICOM_WORK.has(nat)) return {
+        status: "free",
+        summary: "No work permit needed: Guyana's MFA says CARICOM nationals can work in Guyana without one.",
+        checklist: [common.passport(passport), item("CARICOM Skills Certificate", "If you have one, bring it.", "https://csme.minfor.gov.gy/"), GY_ED]
+      };
+      if (p === "work" || p === "study") return {
+        status: "permit",
+        summary: p === "work" ? "Work needs a work permit and employment visa from the Ministry of Home Affairs (Central Immigration and Passport Office). Your employer applies." : "Study needs a student visa from the Ministry of Home Affairs. Your school sends your details before you arrive.",
+        auth: { name: p === "work" ? "Work permit / employment visa" : "Student visa", fee: "US$140 (valid up to 3 years)", time: p === "work" ? "2 weeks to 1 month" : "Varies", url: p === "work" ? "https://portal.gov.gy/services/work-permit" : "https://www.minfor.gov.gy/sites/default/files/2025-04/student_visa_H_A_2.pdf" },
+        checklist: studyWork(p, passport, [yf, GY_ED])
+      };
+      if ((GY_FREE.has(nat) && !(GY_TOURISM_ONLY.has(nat) && p === "business")) || gtOk) return {
+        status: gtOk ? "resident" : "free", ...(p === "transit" ? {} : { stay: GY_STAY[nat] ? `Up to ${GY_STAY[nat]} days` : gtOk ? "Up to 90 days" : "Set by the immigration officer (often 30 days, extendable)" }),
+        summary: gtOk ? "No visa needed: Guatemalans with a US green card or a valid US, Canadian or Schengen visa are exempt." : "No visa needed.",
+        checklist: lightChecklist({ purpose: p, passport, extra: [GY_ED, yf] }),
+        notes: ["Check the stamp in your passport: it shows how long you may stay. Extensions are possible at the Central Immigration and Passport Office."]
+      };
+      if (GY_TOURISM_ONLY.has(nat)) return {
+        status: "check",
+        summary: "Guyana's list exempts your nationality for tourism only. Ask a Guyanese mission which visa a business trip needs.",
+        checklist: [common.passport(passport), GY_ED], links: [["Countries not needing a visa (Guyana MFA)", GY_LIST]]
+      };
+      if (p === "transit") return {
+        status: "check",
+        summary: "We couldn't find official transit rules for Guyana. Ask your airline or a Guyanese mission.",
+        checklist: [common.passport(passport), common.ticket()], links: [["Countries not needing a visa (Guyana MFA)", GY_LIST]]
+      };
+      return {
+        status: "visa", stay: "As on your visa",
+        auth: { name: "Guyana visitor visa", fee: "Set by the mission; visa on arrival US$25 a month", time: "Apply well ahead", url: GY_ES },
+        summary: "You need a visa. Apply online with the Ministry of Home Affairs or at a Guyanese mission." + (nat === "HT" ? " Haiti is in CARICOM, but Haitian ordinary passports still need a visa." : ""),
+        checklist: visitorChecklist({ purpose: p, passport, extra: [item("Invitation letter and sponsor details", "Or your hotel name and address if you're a tourist."), GY_ED, yf] }),
+        notes: ["If there's no Guyanese mission where you live, a visa on arrival is possible with a sponsor letter, 2 photos and proof of funds for 30 days. Arrange it before you fly.", "A US, UK or Schengen visa doesn't exempt you (only Guatemalans have that rule)."]
+      };
+    }
+  };
+
+  // =====================================================================
+  // HAITI
+  // Sources (checked 2026-12-03):
+  //  https://www.haiti.org/tourist-visa/ (Embassy of Haiti, Washington, © 2026: visa needed only for DO PA CO CU SY LY IR VN YE;
+  //    others pay a US$10 tourist fee; apply at least 1 month ahead)
+  //  https://immigration.mict.gouv.ht/formulaire-electronique-dentree-et-de-sortie-ikat/ (DIE: iKat entry/exit form for everyone)
+  //  https://immigration.mict.gouv.ht/informations-utiles/obtention-dun-permis-de-sejour-en-haiti/ (permis de séjour, 5,000 gourdes)
+  //  https://www.gov.uk/foreign-travel-advice/haiti/entry-requirements (FCDO: against all travel; 90 days; US$10 fee; 6-month passport)
+  //  https://travel.gc.ca/destinations/haiti (24 Jun 2026: avoid all travel; no regular flights to Port-au-Prince; work and student permits)
+  //  https://www.faa.gov/air_traffic/publications/us_restrictions/KICZ_NOTAM_A0046-26_Haiti_Prohibition.pdf (US operators banned
+  //    below 10,000 ft over Port-au-Prince, 1 Sep 2026 to 2 Mar 2027)
+  // Transit returns "check". A reported exemption for US/Canadian/Schengen visa holders is unconfirmed, so it isn't applied.
+  // =====================================================================
+  const HT_VISA = S("DO PA CO CU SY LY IR VN YE");
+  const HT_EMB = "https://www.haiti.org/tourist-visa/";
+  const HT_IKAT = item("iKat entry and exit form", "Mandatory for everyone, for arrival and departure. Use only the official .gouv.ht portal.", "https://immigration.mict.gouv.ht/formulaire-electronique-dentree-et-de-sortie-ikat/");
+  const HT_WARN = "The UK and Canada advise against all travel to Haiti. There are no regular international flights to Port-au-Prince, and US airlines are banned from flying low over the area until March 2027. Cap-Haïtien is the main way in and out.";
+
+  const HT = {
+    id: "HT", name: "Haiti", flag: "🇭🇹", verified: "2026-12-03",
+    links: [
+      ["Tourist visa (Embassy of Haiti, Washington)", HT_EMB],
+      ["iKat form (Haiti Immigration)", "https://immigration.mict.gouv.ht/formulaire-electronique-dentree-et-de-sortie-ikat/"],
+      ["Entry requirements (UK FCDO)", "https://www.gov.uk/foreign-travel-advice/haiti/entry-requirements"]
+    ],
+    evaluate(nat, ctx) {
+      const p = ctx.purpose;
+      const passport = "Valid at least 6 months after you arrive.";
+      const yf = item("Yellow fever certificate", "If you arrive from a country with yellow fever risk.");
+      if (nat === "HT") return { status: "citizen", summary: "Enter on your Haitian passport." };
+      if (p === "work" || p === "study") return {
+        status: "permit",
+        summary: (HT_VISA.has(nat) ? "" : "You can visit without a visa, but ") + (p === "work" ? "working needs a work permit and a residence permit (permis de séjour) from the Immigration Directorate." : "studying needs a student permit and a residence permit (permis de séjour) from the Immigration Directorate."),
+        auth: { name: "Permis de séjour" + (p === "work" ? " + work permit" : ""), fee: "5,000 gourdes (residence permit)", time: "Apply before your 90 days end", url: "https://immigration.mict.gouv.ht/informations-utiles/obtention-dun-permis-de-sejour-en-haiti/" },
+        checklist: studyWork(p, passport, [yf, HT_IKAT]), warn: [HT_WARN]
+      };
+      if (p === "transit") return {
+        status: "check",
+        summary: "We couldn't find official transit rules for Haiti. Ask your airline.",
+        checklist: [common.passport(passport), common.ticket(), HT_IKAT], links: [["Tourist visa (Embassy of Haiti)", HT_EMB]], warn: [HT_WARN]
+      };
+      if (HT_VISA.has(nat)) return {
+        status: "visa", stay: "As on your visa",
+        auth: { name: "Haiti visa", fee: "Set by the embassy", time: "Apply at least 1 month ahead", url: HT_EMB },
+        summary: "You need a visa from a Haitian embassy or consulate before you travel.",
+        checklist: visitorChecklist({ purpose: p, passport, extra: [HT_IKAT, yf] }),
+        warn: [HT_WARN],
+        notes: ["Exemptions for holders of US, Canadian or Schengen visas have been reported, but we couldn't confirm them officially."]
+      };
+      return {
+        status: "free", stay: "Up to 90 days",
+        summary: "No visa needed. Pay the US$10 tourist fee in cash when you arrive.",
+        checklist: lightChecklist({ purpose: p, passport, extra: [HT_IKAT, item("US$10 tourist fee", "Cash, on arrival."), yf] }),
+        warn: [HT_WARN],
+        notes: ["Keep the entry card you get on arrival: it's collected when you leave. Departure tax (US$55) is usually in your ticket.", "Staying over 90 days needs a residence permit from the Immigration Directorate."]
+      };
+    }
+  };
+
+  // =====================================================================
+  // HOLY SEE (VATICAN CITY)
+  // Sources (checked 2026-12-03):
+  //  https://www.auswaertiges-amt.de/de/service/laender/heiligerstuhlvatikan-node/heiligerstuhlvatikansicherheit-226808 (German
+  //    Foreign Office, 3 Dec 2026: no border or customs controls in public areas; Italian/EU entry rules apply)
+  //  https://international.gc.ca/country-pays/holy_see-saint-siege/visiting-vatican-visiter.aspx?lang=eng (Global Affairs Canada:
+  //    longer stays, work or study need an Italian visa)
+  //  https://www.vatican.va/roman_curia/secretariat_state/documents/informazione_generale/cittadinanza_it.html (Secretariat of
+  //    State: Vatican residence and citizenship only through office or employment)
+  //  https://ambwashingtondc.esteri.it/wp-content/uploads/2024/09/Religious-reasons.pdf (Italian Embassy: Italian visa for
+  //    religious study, with a Nunciature letter) ; https://vistoperitalia.esteri.it/
+  // Every result is Italy's (Schengen) result, explained as such.
+  // =====================================================================
+  const VA = {
+    id: "VA", name: "Holy See (Vatican City)", flag: "🇻🇦", verified: "2026-12-03",
+    links: [
+      ["Travel advice (German Foreign Office)", "https://www.auswaertiges-amt.de/de/service/laender/heiligerstuhlvatikan-node/heiligerstuhlvatikansicherheit-226808"],
+      ["Italy visa finder (official)", "https://vistoperitalia.esteri.it/"],
+      ["Visiting the Vatican (Global Affairs Canada)", "https://international.gc.ca/country-pays/holy_see-saint-siege/visiting-vatican-visiter.aspx?lang=eng"]
+    ],
+    evaluate(nat, ctx) {
+      const p = ctx.purpose;
+      if (nat === "VA") return { status: "citizen", summary: "Vatican citizenship comes with your office. You still enter through Italy." };
+      const via = "Vatican City has no border controls of its own: you get there through Italy, so Italy's Schengen rules apply. ";
+      if (nat === "IT") return { status: "free", summary: via + "As an Italian citizen you need nothing extra.", checklist: [item("Passport or national ID card", "For travel to Italy.")] };
+      const r = IT.evaluate(nat, ctx);
+      const extra = p === "work" ? ["Vatican jobs: you live in Italy, so you need Italian status. Residence inside Vatican City is only granted by the Pope or the Governor, and comes with your office."]
+        : p === "study" ? ["Pontifical universities are in Rome, so you need an Italian study visa. Religious students need a letter from the Apostolic Nunciature."] : [];
+      return { ...r, summary: via + r.summary, notes: [...(r.notes || []), ...extra] };
+    }
+  };
+
+  // =====================================================================
+  // HONDURAS
+  // Sources (checked 2026-12-03):
+  //  https://hondurasemb.org/red-consular/visas-honduras (Embassy of Honduras, Washington, © 2026: categories A exempt,
+  //    B consular, C "consultada"; fees US$30 single / US$60 multiple / US$30 transit 96 h)
+  //  https://embajadahondurasencanada.hn/en/visas-2/ and https://www.gov.uk/foreign-travel-advice/honduras/entry-requirements
+  //    (FCDO, 26 Nov 2026: British citizens visa-free again from 31 Oct 2026, Acuerdo 005-SG-2026; 90 days across CA-4)
+  //  https://www.tsc.gob.hn/web/leyes/Acuerdo-003-SG-2026.pdf (Costa Rica: criminal-record certificate unless holding a US,
+  //    Canadian or Schengen visa or residence)
+  //  https://transparencia.gob.sv/institutions/dgme/documents/489400/download (CA-4 consular manual, 2011: category B with a US,
+  //    Canadian or Schengen visa treated as A, C as B; internal, so shown as "check")
+  //  https://www.hondurasembassykr.com/visas (China needs prior approval: conflicts with the Washington list, so "check")
+  //  https://travel.gc.ca/destinations/honduras (13 Oct 2026) ; https://inm.gob.hn/extranjeria (INM, 30 Sep 2026)
+  //  https://exteriores.gob.es/Embajadas/tegucigalpa/es/ViajarA/Paginas/Establecerse.aspx (permisos especiales de permanencia)
+  // Nationalities on no list (XK, PS, HK, MO, SS) return "check". Category C transit returns "check".
+  // =====================================================================
+  const HN_A = S("AD AE AG AR AT AU BB BE BH BN BO BR BS BY BZ CA CH CL CO CR CY CZ DE DK DO EC EE ES FI FR GR HR HU IE IL IS IT JP KN KR KW LC LI LT LU LV MC MG MH MK MT MX MY NL NO NZ PA PE PL PT PY QA RO RU SA SB SE SG SI SK SM ST TR TT TV TW UA US UY VA VC VU ZA GB");
+  const HN_CA4 = S("GT SV NI");
+  const HN_B = S("AL AZ BF BI BJ BT CF CI CV DJ DM EG FJ FM GA GD GE GM GN GQ GW GY HT IN JM JO KG KH KI KM KZ LS MA MD ME MM MR MU MV MW NA NE NR PG PH PW RS RW SC SN SR SZ TD TG TH TJ TM TN TO TZ UG UZ WS ZM ZW");
+  const HN_C = S("AF AO AM BA BD BW CD CG CM CU DZ ER ET GH ID IQ IR KE KP LA LB LR LY ML MN MZ NG NP OM PK SD SL SO SY TL VE VN YE");
+  const HN_EMB = "https://hondurasemb.org/red-consular/visas-honduras";
+  const HN_DJRV = item("Online customs declaration", "Mandatory on entry and exit. Fill it in online and show the QR code.", "https://sisglobal.aduanas.gob.hn/Pech/#/plataforma/otra_gestiones/formularioDJRV");
+
+  const HN = {
+    id: "HN", name: "Honduras", flag: "🇭🇳", verified: "2026-12-03",
+    links: [
+      ["Visas for Honduras (Embassy of Honduras, Washington)", HN_EMB],
+      ["Immigration (Instituto Nacional de Migración)", "https://inm.gob.hn/extranjeria"],
+      ["Entry requirements (UK FCDO)", "https://www.gov.uk/foreign-travel-advice/honduras/entry-requirements"]
+    ],
+    evaluate(nat, ctx) {
+      const p = ctx.purpose;
+      const passport = "Valid at least 6 months after you arrive, with 2 blank pages.";
+      const yf = item("Yellow fever certificate", "Only if you arrive from, or transit through, a country with yellow fever risk.");
+      const holds = has(ctx, "visa:US", "visa:CA", "visa:SCHENGEN");
+      if (nat === "HN") return { status: "citizen", summary: "Enter on your Honduran passport or ID." };
+      if (p === "work" || p === "study") return {
+        status: "permit",
+        summary: "You need a special permit to stay (permiso especial de permanencia) from the National Migration Institute (INM), usually filed through a Honduran lawyer." + (p === "study" ? " Students can apply after arrival." : ""),
+        auth: { name: "Permiso especial de permanencia (" + (p === "work" ? "worker" : "student") + ")", fee: "Set by INM", time: "Varies", url: "https://inm.gob.hn/extranjeria" },
+        checklist: studyWork(p, passport, [yf])
+      };
+      if (HN_CA4.has(nat)) return {
+        status: "free", summary: "No visa needed: CA-4 citizens move freely.",
+        checklist: lightChecklist({ purpose: p, passport: "Passport or national ID card.", extra: [HN_DJRV] })
+      };
+      if (HN_A.has(nat)) {
+        const cr = nat === "CR" && !has(ctx, "visa:US", "visa:CA", "visa:SCHENGEN", "pr:US", "pr:CA", "pr:EU");
+        return {
+          status: "free", ...(p === "transit" ? {} : { stay: "Up to 90 days in total across Honduras, Guatemala, El Salvador and Nicaragua (extendable by 30)" }),
+          summary: "No visa needed.",
+          checklist: lightChecklist({ purpose: p, passport, extra: [HN_DJRV, yf, ...(cr ? [item("Criminal record certificate", "Required for Costa Rican ordinary passports, unless you hold a valid US, Canadian or Schengen visa or residence.")] : [])] }),
+          notes: ["Check your entry stamp: officers sometimes give fewer days. Extensions are at the INM."]
+        };
+      }
+      const b = HN_B.has(nat) && nat !== "CN", c = HN_C.has(nat);
+      if (!b && !c) return {
+        status: "check",
+        summary: nat === "CN" ? "Honduran embassies disagree on Chinese citizens: one lists a consular visa, another says approval from Honduras is needed. Ask a Honduran consulate." : "Your nationality isn't on Honduras's published visa lists. Ask a Honduran consulate.",
+        checklist: [common.passport(passport)], links: [["Visas for Honduras (official)", HN_EMB]]
+      };
+      if (holds) return {
+        status: "check",
+        summary: "Your US, Canadian or Schengen visa may " + (b ? "mean you don't need a Honduran visa" : "let you get a regular consular visa without waiting for approval from Honduras") + ", but this rule isn't published officially. Ask a Honduran consulate before you travel.",
+        checklist: [common.passport(passport), item("Your valid US, Canadian or Schengen visa", "")], links: [["Visas for Honduras (official)", HN_EMB]]
+      };
+      if (p === "transit" && c) return {
+        status: "check",
+        summary: "We couldn't confirm whether your nationality can get a Honduran transit visa. Ask a Honduran consulate.",
+        checklist: [common.passport(passport), common.ticket()], links: [["Visas for Honduras (official)", HN_EMB]]
+      };
+      return {
+        status: "visa", stay: p === "transit" ? "Up to 96 hours" : "As on your visa",
+        auth: { name: p === "transit" ? "Transit visa" : c ? "Visa (consultada: approved in Honduras)" : "Consular visa", fee: p === "transit" ? "US$30" : "US$30 single entry, US$60 multiple entry (1 year)", time: c ? "Several weeks (sent to Honduras for approval)" : "Apply with an appointment and interview", url: HN_EMB },
+        summary: "You need a visa from a Honduran consulate before you travel." + (c ? " Your application is sent to Honduras for approval, so apply early." : ""),
+        checklist: visitorChecklist({ purpose: p, passport, extra: [HN_DJRV, yf] }),
+        notes: ["Cruise passengers visiting Roatán don't need a visa."]
+      };
+    }
+  };
+
+  // =====================================================================
+  // IRAN
+  // Sources (checked 2026-12-03):
+  //  https://belgium.mfa.gov.ir/en/newsview/740375 and https://hongkong.mfa.gov.ir/en/NewsView/739159 (Iranian MFA missions:
+  //    unilateral 15-day visa waiver from 4 Feb 2024, ordinary passports, tourism by air)
+  //  https://www.mea.gov.in/press-releases.htm?dtl/40303/ (India MEA: waiver for Indian nationals suspended, Nov 2025)
+  //  https://mumbai.mfa.gov.ir/en/GeneralCategoryServices/16596 (eVisa portal evisa.mfa.ir; mandatory insurance since 21 May 2024)
+  //  https://norway.mfa.gov.ir/en/GeneralCategoryServices/8547 (airport visa at IKA, 30 days; undated)
+  //  https://www.gov.uk/foreign-travel-advice/iran (FCDO, 1 Dec 2026: against all travel; British citizens need a tour or sponsor)
+  //  https://travel.state.gov/en/international-travel/travel-advisories/iran.html (Level 4) ; https://travel.gc.ca/destinations/iran
+  //  https://www.auswaertiges-amt.de/de/service/laender/iran-node/iransicherheit-202396 (3 Dec 2026: travel warning; eVisa;
+  //    visa on arrival unreliable; insurance)
+  // Bilateral waivers (e.g. China, Türkiye, Armenia) couldn't be confirmed, so those nationalities get "visa". Israel returns
+  // "check". Transit returns "check" (only an undated embassy page). Whether the waiver works during the 2026 conflict is unconfirmed.
+  // =====================================================================
+  const IR_WAIVER = S("BH BY BA BR BN KH HR CU ID JP KW KG MR MU MX PE QA SA RS SC SG TZ TN AE UZ VN ZW");
+  const IR_TOUR = S("US GB CA");
+  const IR_EV = "https://evisa.mfa.ir/";
+  const IR_INS = item("Iranian travel insurance", "Mandatory. Issued by Iran Insurance Co. after your visa is approved and emailed to you.", IR_EV);
+  const IR_WARN = "The UK, US, Canada, Germany and Australia all advise against all travel to Iran after the 2026 conflict. Airspace and borders can close at short notice.";
+  const IR_DUAL = "Dual nationals are treated as Iranian only and must enter and leave on an Iranian passport.";
+
+  const IR = {
+    id: "IR", name: "Iran", flag: "🇮🇷", verified: "2026-12-03",
+    links: [
+      ["Iran eVisa (Ministry of Foreign Affairs)", IR_EV],
+      ["Travel advice (UK FCDO)", "https://www.gov.uk/foreign-travel-advice/iran"],
+      ["Travel advisory (US State Department)", "https://travel.state.gov/en/international-travel/travel-advisories/iran.html"]
+    ],
+    evaluate(nat, ctx) {
+      const p = ctx.purpose;
+      const passport = "Valid at least 6 months after you arrive, with a blank page.";
+      const stamps = "Israeli stamps, or stamps from crossings into Israel, can get you refused entry.";
+      if (nat === "IR") return { status: "citizen", summary: "Enter on your Iranian passport.", warn: [IR_WARN] };
+      if (nat === "IL") return {
+        status: "check", summary: "Iran doesn't recognise Israel, and we couldn't find an official rule for Israeli passport holders. Don't travel without confirming.",
+        checklist: [common.passport(passport)], warn: [IR_WARN], links: [["Travel advice (UK FCDO)", "https://www.gov.uk/foreign-travel-advice/iran"]]
+      };
+      if (p === "work" || p === "study") return {
+        status: "permit",
+        summary: "You need an Iranian " + (p === "work" ? "work" : "student") + " visa, applied for with your employer or university. Ask an Iranian embassy.",
+        auth: { name: p === "work" ? "Work visa" : "Student visa", fee: "Set by the Iranian MFA", time: "Varies", url: IR_EV },
+        checklist: studyWork(p, passport, [IR_INS]), warn: [IR_WARN, IR_DUAL]
+      };
+      if (p === "transit") return {
+        status: "check",
+        summary: "An Iranian embassy describes an airport transit visa (15 days, with a sponsor request 48 hours ahead), but we couldn't confirm it's current. Ask your airline.",
+        checklist: [common.passport(passport), common.ticket()], warn: [IR_WARN], links: [["Iran eVisa (MFA)", IR_EV]]
+      };
+      if (p === "tourism" && IR_WAIVER.has(nat)) return {
+        status: "free", stay: "Up to 15 days (not extendable)",
+        summary: "No visa needed for tourism, arriving by air, under Iran's 2024 visa waiver.",
+        checklist: lightChecklist({ purpose: p, passport, extra: [IR_INS] }),
+        warn: [IR_WARN, stamps], notes: ["The waiver can be used a limited number of times every 6 months. For longer stays get an eVisa.", IR_DUAL]
+      };
+      return {
+        status: "visa", stay: "Usually up to 30 days, as on your visa",
+        auth: { name: "Iranian visa (eVisa authorisation)", fee: "Shown when you apply, plus mandatory insurance", time: IR_TOUR.has(nat) ? "Can be long and unpredictable" : "Varies", url: IR_EV },
+        summary: "You need a visa before you travel. Apply online through Iran's MFA eVisa system, then follow the instructions to collect it." + (IR_TOUR.has(nat) ? (nat === "GB" ? " British citizens must travel on an organised tour or have a sponsor in Iran." : " US and Canadian citizens are reported to need an organised tour, but we couldn't confirm it officially.") : ""),
+        checklist: visitorChecklist({ purpose: p, passport: "Valid at least 6 months from the date you apply, with a blank page.", extra: [IR_INS] }),
+        warn: [IR_WARN, stamps, ...(nat === "IN" ? ["India's visa waiver was suspended in November 2025."] : [])],
+        notes: ["Visa on arrival at Imam Khomeini Airport exists on paper, but Germany says it may not work reliably. Don't rely on it.", IR_DUAL]
+      };
+    }
+  };
+
+  // =====================================================================
+  // IRAQ
+  // Sources (checked 2026-12-03):
+  //  https://mofa.gov.iq/texas/en/2025/03/03/e-visa/ (Consulate in Houston: visa on arrival for P5, EU, CA, CH, AU, NZ, JP, KR
+  //    suspended from 1 Mar 2025, eVisa needed) ; https://mofa.gov.iq/london/?p=4284 (2021 visa-on-arrival list)
+  //  https://evisa.iq/Instructions (official eVisa: 30-day visa, pay online, print) ; https://eservice.evisa.iq (application;
+  //    JavaScript-only, eligibility list unreadable)
+  //  https://www.gov.uk/foreign-travel-advice/iraq/entry-requirements (FCDO, 26 Nov 2026: no visa on arrival; eVisa US$160, 60 days)
+  //  https://services.gov.krd/en/node/1633 (KRG Interior MOI-29, 9 Feb 2026: Kurdistan Region visa, 30 days, IQD 100,000;
+  //    list (a) by eVisa or on arrival; others need a KRI guarantor)
+  //  https://mzv.gov.cz/erbil/cz/konzularni_informace/informace_o_teritoriu/index.html (no KRI visa on arrival at land crossings)
+  //  https://travel.state.gov/en/international-travel/travel-advisories/destination.irq.html (Level 4, 23 Oct 2026)
+  //  https://travel.gc.ca/destinations/iraq ; https://www.auswaertiges-amt.de/de/service/laender/irak-node/iraksicherheit-202738
+  // Nationalities outside the confirmed eVisa group return "check" (eligibility list unreadable). Transit returns "check".
+  // =====================================================================
+  const IQ_EVISA = union(EU, S("US GB CN RU CA CH AU NZ JP KR"));
+  const IQ_KRI_A = S("AL AU AT BH BE BR BG CA CN HR CY CZ DK EE FI FR DE GR VA HU IS IR IE IT JP JO KR KW LV LB LI LT LU MT NL NZ NO OM PL PT QA RO RU SA SK ES SE CH TR AE GB US");
+  const IQ_EV = "https://evisa.iq/";
+  const IQ_KRG = "https://services.gov.krd/en/node/1633";
+  const IQ_WARN = "The US and Canada say don't travel to Iraq. The UK advises against all but essential travel everywhere, including the Kurdistan Region, and against all travel to several provinces.";
+
+  const IQ = {
+    id: "IQ", name: "Iraq", flag: "🇮🇶", verified: "2026-12-03",
+    links: [
+      ["Iraq eVisa (official)", IQ_EV],
+      ["Kurdistan Region visa (KRG Ministry of Interior)", IQ_KRG],
+      ["Entry requirements (UK FCDO)", "https://www.gov.uk/foreign-travel-advice/iraq/entry-requirements"]
+    ],
+    evaluate(nat, ctx) {
+      const p = ctx.purpose;
+      const passport = "Valid at least 6 months after you arrive, with a blank page.";
+      const kri = IQ_KRI_A.has(nat)
+        ? "Only visiting the Kurdistan Region? A KRG visa (30 days, IQD 100,000) is available online or on arrival at Erbil and Sulaymaniyah airports, but it isn't valid in the rest of Iraq."
+        : "Only visiting the Kurdistan Region? You need a KRG visa applied for by a guarantor in the Region.";
+      const stamps = "Israeli visas or stamps can get you refused entry.";
+      if (nat === "IQ") return { status: "citizen", summary: "Enter on your Iraqi passport or national ID card.", warn: [IQ_WARN] };
+      if (p === "work" || p === "study") return {
+        status: "permit",
+        summary: "You need an Iraqi " + (p === "work" ? "work" : "study") + " visa arranged through your employer or university, then a residence permit from the Ministry of Interior's Residency Office after 3 months. Ask an Iraqi embassy.",
+        auth: { name: (p === "work" ? "Work" : "Study") + " visa + residence permit", fee: "Set by the Iraqi authorities", time: "Varies", url: IQ_EV },
+        checklist: studyWork(p, passport, [item("HIV and hepatitis test", "Within 10 days of arrival (not needed on a visit visa).")]),
+        warn: [IQ_WARN]
+      };
+      if (p === "transit" || nat === "IL") return {
+        status: "check",
+        summary: nat === "IL" ? "Iraq doesn't recognise Israel, and we couldn't find an official rule for Israeli passport holders." : "We couldn't find official transit rules for Iraq. Ask your airline.",
+        checklist: [common.passport(passport), common.ticket()], warn: [IQ_WARN], links: [["Iraq eVisa (official)", IQ_EV]]
+      };
+      if (IQ_EVISA.has(nat)) return {
+        status: "evisa", stay: "Up to 60 days (UK FCDO; the portal says the visa is valid 30 days)",
+        auth: { name: "Iraq eVisa", fee: "US$160 (UK FCDO)", time: "Apply at least 24 hours before you fly", url: IQ_EV },
+        summary: "Apply online for an eVisa before you travel. Visa on arrival stopped in March 2025. It covers all of Iraq, including the Kurdistan Region.",
+        checklist: lightChecklist({ purpose: p, passport, auth: item("Printed eVisa", "Emailed after you pay online.", IQ_EV), extra: [common.photo("White background.")] }),
+        warn: [IQ_WARN, stamps],
+        notes: [kri, "Get an exit stamp when you leave. Longer stays need registration with the Residency Office."]
+      };
+      return {
+        status: "check",
+        summary: "We couldn't confirm whether your nationality can use Iraq's eVisa. Check the official portal or ask an Iraqi embassy.",
+        checklist: [common.passport(passport)], warn: [IQ_WARN, stamps], links: [["Iraq eVisa (official)", IQ_EV], ["Kurdistan Region visa (KRG)", IQ_KRG]],
+        notes: [kri]
+      };
+    }
+  };
+
+  // =====================================================================
+  // KIRIBATI
+  // Sources (checked 2026-12-03):
+  //  https://immigration.mfai.gov.ki/visas-entry/ (Kiribati Immigration, Visa Exemption Order 2023 in force 1 Sep 2023: exempt
+  //    countries, up to 90 days in 12 months, 6-month passport; visitor visa AUD 40, transit AUD 40/80, work and student AUD 150;
+  //    apply by email to visaofficer@mfa.gov.ki)
+  //  https://kiribatitourism.gov.ki/entry-requirements-visa-info (Tourism Authority: 90 days in 12 months)
+  //  https://www.gov.uk/foreign-travel-advice/kiribati/entry-requirements (FCDO, 19 Mar 2026: one month on arrival, extendable)
+  //  https://travel.gc.ca/destinations/kiribati (15 Oct 2026: business visitors need a visa; visas take 10 to 30 days)
+  // The Order PDF couldn't be read and the list is labelled "featured". Malta, Latvia and Lithuania (missing from an otherwise
+  // complete EU list) return "check".
+  // =====================================================================
+  const KI_FREE = S("BD BN CN TL HK IN ID IL JP MO MY MV PH QA SA SG KR LK TH AE BW CM EG GA GM GH KE SZ LS MW MU MA MZ NA NG RW SC SL ZA TG UG TZ ZM AT BE BG HR CY CZ DK EE FI FR DE GR HU IS IE IT LI LU NL NO PL PT RO RU SK SI ES SE CH UA GB AG AR BS BB BZ BO BR CA CL CO CR CU DO DM SV GD GT GY HT HN JM MX PA PY PE KN LC VC SR TT US UY VE AU FJ MH FM NR NZ PW PG SB WS TO TV VU");
+  const KI_UNSURE = S("MT LV LT");
+  const KI_IMM = "https://immigration.mfai.gov.ki/visas-entry/";
+
+  const KI = {
+    id: "KI", name: "Kiribati", flag: "🇰🇮", verified: "2026-12-03",
+    links: [
+      ["Visas and entry (Kiribati Immigration)", KI_IMM],
+      ["Entry requirements (UK FCDO)", "https://www.gov.uk/foreign-travel-advice/kiribati/entry-requirements"]
+    ],
+    evaluate(nat, ctx) {
+      const p = ctx.purpose;
+      const passport = "Valid at least 6 months after you leave, with 2 blank pages.";
+      const apply = item("Visa application by email", "Send the form and scans to visaofficer@mfa.gov.ki. You get payment instructions back.", KI_IMM);
+      if (nat === "KI") return { status: "citizen", summary: "Enter on your Kiribati passport." };
+      if (p === "work" || p === "study") return {
+        status: "permit",
+        summary: p === "work" ? "You need a work visa before you travel, based on an approved job offer." : "You need a student visa before you travel, with an acceptance letter from your school.",
+        auth: { name: p === "work" ? "Work visa" : "Student visa", fee: "AUD 150 (renewal AUD 90)", time: "10 to 30 days", url: KI_IMM },
+        checklist: studyWork(p, passport, [apply, ...(p === "study" ? [item("Medical clearance", "")] : [])])
+      };
+      if (KI_UNSURE.has(nat)) return {
+        status: "check",
+        summary: "Your country is missing from Kiribati's published exemption list, although the rest of the EU is on it. Ask Kiribati Immigration before you travel.",
+        checklist: [common.passport(passport)], links: [["Visas and entry (Kiribati Immigration)", KI_IMM]]
+      };
+      if (KI_FREE.has(nat) && p !== "business") return {
+        status: "free", ...(p === "transit" ? {} : { stay: "Permit on arrival, often 1 month, extendable up to 90 days in 12 months" }),
+        summary: "No visa needed. You get a visitor permit when you arrive.",
+        checklist: lightChecklist({ purpose: p, passport }),
+        notes: ["Extend at the Immigration office in Bairiki, one month at a time (AUD 60)."]
+      };
+      return {
+        status: "visa", stay: p === "transit" ? "Transit" : "As on your visa",
+        auth: { name: p === "transit" ? "Transit visa" : "Visitor visa", fee: p === "transit" ? "AUD 40 single / AUD 80 multiple entry" : "AUD 40", time: "10 to 30 days", url: KI_IMM },
+        summary: p === "business" && KI_FREE.has(nat) ? "Business visitors need a visa, except for short meetings or conferences. Apply by email to Kiribati Immigration." : "You need a visa before you travel. Apply by email to Kiribati Immigration.",
+        checklist: visitorChecklist({ purpose: p, passport, extra: [apply] })
+      };
+    }
+  };
+
+  // =====================================================================
+  // KOSOVO
+  // Sources (checked 2026-12-03):
+  //  https://arkivi.mfa-ks.net/sherbimet_konsullore/503/kush-ka-nevoj-pr-viza-t-kosovs/503.html (MFA, archived: visa-free and
+  //    visa-required lists, 90 days in 180; ID cards accepted for EU/Schengen, GB, VA, AD, MC, SM, AL, ME, RS)
+  //  https://kryeministri.rks-gov.net/wp-content/uploads/2024/08/Decision-216.pdf (14 Aug 2024: BW, NA, ZA need a visa)
+  //  https://kryeministri.rks-gov.net/wp-content/uploads/2024/12/Decision-237.pdf (12 Dec 2024: BA visa-free from 1 Jan 2025)
+  //  https://kryeministri.rks-gov.net/en/news/280-sednica-vlade/ (19 Dec 2025: Fiji needs a visa)
+  //  https://arkivi.mfa-ks.net/en/sherbimet_konsullore/505/kategorit-e-veanta-t-liruara-nga-viza/505.html and
+  //    https://ambasadat.net/visas (Schengen multi-entry visa or residence: 15 days; visa type C €40, D €80)
+  //  https://mpb.rks-gov.net/f/45/Temporary-residence-permit-for-foreigners (MIA: residence for work and study via eKosova)
+  //  https://www.gov.uk/foreign-travel-advice/kosovo/entry-requirements (23 Sep 2026) ; https://travel.gc.ca/destinations/kosovo
+  //  https://mzv.gov.cz/pristina/cz/informace_pro_vstup_do_zeme_turistika/upozorneni_pro_cechy_cestujici_do_kosova.html
+  //    (Czech Embassy, 27 Oct 2026: register within 3 days from 15 Mar 2026) ; France MFA (15 Sep 2026: same)
+  // The list predates 2024; later Government decisions are applied. Nationalities on neither list return "check".
+  // =====================================================================
+  const XK_FREE = S("AD AG AR AU AT BS BB BE BZ BR BN BG CA CL CO CR HR CY CZ DK DM SV EE FI FR DE GR GD GT VA HN HK HU IS IE IL IT JP JO KI KR KW LV LS LI LT LU MO MK MW MY MV MT MH MU MX FM MC ME AL SA NR NZ NI PW PA PG PY QA KN LC VC WS ST SC SG SB SZ TL TO TT TR TV UA AE US UY VU VE NL NO OM PL PT RO SM SK SI ES SE CH GB RS TW BA");
+  const XK_VISA = S("AF DZ AO AM AZ BD BY BJ BT BO BF BI CV KH CM CF TD CN KM CG CI CU CD DJ DO EC EG GQ ER ET GA GM GE GH GN GW GY HT IN ID IR IQ JM KZ KE KP KG LA LB LR LY MG ML MR MD MN MA MZ MM NE NG PK PE PH RU RW SN SL SO SS LK SD SR SY TJ TZ TH TG TN TM UG UZ VN YE ZM ZW NP BW NA ZA FJ");
+  const XK_ID = union(EEA_CH, S("GB VA AD MC SM AL ME RS BA"));
+  const XK_EMB = "https://ambasadat.net/visas";
+  const XK_REG = item("Register your stay within 3 days", "Hotels do it for you. In private accommodation register online, in the Kosovo Police app or at a police station.", "https://foreignerregistration.kosovopolice.com:8444/Registration");
+  const XK_SERBIA = "Serbia doesn't recognise Kosovo's border crossings. Don't go from Kosovo straight into Serbia unless you entered Kosovo from Serbia; go via Albania, North Macedonia or Montenegro instead.";
+
+  const XK = {
+    id: "XK", name: "Kosovo", flag: "🇽🇰", verified: "2026-12-03",
+    links: [
+      ["Visas (Kosovo embassies, MFA)", XK_EMB],
+      ["Who needs a visa (Kosovo MFA)", "https://arkivi.mfa-ks.net/sherbimet_konsullore/503/kush-ka-nevoj-pr-viza-t-kosovs/503.html"],
+      ["Entry requirements (UK FCDO)", "https://www.gov.uk/foreign-travel-advice/kosovo/entry-requirements"]
+    ],
+    evaluate(nat, ctx) {
+      const p = ctx.purpose;
+      const passport = "Valid for your whole stay.";
+      const sch = has(ctx, "visa:SCHENGEN", "pr:EU");
+      if (nat === "XK") return { status: "citizen", summary: "Enter on your Kosovo passport or ID card." };
+      if (p === "work" || p === "study") return {
+        status: "permit",
+        summary: (XK_FREE.has(nat) ? "You can visit without a visa, but " : "") + (p === "work" ? "working needs a temporary residence permit for employment from the Ministry of Internal Affairs, applied for on eKosova." : "studying needs a temporary residence permit for education from the Ministry of Internal Affairs, applied for on eKosova.") + (XK_VISA.has(nat) ? " You also need a long-stay (D) visa." : ""),
+        auth: { name: "Temporary residence permit (" + (p === "work" ? "employment" : "education") + ")", fee: XK_VISA.has(nat) ? "Visa D €80, plus the permit fee" : "Set by the Ministry", time: "Varies", url: "https://mpb.rks-gov.net/f/45/Temporary-residence-permit-for-foreigners" },
+        checklist: studyWork(p, "Valid at least 3 months after your permit ends.", [item("Criminal record certificate", ""), item("Health insurance", "")])
+      };
+      if (XK_FREE.has(nat)) return {
+        status: "free", ...(p === "transit" ? {} : { stay: "Up to 90 days in any 180" }),
+        summary: "No visa needed." + (XK_ID.has(nat) ? " You can also enter with your biometric national ID card." : ""),
+        checklist: lightChecklist({ purpose: p, passport: XK_ID.has(nat) ? "Passport or biometric national ID card, valid for your whole stay." : passport, extra: p === "transit" ? [] : [XK_REG] }),
+        warn: [XK_SERBIA, ...(nat === "RS" ? ["Serbian passports issued by the Coordination Directorate (to Kosovo residents) aren't accepted."] : [])]
+      };
+      if (XK_VISA.has(nat) && sch) return {
+        status: "resident", stay: "Up to 15 days",
+        summary: "No visa needed for up to 15 days: you hold a valid multiple-entry Schengen visa or a Schengen residence permit.",
+        checklist: [common.passport(passport), item("Valid Schengen multiple-entry visa or biometric residence permit", "Single-entry visas don't count."), common.ticket(), XK_REG],
+        notes: ["A US, UK or Canadian visa doesn't give the same exemption."]
+      };
+      if (XK_VISA.has(nat)) return {
+        status: "visa", stay: p === "transit" ? "Transit" : "As on your visa",
+        auth: { name: "Kosovo visa (type C)", fee: "€40", time: "Apply in person, up to 3 months before travel", url: XK_EMB },
+        summary: "You need a visa from a Kosovo embassy or consulate before you travel" + (p === "transit" ? ", even to transit" : "") + ". There's no eVisa or visa on arrival.",
+        checklist: visitorChecklist({ purpose: p, passport: "Valid at least 3 months after you leave, with 2 blank pages.", insurance: "Health insurance is required for the visa.", extra: [XK_REG] }),
+        notes: ["A valid multiple-entry Schengen visa or Schengen residence permit lets you visit for up to 15 days without a Kosovo visa."]
+      };
+      return {
+        status: "check",
+        summary: "Your nationality isn't on Kosovo's published visa lists. Ask a Kosovo embassy before you travel." + (sch ? " Your Schengen visa or residence permit may let you visit for up to 15 days." : ""),
+        checklist: [common.passport(passport)], links: [["Visas (Kosovo embassies)", XK_EMB]]
+      };
+    }
+  };
+
+  // =====================================================================
+  // KYRGYZSTAN
+  // Sources (checked 2026-12-03):
+  //  https://www.gov.uk/foreign-travel-advice/kyrgyzstan/entry-requirements (FCDO, 26 Nov 2026: 30 days in each 60-day period
+  //    from 1 Jan 2026; register within 5 days for longer stays; 6-month passport)
+  //  https://travel.gc.ca/destinations/kyrgyzstan (19 Nov 2026: 30 days in 60; eVisa for longer stays)
+  //  https://mzv.gov.cz/jnp/cz/encyklopedie_statu/asie/kyrgyzstan/cestovani/visa.html (Czech MFA: 30/60 from 1 Jan 2026)
+  //  https://www.evisa.e-gov.kg/get_information.php?lng=en (official eVisa, MFA: tourist up to 30 days, business up to 90,
+  //    transit up to 3 days; HK/MO permanent residents and Maldives 30 days visa-free; work, student, digital nomad visas)
+  // Cabinet Resolution No. 855 (31 Dec 2025) and its list of 55 countries are known only from news (kaktus.media, 24.kg), so
+  // nationalities other than GB, CA and CZ on that list return "check", as do EAEU, CIS, Gulf and other reported waivers.
+  // eVisa fees aren't published.
+  // =====================================================================
+  const KG_FREE = S("GB CA CZ");
+  const KG_FREE30 = S("MV HK MO");
+  const KG_REPORTED = S("AU AT BE BA VA HU DE NL GR DK IS IE ES IT KR LV LT LI LU MT MC NZ NO PL PT SG SK SI US FI FR HR CH SE EE BN JP ME AD AR BR SM CL AL BG VN IL CY MK RO TH MX AM BY KZ RU UZ RS TR UA MN SA AE QA KW OM BH TJ AZ MD GE MY CU KP LA");
+  const KG_EV = "https://www.evisa.e-gov.kg/";
+
+  const KG = {
+    id: "KG", name: "Kyrgyzstan", flag: "🇰🇬", verified: "2026-12-03",
+    links: [
+      ["Kyrgyzstan eVisa (Ministry of Foreign Affairs)", KG_EV],
+      ["Entry requirements (UK FCDO)", "https://www.gov.uk/foreign-travel-advice/kyrgyzstan/entry-requirements"]
+    ],
+    evaluate(nat, ctx) {
+      const p = ctx.purpose;
+      const passport = "Valid at least 6 months after you arrive, with 2 blank pages.";
+      if (nat === "KG") return { status: "citizen", summary: "Enter on your Kyrgyz passport." };
+      if (p === "work" || p === "study") return {
+        status: "permit",
+        summary: p === "work" ? "Work needs a work visa and a permit. Since May 2026 the Ministry of Foreign Affairs issues a single residence and work permit." : "Study needs a student visa (S) through the official eVisa system, then registration for your stay.",
+        auth: { name: p === "work" ? "Work visa + unified permit" : "Student visa (S)", fee: "Depends on visa type", time: "Varies", url: KG_EV },
+        checklist: studyWork(p, passport, [])
+      };
+      if (KG_FREE.has(nat) || KG_FREE30.has(nat)) return {
+        status: "free", ...(p === "transit" ? {} : { stay: KG_FREE.has(nat) ? "Up to 30 days in each 60-day period" : "Up to 30 days" }),
+        summary: "No visa needed." + (nat === "HK" || nat === "MO" ? " This applies to permanent residents." : ""),
+        checklist: lightChecklist({ purpose: p, passport }),
+        notes: ["For longer stays, get an eVisa before you travel. Overstaying brings fines and possible deportation."]
+      };
+      if (KG_REPORTED.has(nat)) return {
+        status: "check",
+        summary: "Kyrgyzstan changed its visa-free rules on 1 January 2026, and your nationality is reported to be visa-free, but we couldn't read the official list. Check with a Kyrgyz embassy or apply for an eVisa to be safe.",
+        checklist: [common.passport(passport)], links: [["Kyrgyzstan eVisa (official)", KG_EV]],
+        notes: ["The UK and Canada confirm the new limit for their citizens: 30 days in each 60-day period."]
+      };
+      return {
+        status: "evisa", stay: p === "transit" ? "Up to 3 days (transit visa)" : p === "business" ? "Up to 90 days" : "Up to 30 days",
+        auth: { name: "Kyrgyzstan eVisa (" + (p === "transit" ? "transit" : p === "business" ? "business" : "tourist") + ")", fee: "Depends on visa type (shown when you apply)", time: "Apply well ahead", url: KG_EV },
+        summary: "Apply online for an eVisa before you travel. The portal confirms whether your nationality is eligible and whether you need an invitation letter.",
+        checklist: lightChecklist({ purpose: p, passport: "Valid at least 6 months after your visa ends, with 2 blank pages.", auth: item("Approved eVisa", "Print it.", KG_EV) }),
+        notes: ["Citizens of India and China with long-term US, UK or Schengen visas were given 7 days visa-free in 2023, but we couldn't confirm the rule is still in force."]
+      };
+    }
+  };
+
+  // =====================================================================
+  // LAOS
+  // Sources (checked 2026-12-03):
+  //  https://laoevisa.gov.la/info and https://laoevisa.gov.la/faq (official eVisa: 30 days single entry, about 3 working days,
+  //    used within 60 days, 9 accepted ports, fee non-refundable) ; https://laoevisa.gov.la/fee-calculator (nationalities offered)
+  //  https://www.gov.uk/foreign-travel-advice/laos/entry-requirements (FCDO, 26 Nov 2026: visa needed; visa on arrival or eVisa,
+  //    30 days; LDIF digital form; 6 months + 2 pages) ; https://travel.state.gov/content/travel/en/international-travel/International-Travel-Country-Information-Pages/Laos.html
+  //  https://travel.gc.ca/destinations/laos (visa on arrival at main airports and many land borders)
+  //  https://www.mfa.gov.sg/countries-regions/l/lao-peoples-democratic-republic/travel-page (3 Dec 2026: Singapore 30 days)
+  //  https://kpl.gov.la/EN/detail.aspx?id=94709 (Timor-Leste 30 days) ; https://kpl.gov.la/En/detail.aspx?id=17005 (Russia)
+  //  https://www.anzen.mofa.go.jp/info/pcsafetymeasure_020.html (Japan MOFA: 15 days, Dec 2024)
+  //  https://um.dk/rejse-og-ophold/rejse-til-udlandet/pas-og-visum/laos/ (2024 Nordic exemption ended; visa needed)
+  //  ASEAN Framework Agreement on Visa Exemption (2006): ASEAN nationals at least 14 days.
+  // Korea, Switzerland, Luxembourg and Mongolia (reported visa-free) return "check", as do nationalities not offered by the eVisa
+  // portal. Visa-on-arrival fees aren't officially published. Transit returns "check".
+  // =====================================================================
+  const LA_ASEAN = S("BN KH ID MY MM PH TH VN");
+  const LA_FREE = { SG: "Up to 30 days", TL: "Up to 30 days", RU: "Up to 30 days", JP: "At least 15 days (30 days reported since June 2025)" };
+  const LA_UNSURE = S("KR CH LU MN");
+  const LA_EVISA = S("AL AD AO AG AR AM AU AT AZ BS BH BB BY BE BZ BJ BT BO BA BW BR BN BG BF KH CA CV CF TD CL CN CO KM CR HR CU CY CZ KP CD DK DJ DM DO EC EG SV GQ ER EE ET FJ FI FR GA GM GE DE GR GD GT GY HT HN HK HU IS IN ID IE IL IT JM JP KZ KE KI KW KG LV LI LT LU MO MK MG MW MY MV ML MT MH MR MU MX FM MD MC MN ME MA MM NA NP NL NZ NI NO OM PW PS PA PG PY PE PH PL PT QA KR XK RO RU RW KN LC VC WS SM ST SA RS SC SG SK SI SB ZA ES LK SE CH TW TJ TH TL TG TT TN TR TM TV UA AE GB TZ US UY UZ VU VE VN");
+  const LA_EV = "https://laoevisa.gov.la/";
+
+  const LA = {
+    id: "LA", name: "Laos", flag: "🇱🇦", verified: "2026-12-03",
+    links: [
+      ["Lao eVisa (official)", LA_EV],
+      ["Entry requirements (UK FCDO)", "https://www.gov.uk/foreign-travel-advice/laos/entry-requirements"]
+    ],
+    evaluate(nat, ctx) {
+      const p = ctx.purpose;
+      const passport = "Valid at least 6 months after you arrive, with 2 blank pages.";
+      const ldif = item("Lao Digital Immigration Form (LDIF)", "Fill it in online within 3 days before you arrive and before you leave (main airports and Friendship Bridge I).");
+      if (nat === "LA") return { status: "citizen", summary: "Enter on your Lao passport." };
+      if (p === "work" || p === "study") return {
+        status: "permit",
+        summary: "You need a " + (p === "work" ? "work visa and work permit, arranged by your employer" : "student visa, arranged with your school") + " before you travel. We couldn't read the official permit pages, so ask a Lao embassy.",
+        auth: { name: p === "work" ? "Work visa + work permit" : "Student visa", fee: "Set by the Lao authorities", time: "Varies", url: LA_EV },
+        checklist: studyWork(p, passport, [ldif])
+      };
+      if (LA_FREE[nat] || LA_ASEAN.has(nat)) return {
+        status: "free", ...(p === "transit" ? {} : { stay: LA_FREE[nat] || "At least 14 days (ASEAN agreement)" }),
+        summary: "No visa needed.",
+        checklist: lightChecklist({ purpose: p, passport, extra: [ldif] })
+      };
+      if (p === "transit" || LA_UNSURE.has(nat) || !LA_EVISA.has(nat)) return {
+        status: "check",
+        summary: p === "transit" ? "We couldn't find official transit rules for Laos. Ask your airline."
+          : LA_UNSURE.has(nat) ? "Your nationality is reported to be visa-free for a short stay, but we couldn't confirm it officially. Ask a Lao embassy, or get an eVisa to be safe."
+          : "Your nationality isn't offered by the Lao eVisa portal. Ask a Lao embassy for a visa before you travel.",
+        checklist: [common.passport(passport), ldif], links: [["Lao eVisa (official)", LA_EV]]
+      };
+      return {
+        status: "evisa", stay: "Up to 30 days (extendable twice)",
+        auth: { name: "Lao eVisa", fee: "Shown by the portal's fee calculator (non-refundable)", time: "About 3 working days", url: LA_EV },
+        summary: "Apply online for an eVisa and print the approval letter. You can enter only through the 9 ports the portal lists." + (p === "business" ? " Business visas must be arranged in advance." : ""),
+        checklist: lightChecklist({ purpose: p, passport, auth: item("eVisa approval letter", "Without it you'll be refused entry.", LA_EV), extra: [common.photo("4x6 cm, taken in the last 6 months."), ldif] }),
+        notes: ["Visa on arrival (30 days) is also possible at Vientiane, Luang Prabang and Pakse airports and many land borders, with a passport photo and cash. The fee isn't published officially.", "Overstaying is fined, and long overstays can lead to deportation."]
+      };
+    }
+  };
+
   // ---------- Engine ----------
   const DESTINATIONS = [US, CA, GB, FR, DE, IT, ES, NL, PT, GR, CH, AU, JP, AE, MX, BH, IN, TH, IE, NZ, TR, SG, KR, CN, SA,
     BR, AT, BE, CZ, PL, HU, HR, DK, SE, NO,
@@ -6428,7 +7041,8 @@
     AL, DZ, AD, AO, AG, BD, BY, BZ, BJ, BT,
     BO, BA, BW, BN, BF, BI, CV, CM, CF, TD,
     KM, CD, CG, CI, DJ, DM, EC, SV, GQ, ER,
-    SZ, ET, FJ, GA, GM, GH, GD, GT, GN, GW];
+    SZ, ET, FJ, GA, GM, GH, GD, GT, GN, GW,
+    GY, HT, VA, HN, IR, IQ, KI, XK, KG, LA];
 
   function evaluateTrip({ nationalities, destination, purpose, docs }) {
     const dest = DESTINATIONS.find((d) => d.id === destination);
