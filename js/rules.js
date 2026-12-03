@@ -5727,6 +5727,696 @@
     }
   };
 
+  // ---------- Batch 11 shared groups ----------
+  const ECOWAS = S("BJ CV CI GM GH GN GW LR NG SN SL TG");
+  const AES = S("BF ML NE"); // left ECOWAS 29 Jan 2025; ECOWAS asked members to keep free movement "until further notice"
+  const AFRICA = S("DZ AO BJ BW BF BI CV CM CF TD KM CG CD CI DJ EG GQ ER SZ ET GA GM GH GN GW KE LS LR LY MG MW ML MR MU MA MZ NA NE NG RW ST SN SC SL SO ZA SS SD TZ TG TN UG ZM ZW");
+  const studyWork = (p, passport, extra = []) => [common.passport(passport), item(p === "work" ? "Employment contract or job offer" : "Admission letter", ""), ...extra];
+
+  // =====================================================================
+  // ESWATINI
+  // Sources (checked 2026-12-02):
+  //  https://gov.sz/index.php/services-sp-22242747/visa (Government of Eswatini: listed countries need a visa, all others don't;
+  //    visa on arrival "to be suspended"; visas cover up to one month; longer stays need a Temporary Residence Permit; 2 blank pages)
+  //  https://evisa.gov.sz/Faq and https://evisa.gov.sz/VisaRequirementDocuments (official eVisa pilot: no visa on arrival,
+  //    2-5 business days, single entry, used within 90 days, up to 30 days, not extendable; fee "prescribed", not published)
+  //  https://gov.sz/index.php/visit-eswatini/81-home-affairs/home-affairs/307-immigration (Permits Section: work permits, student passes)
+  //  https://www.eswatini-embassy.eu/?p=3669 (Eswatini Embassy, Brussels, undated: countries not needing a visa)
+  //  https://eswatiniembassy.tw/visa-information/ (Eswatini Embassy, Taipei, 17 Feb 2023: Taiwan 90 days visa-free)
+  //  https://www.gov.uk/foreign-travel-advice/eswatini/entry-requirements (FCDO, 26 Nov 2026: 30 days, +30 extension, 3-month passport)
+  //  https://travel.state.gov/content/travel/en/international-travel/International-Travel-Country-Information-Pages/Eswatini.html (21 Jan 2025)
+  //  https://travel.gc.ca/destinations/eswatini (14 Oct 2026) ; https://www.mfa.gov.sg/countries-regions/e/eswatini/travel-page (2 Dec 2026)
+  // The Ministry's own visa / no-visa lists (gov.sz items 314, 315) couldn't be read. Nigeria is on the Brussels list but 2026
+  // reports say it needs a visa, so it returns "check". Nationalities on no list return "check". Transit returns "check".
+  // =====================================================================
+  const SZ_FREE = S("AU BS BB BE BW CA CY DK IE FI GM GH GD GY IS IL IT JM KE LS LI LU MW MY MT NL NZ NO PG PT WS SM SC SL SG SB ZA SE TZ TO TT UG GB US ZM ZW TW");
+  const SZ_EV = "https://evisa.gov.sz/";
+  const SZ_GOV = "https://gov.sz/index.php/services-sp-22242747/visa";
+
+  const SZ = {
+    id: "SZ", name: "Eswatini", flag: "🇸🇿", verified: "2026-12-02",
+    links: [
+      ["Visas (Government of Eswatini)", SZ_GOV],
+      ["Eswatini eVisa (official)", SZ_EV],
+      ["Entry requirements (UK FCDO)", "https://www.gov.uk/foreign-travel-advice/eswatini/entry-requirements"]
+    ],
+    evaluate(nat, ctx) {
+      const p = ctx.purpose;
+      const passport = "Valid at least 6 months after you arrive (the UK says 3 months), with 2 blank pages. Bring 2 more if you also pass through South Africa.";
+      const yf = item("Yellow fever certificate", "Only if you arrive from, or transit through, a country with yellow fever risk.");
+      if (nat === "SZ") return { status: "citizen", summary: "Enter on your Eswatini passport." };
+      if (p === "work" || p === "study") return {
+        status: "permit",
+        summary: p === "work" ? "Work needs a work permit (a Temporary Residence Permit) from the Permits Section of the Department of Immigration. A committee decides each case." : "Study needs a student pass (a Temporary Residence Permit) from the Department of Immigration, with a letter from your school and support from the Ministry of Education.",
+        auth: { name: p === "work" ? "Work permit (Temporary Residence Permit)" : "Student pass (Temporary Residence Permit)", fee: "Set by the Ministry of Home Affairs", time: "Varies (committee decision)", url: "https://gov.sz/index.php/visit-eswatini/81-home-affairs/home-affairs/307-immigration" },
+        checklist: studyWork(p, passport, [item("Police clearance and medical certificate", "Listed on the official document checklist.", "https://evisa.gov.sz/VisaRequirementDocuments"), yf])
+      };
+      if (SZ_FREE.has(nat)) return {
+        status: "free", ...(p === "transit" ? {} : { stay: nat === "TW" ? "Up to 90 days" : "Up to 30 days (extendable at the Ministry of Home Affairs)" }),
+        summary: "No visa needed.",
+        checklist: lightChecklist({ purpose: p, passport, extra: [yf] }),
+        notes: ["Staying more than 30 days (or 60 with an extension) needs a Temporary Residence Permit.", ...(["US", "GB", "CA", "SG", "TW"].includes(nat) ? [] : ["Based on an older Eswatini embassy list. If in doubt, ask an Eswatini embassy."])]
+      };
+      return {
+        status: "check",
+        summary: nat === "NG" ? "An older Eswatini embassy list says Nigerians don't need a visa, but 2026 reports say they do. Ask an Eswatini embassy, or apply for an eVisa to be safe." : "Eswatini publishes a list of countries that need a visa, but we couldn't read it. If you need one, apply online first: there's no visa on arrival.",
+        checklist: [common.passport(passport), common.ticket(), common.funds(), yf],
+        links: [["Eswatini eVisa (official)", SZ_EV], ["Visas (Government of Eswatini)", SZ_GOV]],
+        notes: ["The eVisa takes 2-5 business days and allows up to 30 days. Most travellers arrive through South Africa, so check South Africa's rules too."]
+      };
+    }
+  };
+
+  // =====================================================================
+  // ETHIOPIA
+  // Sources (checked 2026-12-02):
+  //  https://www.evisa.gov.et (official eVisa portal, all nationalities; the portal itself is JavaScript-only and couldn't be read)
+  //  https://consular.ethiopianembassy.org/service-details_visa (Ethiopian Embassy, Washington: all foreign nationals need a visa;
+  //    US$60 single / US$150 multiple; 1-3 business days; airside transit without passing immigration needs no visa)
+  //  https://www.ethioembassy.org.uk/consular-services/visa (Ethiopian Embassy, London: all visitors need visas)
+  //  https://www.gov.uk/foreign-travel-advice/ethiopia/entry-requirements (FCDO, 30 Nov 2026: eVisa 30 days; residence permit,
+  //    Origin ID 'Yellow Card' and diplomatic ID holders exempt; overstay US$30/day; mpox survey and health declaration)
+  //  https://www.auswaertiges-amt.de/de/service/laender/aethiopien-node/aethiopiensicherheit-209504 (German MFA, 2 Dec 2026: visa on
+  //    arrival at Bole for tourism, cash US$; eVisa entry only via Bole; US$20 departure fee)
+  //  https://travel.gc.ca/destinations/ethiopia ("transit visa required") ; https://eoiaddisababa.gov.in/?p=107 (Jan 2026: India
+  //    waiver for diplomatic passports only)
+  // The visa-on-arrival country list and the eVisa fees on the portal couldn't be read. Kenya and Djibouti (reported visa-free)
+  // return "check". Transit returns "check" (Washington embassy and Canada disagree).
+  // =====================================================================
+  const ET_CHECK = S("KE DJ");
+  const ET_EV = "https://www.evisa.gov.et/";
+  const ET_UK = "https://www.gov.uk/foreign-travel-advice/ethiopia/entry-requirements";
+
+  const ET = {
+    id: "ET", name: "Ethiopia", flag: "🇪🇹", verified: "2026-12-02",
+    links: [
+      ["Ethiopia eVisa (official)", ET_EV],
+      ["Visas (Ethiopian Embassy, Washington)", "https://consular.ethiopianembassy.org/service-details_visa"],
+      ["Entry requirements (UK FCDO)", ET_UK]
+    ],
+    evaluate(nat, ctx) {
+      const p = ctx.purpose;
+      const passport = "Machine-readable, valid at least 6 months, with a blank page.";
+      const yf = item("Yellow fever certificate", "If you arrive from a country with yellow fever risk.");
+      const resident = "If you hold an Ethiopian residence permit or Ethiopian Origin ID ('Yellow Card'), you don't need a visa.";
+      if (nat === "ET") return { status: "citizen", summary: "Enter on your Ethiopian passport. Ethiopia doesn't recognise dual nationality." };
+      if (p === "work" || p === "study") return {
+        status: "permit",
+        summary: p === "work" ? "Work needs a work visa and a work permit from the Ministry of Labour and Skills, arranged with your employer. A tourist visa doesn't allow any work, even volunteering." : "Study needs a student visa, applied for through the official eVisa portal, then a residence permit from the Immigration and Citizenship Service.",
+        auth: { name: p === "work" ? "Work visa + work permit" : "Student visa + residence permit", fee: "Set by the Ethiopian authorities", time: "Varies", url: ET_EV },
+        checklist: studyWork(p, passport, [yf]),
+        notes: [resident]
+      };
+      if (ET_CHECK.has(nat)) return {
+        status: "check",
+        summary: "Your nationality is reported to be visa-free, but we couldn't confirm it officially. Ask an Ethiopian embassy, or apply for an eVisa to be safe.",
+        checklist: [common.passport(passport), yf], links: [["Ethiopia eVisa (official)", ET_EV]]
+      };
+      if (p === "transit") return {
+        status: "check",
+        summary: "The Ethiopian embassy in Washington says you don't need a visa if you stay airside, but Canada says a transit visa is required. Ask your airline, or get a transit eVisa if you'll leave the airport.",
+        checklist: [common.passport(passport), common.ticket(), yf],
+        links: [["Ethiopia eVisa (official)", ET_EV]]
+      };
+      return {
+        status: "evisa", stay: "30 days (90-day eVisa also available)",
+        auth: { name: p === "business" ? "Business eVisa" : "Tourist eVisa", fee: "Shown on the portal (the Washington embassy charges US$60 single / US$150 multiple entry)", time: "Apply a few days before you travel", url: ET_EV },
+        summary: "Apply online for an eVisa before you travel. You must arrive through Addis Ababa Bole airport.",
+        checklist: visitorChecklist({ purpose: p, passport, extra: [item("Printed eVisa approval", "Show it on arrival at Bole.", ET_EV), yf] }),
+        notes: [
+          "A tourist visa on arrival is also sold at Bole for some nationalities (cash, new US dollar notes), but we couldn't read the official list. The US and UK advise getting an eVisa first.",
+          resident,
+          "Overstaying costs US$30 a day. A US$20 departure fee applies if it isn't in your ticket.",
+          "You may need to fill in a health declaration on arrival."
+        ]
+      };
+    }
+  };
+
+  // =====================================================================
+  // FIJI
+  // Sources (checked 2026-12-02):
+  //  https://www.foreignaffairs.gov.fj/?p=37132 (Ministry of Foreign Affairs, visa-exempt list "as of 20.09.23", page modified
+  //    18 Nov 2024: 4-month visitor permit, extendable once by 2 months for FJD 93; 6-month passport, return ticket, accommodation,
+  //    bank statement, re-entry visa for your country of residence)
+  //  https://www.foreignaffairs.gov.fj/?p=38692 (18 Nov 2024: transit within 3 hours with a visa for the next country needs no visa)
+  //  https://immigration.gov.fj/visa-application/ (IMMI HUB online visa: FJD 95 single entry, valid 3 months, ~14 working days)
+  //  https://www.immigration.gov.fj/work-permits (W-01 to W-08) ; https://www.immigration.gov.fj/student-permit-application (FJD 321)
+  //  https://immigration.gov.fj/frequently-asked-questions (business visitor permit 14 or 21 days)
+  //  https://www.gov.uk/foreign-travel-advice/fiji/entry-requirements (FCDO, 2 Dec 2026) ; https://www.travel.gc.ca/destinations/fiji (23 Nov 2026)
+  //  https://fijihighcommission.au/visa-exempted-countries/ (29 Sep 2025: also lists Taiwan; drops Nigeria, apparently a typo)
+  // Taiwan (only on the High Commission list) returns "check". No residence- or visa-based exemption exists.
+  // =====================================================================
+  const FJ_FREE = S("AG AR AU AT BS BD BB BE BZ BW BR BN BG CA CL CN CO HR CY CU CZ DK EE DE FM FI FR GM GE GH GR GD GY VA HK HU IS IN ID IL IT JM JP KE KI LV LS LI LT LU MO MW MY MV MT MU MX MD MC NR NL NZ NG NO PW PG PY PE PH PL PT IE MH RO RU WS RS SK KN LC VC SC SL SG SI SB ZA KR ES SZ SE CH TZ TH TO TT TN TR TV UG AE UA GB US UY VU VE ZM ZW DM");
+  const FJ_HUB = "https://immihub.immigration.gov.fj/FIDPortal/";
+  const FJ_LIST = "https://www.foreignaffairs.gov.fj/?p=37132";
+
+  const FJ = {
+    id: "FJ", name: "Fiji", flag: "🇫🇯", verified: "2026-12-02",
+    links: [
+      ["Visa-exempt countries (Fiji MFA)", FJ_LIST],
+      ["Visa applications (Fiji Immigration)", "https://immigration.gov.fj/visa-application/"],
+      ["IMMI HUB online portal (official)", FJ_HUB]
+    ],
+    evaluate(nat, ctx) {
+      const p = ctx.purpose;
+      const passport = "Valid at least 6 months from the date you travel.";
+      const yf = item("Yellow fever certificate", "Only if you arrive from a country with yellow fever risk.");
+      const reentry = item("Re-entry visa for where you live", "If you live in a country you're not a citizen of (e.g. an Australian permanent resident's re-entry visa).");
+      if (nat === "FJ") return { status: "citizen", summary: "Enter on your Fijian passport." };
+      if (p === "work" || p === "study") return {
+        status: "permit",
+        summary: p === "work" ? "Work needs a work permit from the Ministry of Immigration (categories W-01 to W-07), lodged online through IMMI HUB. A security bond may be needed." : "Study needs a Student Permit (1-3 years), applied for online from outside Fiji.",
+        auth: { name: p === "work" ? "Work permit" : "Student Permit", fee: p === "work" ? "Depends on category" : "FJD 321", time: "Varies", url: p === "work" ? "https://www.immigration.gov.fj/work-permits" : "https://www.immigration.gov.fj/student-permit-application" },
+        checklist: studyWork(p, passport, [yf])
+      };
+      if (p === "business") return {
+        status: "permit", stay: "14 or 21 days (can't be extended)",
+        auth: { name: "Business visitor permit (W-08)", fee: "Set by Fiji Immigration", time: "Apply before you travel", url: "https://www.immigration.gov.fj/work-permits" },
+        summary: "Business visits need a business visitor permit from Fiji Immigration, even if your nationality is visa-exempt for tourism.",
+        checklist: [common.passport(passport), common.business(), common.ticket(), common.stay(), yf]
+      };
+      if (nat === "TW") return {
+        status: "check",
+        summary: "Taiwan appears on the Fiji High Commission in Australia's visa-exempt list, but not on the Foreign Ministry's list. Ask a Fiji mission before you travel.",
+        checklist: [common.passport(passport), common.ticket()], links: [["Visa-exempt countries (Fiji MFA)", FJ_LIST]]
+      };
+      if (FJ_FREE.has(nat)) return {
+        status: "free", ...(p === "transit" ? {} : { stay: "Up to 4 months (extendable once by 2 months)" }),
+        summary: "No visa needed. You get a visitor permit on arrival.",
+        checklist: lightChecklist({ purpose: p, passport, extra: [reentry, yf] }),
+        notes: ["Extend before your permit runs out (FJD 93)."]
+      };
+      if (p === "transit") return {
+        status: "free",
+        summary: "No visa needed if you hold a visa for your next country and leave on a connecting flight within 3 hours. Longer layovers need a transit visa.",
+        checklist: [common.passport(passport), common.ticket(), item("Visa for your next country", "Required for the 3-hour exemption.")],
+        warn: ["Staying more than 3 hours? Apply for a transit visa on IMMI HUB first."]
+      };
+      return {
+        status: "visa", stay: "As on your visa (valid 3 months)",
+        auth: { name: "Visitor visa", fee: "FJD 95 single entry (plus card surcharge)", time: "About 14 working days", url: FJ_HUB },
+        summary: "You need a visa before you travel. Apply online through IMMI HUB. There's no visa on arrival.",
+        checklist: visitorChecklist({ purpose: p, passport, extra: [reentry, yf] })
+      };
+    }
+  };
+
+  // =====================================================================
+  // GABON
+  // Sources (checked 2026-12-02):
+  //  https://www.diplomatie.gouv.fr/fr/conseils-aux-voyageurs/conseils-par-pays-destination/gabon/ (France MFA: e-Visa on
+  //    evisa.dgdi.ga, authorisation by email, visa issued at Libreville airport; 45,000 XAF 1-3 months / 120,000 XAF 6 months
+  //    + 10,000 XAF, cash on arrival; 72 hours; machine-readable passport)
+  //  https://ga.diplomatie.gouv.fr/vivre-venir/gabon (French Embassy, 6 Feb 2026: residence card from DGDI beyond 3 months)
+  //  https://www.exteriores.gob.es/es/ServiciosAlCiudadano/Paginas/Detalle-recomendaciones-de-viaje.aspx?trc=Gabon (Spain, 1 Jun 2026:
+  //    visa required even for EU citizens; yellow fever from 9 months)
+  //  https://www.ga.emb-japan.go.jp/files/000524558.pdf (Japan Embassy: fake e-Visa sites; no agents, no online payment)
+  //  https://gabonembassyusa.org/visa-consular/visa (Gabon Embassy, Washington: US$160, 3-5 business days)
+  //  https://travel.gc.ca/destinations/gabon (15 Oct 2026: tourist, business and transit visas required)
+  //  https://www.gov.uk/foreign-travel-advice/gabon/entry-requirements (FCDO) ; https://cs.mfa.gov.cn/lh/lhqz_149493/list/202607/t20260713_11981384.html
+  //    (China MFA: Gabon waiver for diplomatic/service passports only)
+  //  https://www.beac.int/wp-content/uploads/2016/10/CEMAC_17_octobre_2017.pdf (CEMAC free movement in force, 2017)
+  // dgdi.ga couldn't be read. Mauritius, Morocco and South Africa (reported exempt in 2026 press) return "check".
+  // =====================================================================
+  const GA_CEMAC = S("CM CF TD CG GQ");
+  const GA_CHECK = S("MU MA ZA");
+  const GA_EV = "https://evisa.dgdi.ga/";
+  const GA_FR = "https://www.diplomatie.gouv.fr/fr/conseils-aux-voyageurs/conseils-par-pays-destination/gabon/";
+
+  const GA = {
+    id: "GA", name: "Gabon", flag: "🇬🇦", verified: "2026-12-02",
+    links: [
+      ["Gabon e-Visa (official, DGDI)", GA_EV],
+      ["Gabon travel advice (France MFA)", GA_FR],
+      ["Entry requirements (UK FCDO)", "https://www.gov.uk/foreign-travel-advice/gabon/entry-requirements"]
+    ],
+    evaluate(nat, ctx) {
+      const p = ctx.purpose;
+      const passport = "Machine-readable, valid at least 6 months after you arrive, with a blank page.";
+      const yf = item("Yellow fever certificate", "Mandatory for everyone aged 9 months and over, vaccinated at least 10 days before arrival.");
+      if (nat === "GA") return { status: "citizen", summary: "Enter on your Gabonese passport or ID card." };
+      if (p === "work" || p === "study") return {
+        status: "permit",
+        summary: (GA_CEMAC.has(nat) ? "As a CEMAC national you don't need a visa to enter, but " : "") + (p === "work" ? "work needs an employment authorisation and a residence card (carte de séjour) from the DGDI." : "stays over 3 months need a residence card (carte de séjour) from the DGDI. Ask a Gabon embassy which visa to arrive on."),
+        auth: { name: p === "work" ? "Employment authorisation + residence card" : "Residence card (carte de séjour)", fee: "Set by the DGDI", time: "Varies", url: "https://ga.diplomatie.gouv.fr/vivre-venir/gabon" },
+        checklist: studyWork(p, passport, [yf])
+      };
+      if (GA_CEMAC.has(nat) && p !== "transit") return {
+        status: "free",
+        summary: "No visa needed: CEMAC citizens move freely between member states.",
+        checklist: lightChecklist({ purpose: p, passport, extra: [yf] })
+      };
+      if (GA_CHECK.has(nat)) return {
+        status: "check",
+        summary: "Gabon reportedly exempted your nationality from visas in 2026, but we couldn't confirm it on an official page. Ask a Gabon embassy, or apply for an e-Visa to be safe.",
+        checklist: [common.passport(passport), yf], links: [["Gabon e-Visa (official, DGDI)", GA_EV]]
+      };
+      if (p === "transit") return {
+        status: "visa",
+        auth: { name: "Transit visa", fee: "Set by the embassy", time: "Apply before you travel", url: GA_EV },
+        summary: "Canada says you need a transit visa. We couldn't confirm a visa-free airside transit, so get one before you fly.",
+        checklist: [common.passport(passport), common.ticket(), yf]
+      };
+      return {
+        status: "evisa", stay: "1-3 months (single entry) or 6 months (multiple entry)",
+        auth: { name: "Gabon e-Visa (entry authorisation)", fee: "45,000 XAF (1-3 months) or 120,000 XAF (6 months), plus 10,000 XAF processing, paid in cash on arrival", time: "About 72 hours", url: GA_EV },
+        summary: "Apply online first. You get an entry authorisation by email, and the visa is issued at Libreville airport when you arrive.",
+        checklist: visitorChecklist({ purpose: p, passport, extra: [item("Printed e-Visa authorisation", "Show it at Libreville Léon-Mba airport.", GA_EV), item("Cash for the visa fee", "In CFA francs (XAF)."), item("Hotel booking or invitation", "May be checked at the airport."), yf] }),
+        notes: ["The official e-Visa takes no online payment and uses no agents. Sites charging your card aren't official.", "You can also get a visa from a Gabon embassy (e.g. US$160 in Washington)."]
+      };
+    }
+  };
+
+  // =====================================================================
+  // THE GAMBIA
+  // Sources (checked 2026-12-02):
+  //  https://gid.gov.gm/visa/ and https://gid.gov.gm/entry-requirements/ (Gambia Immigration Department, undated: country groups,
+  //    visas at gazetted ports of entry; Mauritania, Mali, Niger, Burkina Faso "enjoy privileges as accorded")
+  //  https://gambiaembassy.eu/wp-content/uploads/2019/02/Visa-List.pdf (Gambian Embassy, Brussels, 2019: Annexures A-E)
+  //  https://gambiaembassy.eu/faqs/ (90 days visa-free; entry clearance D3,000, at least 7 days' notice, valid 30 days)
+  //  https://gid.gov.gm/residential-permit/ (Resident Permit A and B, Alien Card)
+  //  https://www.gov.uk/foreign-travel-advice/gambia/entry-requirements (FCDO, 2 Dec 2026: 28-day stamp, extendable; US$20 security fee)
+  //  https://travel.state.gov/en/international-travel/travel-advisories/the-gambia.html (29 Jan 2026: US citizens visa on arrival US$100-105)
+  //  https://ecowas.int/wp-content/uploads/2024/08/PROTOCOL-RELATING-TO-FREE-MOVEMENT-OF-PERSONS.pdf (90 days)
+  // Where the PDF and the GID page disagree (CZ, ID, TN, MA, SZ, BN, DM/DO, the Pacific group), we return "check". Nationalities
+  // on no list return "check". No eVisa and no residence- or visa-based exemption. Transit returns "check" for visa nationals.
+  // =====================================================================
+  const GM_FREE = S("AU BE CA FI DE IS IT LU PL RU SM ES SE NL GB");
+  const GM_CLEAR_VISA = S("DZ AO BW BI CM CF TD KM CG CD DJ EG GQ ER ET GA LY MG RW MZ SO ZA SS SD AL BY BA BG HR EE GE LT MK MD RS SK SI UA AF AM AZ BH BD BT KH CN IN IR IQ IL JP JO KZ KW KG LA LB MN MM NP KP OM PK PS QA SA SY TJ TM AE UZ YE BS BO CL CO HT LS");
+  const GM_VISA = S("ZM AD AT BR FR LI MT PT CH HU RO GR AR BZ CR CU MX NI PA NZ");
+  const GM_CLEAR = S("KE MW MU NA ST SC TZ UG ZW TL MY MV PH SG KR LK TH VN AG BB EC SV GD GY HN JM KN LC VC SR TT UY VE");
+  const GM_CHECK = S("CZ ID TN MA SZ BN DM DO FJ KI NR PG WS SB TO TV VU");
+  const GM_GID = "https://gid.gov.gm/visa/";
+  const GM_FAQ = "https://gambiaembassy.eu/faqs/";
+
+  const GM = {
+    id: "GM", name: "Gambia", flag: "🇬🇲", verified: "2026-12-02",
+    links: [
+      ["Visas (Gambia Immigration Department)", GM_GID],
+      ["Visa FAQ (Gambian Embassy, Brussels)", GM_FAQ],
+      ["Entry requirements (UK FCDO)", "https://www.gov.uk/foreign-travel-advice/gambia/entry-requirements"]
+    ],
+    evaluate(nat, ctx) {
+      const p = ctx.purpose;
+      const passport = "Valid for your whole stay, with a blank page.";
+      const yf = item("Yellow fever certificate", "Only if you arrive from (or spent over 12 hours in transit in) a country with yellow fever risk.");
+      const fee = "A US$20 (D1,000) security fee is charged on arrival and departure.";
+      if (nat === "GM") return { status: "citizen", summary: "Enter on your Gambian passport." };
+      if (p === "work" || p === "study") return {
+        status: "permit",
+        summary: (ECOWAS.has(nat) || GM_FREE.has(nat) ? "You can visit without a visa, but " : "") + (p === "work" ? "work needs Resident Permit B from the Gambia Immigration Department, plus an Alien Card for non-ECOWAS nationals." : "study needs Resident Permit A from the Gambia Immigration Department, plus an Alien Card for non-ECOWAS nationals."),
+        auth: { name: p === "work" ? "Resident Permit B" : "Resident Permit A", fee: ECOWAS.has(nat) ? (p === "work" ? "D3,600" : "D3,100") : (p === "work" ? "D7,700 + D2,500 Alien Card" : "D5,700 + D2,500 Alien Card"), time: "Varies", url: "https://gid.gov.gm/residential-permit/" },
+        checklist: studyWork(p, passport, p === "work" ? [item("Payroll tax receipt", "From the Gambia Revenue Authority."), yf] : [yf])
+      };
+      if (ECOWAS.has(nat) || GM_FREE.has(nat)) return {
+        status: "free", ...(p === "transit" ? {} : { stay: ECOWAS.has(nat) ? "Up to 90 days" : nat === "GB" ? "28 days on arrival, extendable" : "Up to 90 days" }),
+        summary: ECOWAS.has(nat) ? "No visa needed: ECOWAS citizens move freely." : "No visa needed.",
+        checklist: lightChecklist({ purpose: p, passport, extra: [yf] }),
+        notes: [fee]
+      };
+      if (AES.has(nat) || nat === "MR" || GM_CHECK.has(nat)) return {
+        status: "check",
+        summary: AES.has(nat) || nat === "MR" ? "The Gambia says your citizens 'enjoy privileges as accorded', without saying what they are. Ask a Gambian embassy before you travel." : "Gambia's official visa lists disagree about your nationality. Ask a Gambian embassy before you travel.",
+        checklist: [common.passport(passport), yf], links: [["Visas (Gambia Immigration Department)", GM_GID]]
+      };
+      if (p === "transit") return {
+        status: "check",
+        summary: "We couldn't find official rules for transit through The Gambia. Ask your airline.",
+        checklist: [common.passport(passport), common.ticket(), yf], links: [["Visas (Gambia Immigration Department)", GM_GID]]
+      };
+      const clearance = item("Entry clearance", "Your host in The Gambia applies to the Director General of Immigration at least 7 days ahead (D3,000, non-refundable). It's valid 30 days; bring the original.", GM_FAQ);
+      if (nat === "US") return {
+        status: "voa", stay: "As granted on arrival",
+        auth: { name: "Visa on arrival", fee: "US$100-105, cash (US State Department)", time: "At Banjul airport", url: "https://travel.state.gov/en/international-travel/travel-advisories/the-gambia.html" },
+        summary: "You can get a visa when you arrive, or from a Gambian embassy before you travel.",
+        checklist: lightChecklist({ purpose: p, passport, extra: [item("Cash for the visa", "US$100-105."), yf] }),
+        notes: [fee]
+      };
+      if (GM_CLEAR.has(nat)) return {
+        status: "visa", stay: "As granted",
+        auth: { name: "Entry clearance (no visa)", fee: "D3,000", time: "At least 7 days", url: GM_FAQ },
+        summary: "You don't need a visa, but you need entry clearance before you travel. Your host in The Gambia applies for it.",
+        checklist: lightChecklist({ purpose: p, passport, extra: [clearance, yf] }),
+        notes: [fee]
+      };
+      return {
+        status: "visa", stay: "As on your visa",
+        auth: { name: GM_CLEAR_VISA.has(nat) ? "Visa + entry clearance" : "Visa", fee: "Set by the Gambian embassy" + (GM_CLEAR_VISA.has(nat) ? " (+ D3,000 entry clearance)" : ""), time: "Apply well ahead", url: GM_GID },
+        summary: GM_CLEAR_VISA.has(nat) ? "You need a visa and entry clearance before you travel. Your host in The Gambia applies for the clearance." : "You need a visa, from a Gambian embassy.",
+        checklist: visitorChecklist({ purpose: p, passport, extra: [...(GM_CLEAR_VISA.has(nat) ? [clearance] : []), yf] }),
+        notes: ["If your country has no Gambian embassy, a visa on arrival at Banjul airport may be possible. Check first.", fee]
+      };
+    }
+  };
+
+  // =====================================================================
+  // GHANA
+  // Sources (checked 2026-12-02):
+  //  https://evisa.immigration.gov.gh/ and https://evisa.immigration.gov.gh/applicant-guide.html (official portal since 25 May 2026:
+  //    ECOWAS and AES visa-free; African nationals and bilateral-waiver countries use an ETA; others eVisa US$260 standard (96 h),
+  //    US$338 priority (48 h), US$442 express (5 h); fees waived for African passports; single entry valid 90 days, stay up to
+  //    60 days set at the border; 6-month passport, 3 blank pages; yellow fever)
+  //  https://mfa.gov.gh/?p=6581 (MFA: e-Visa portal launched 25 May 2026, fee waiver for Africans)
+  //  https://gis.gov.gh/visas/ (Ghana Immigration Service: ECOWAS list; 60-day table SG TT MU LS BW NA MW SZ TZ UG ZW KE)
+  //  https://gis.gov.gh/permits-and-visas/ (direct airside transit needs no visa) ; https://gis.gov.gh/service/transit-visa/ (US$50)
+  //  https://gis.gov.gh/service/residence-permit-student/ ; https://gis.gov.gh/service/work-and-residence-permit-companies/
+  //  https://www.gov.uk/foreign-travel-advice/ghana/entry-requirements (FCDO, 4 Nov 2026: health declaration ehds.ghs.gov.gh)
+  // The December 2025 bilateral list (BB BS DM JM GY VC GD, etc.) is known only from press reports, so those non-African
+  // nationalities return "check". The ETA fee for non-Africans (SG, TT) isn't published.
+  // =====================================================================
+  const GH_ETA = union(new Set([...AFRICA].filter((c) => !ECOWAS.has(c) && !AES.has(c))), S("SG TT"));
+  const GH_CHECK = S("BB BS DM JM GY VC GD");
+  const GH_EV = "https://evisa.immigration.gov.gh/";
+  const GH_HD = item("Ghana Health Declaration", "Fill it in online before you travel.", "https://ehds.ghs.gov.gh");
+
+  const GH = {
+    id: "GH", name: "Ghana", flag: "🇬🇭", verified: "2026-12-02",
+    links: [
+      ["Ghana eVisa and ETA (official)", GH_EV],
+      ["Applicant guide (official)", "https://evisa.immigration.gov.gh/applicant-guide.html"],
+      ["Visas (Ghana Immigration Service)", "https://gis.gov.gh/visas/"]
+    ],
+    evaluate(nat, ctx) {
+      const p = ctx.purpose;
+      const passport = "Valid at least 6 months, with 3 blank pages.";
+      const yf = item("Yellow fever certificate", "Mandatory for everyone aged 9 months and over, including in transit.");
+      if (nat === "GH") return { status: "citizen", summary: "Enter on your Ghanaian passport or Ghana Card." };
+      if (p === "work" || p === "study") return {
+        status: "permit",
+        summary: (ECOWAS.has(nat) || AES.has(nat) ? "You can visit without a visa, but " : "") + (p === "work" ? "work needs a work and residence permit from the Ghana Immigration Service, applied for by your employer." : "study needs a student residence permit from the Ghana Immigration Service."),
+        auth: { name: p === "work" ? "Work and residence permit" : "Residence permit (student)", fee: p === "work" ? (ECOWAS.has(nat) ? "US$647 (company permit)" : "US$1,293 (company permit)") : "Set by GIS", time: "Varies", url: p === "work" ? "https://gis.gov.gh/service/work-and-residence-permit-companies/" : "https://gis.gov.gh/service/residence-permit-student/" },
+        checklist: studyWork(p, passport, [yf])
+      };
+      if (p === "transit") return {
+        status: "free",
+        summary: "No visa needed if you stay airside. If you leave the airport you need a transit visa (US$50) unless you're visa-free.",
+        checklist: [common.passport(passport), common.ticket(), yf],
+        links: [["Transit visa (GIS)", "https://gis.gov.gh/service/transit-visa/"]]
+      };
+      if (ECOWAS.has(nat) || AES.has(nat)) return {
+        status: "free", ...(ECOWAS.has(nat) ? { stay: "Up to 90 days" } : {}),
+        summary: "No visa needed: ECOWAS and AES citizens enter freely.",
+        checklist: lightChecklist({ purpose: p, passport, extra: [yf, GH_HD] })
+      };
+      if (GH_ETA.has(nat)) return {
+        status: "eta", stay: "Set at the border, up to 60 days",
+        auth: { name: "Ghana ETA", fee: AFRICA.has(nat) ? "Free for African passports" : "Shown on the portal", time: "Apply before you travel", url: GH_EV },
+        summary: "No visa needed, but apply online for a travel authorisation (ETA) before you fly. Visa on arrival has been replaced.",
+        checklist: lightChecklist({ purpose: p, passport, auth: item("Approved ETA", "From the official portal.", GH_EV), extra: [yf, GH_HD] })
+      };
+      if (GH_CHECK.has(nat)) return {
+        status: "check",
+        summary: "Ghana announced a visa waiver for your nationality in December 2025, but we couldn't find the official notice. The portal's eligibility check will tell you whether you need an ETA or an eVisa.",
+        checklist: [common.passport(passport), yf, GH_HD], links: [["Ghana eVisa and ETA (official)", GH_EV]]
+      };
+      return {
+        status: "evisa", stay: "Set at the border, up to 60 days (visa valid 90 days, single entry)",
+        auth: { name: "Ghana eVisa", fee: "US$260 standard (96 h), US$338 priority (48 h), US$442 express (5 h)", time: "5 to 96 hours, depending on the fee", url: GH_EV },
+        summary: "Apply online for an eVisa before you travel.",
+        checklist: visitorChecklist({ purpose: p, passport, extra: p === "business" ? [item("Host's documents", "Host's ID, company registration and tax clearance certificate."), yf, GH_HD] : [yf, GH_HD] }),
+        notes: ["Use only the official portal. Stays of 90 days or more need registration with the National Identification Authority."]
+      };
+    }
+  };
+
+  // =====================================================================
+  // GRENADA
+  // Sources (checked 2026-12-02):
+  //  https://grenadaembassyusa.org/wp-content/uploads/2024/07/Visa-Requirements-for-Grenada-final-UPDATED-April-2024-Approved1.pdf
+  //    (Embassy of Grenada, Washington, updated April 2024: no-visa, port-of-entry visa and visa-required lists; stays for AR 30,
+  //    BR 90, CN 30, CU 60 days) ; https://grenadaembassyusa.org/consulate/consular-visitors/ (US permanent residents not exempt)
+  //  https://grenadaembassyusa.org/wp-content/uploads/2018/03/Grenada-Visa-Requirements-for-Applicants-of-Visas-at-Port-of-Entry-in-Grenada-as-of-Mar-2018.pdf
+  //    (port-of-entry visas EC$200 single / EC$375 multiple, pre-clearance letter)
+  //  https://rgpf.gd/index.php/departments/immigration-department (Immigration: visa XCD 100 single / 250 multiple, extension XCD 25/month)
+  //  https://gndembassyprc.mofa.gov.gd/who-needs-a-visa/ (cruise passengers under 24 hours need no visa)
+  //  https://llca.gov.gd/labour/wp-content/uploads/sites/3/2023/12/LABOUR-WORK-PERMIT-GUIDE.pdf (work permits; OECS citizens exempt)
+  //  https://travel.state.gov/content/tsg_data/en/destinations/grd.html (6 Aug 2026: US 90 days) ; https://www.gov.uk/foreign-travel-advice/grenada/entry-requirements
+  //  (FCDO: 3 months) ; https://travel.gc.ca/destinations/grenada (13 Nov 2026: 90 days)
+  // Nationalities on no list return "check". Nigeria stays "visa" (official list); a 2026 waiver is reported but unconfirmed.
+  // Air transit for visa nationals returns "check".
+  // =====================================================================
+  const GD_FREE = S("AG AR AU AT BS BD BB BE BZ BW BR BN BG CM CA CL CN CR HR CU CY CZ DK DM DO EC SV EE FI FR GM GE DE GH GR GY HT VA HK HU IS IN IE IL IT JM JP KE KI KR LV LS LI LT LU MO MW MY MV MT MU MX FM MC MA MZ NA NR NL NZ NI NO PW PG PE PL PT RO RU RW KN LC VC SM WS RS SC SL SG SK SI SB ZA ES LK SR SZ SE CH TZ TO TT TV UG UA AE GB US UY VU VE ZM");
+  const GD_POE = S("AZ BY BA EG KZ KG MK MD ME TJ TM UZ");
+  const GD_VISA = S("AF AL DZ AD AO AM BH BJ BT BO BF BI KH CV CF TD CO KM CG CI CD DJ GQ ER ET FJ GA GT GN GW HN ID IR IQ KP XK KW LA LB LR LY MG ML MH MR MN MM NP NE NG OM PK PA PY PH QA ST SA SN SO SS SD SY TW TH TL TG TN TR VN YE ZW");
+  const GD_STAY = { AR: "Up to 30 days", BR: "Up to 90 days", CN: "Up to 30 days", CU: "Up to 60 days", US: "Up to 90 days", CA: "Up to 90 days", GB: "Up to 3 months" };
+  const GD_OECS = S("AG DM KN LC VC");
+  const GD_LIST = "https://grenadaembassyusa.org/wp-content/uploads/2024/07/Visa-Requirements-for-Grenada-final-UPDATED-April-2024-Approved1.pdf";
+  const GD_ED = item("Online ED card", "Fill in the immigration and customs form within 72 hours before you arrive.", "https://edcard.gov.gd");
+
+  const GD = {
+    id: "GD", name: "Grenada", flag: "🇬🇩", verified: "2026-12-02",
+    links: [
+      ["Visa requirements (Embassy of Grenada, April 2024)", GD_LIST],
+      ["Immigration Department (Royal Grenada Police Force)", "https://rgpf.gd/index.php/departments/immigration-department"],
+      ["Online ED card (official)", "https://edcard.gov.gd"]
+    ],
+    evaluate(nat, ctx) {
+      const p = ctx.purpose;
+      const passport = "Valid at least 6 months after you arrive.";
+      const yf = item("Yellow fever certificate", "Only if you arrive from, or transit through, a country with yellow fever risk.");
+      const pr = has(ctx, "pr:US") ? ["A US green card doesn't exempt you from Grenada's visa."] : [];
+      if (nat === "GD") return { status: "citizen", summary: "Enter on your Grenadian passport." };
+      if (p === "work" && GD_OECS.has(nat)) return {
+        status: "free",
+        summary: "No visa or work permit needed: OECS citizens can work in Grenada.",
+        checklist: [common.passport(passport), GD_ED]
+      };
+      if (p === "work") return {
+        status: "permit",
+        summary: "Work needs a work permit, approved by the Minister for Labour (Work Permit Unit) and endorsed by the Immigration and Passport Office." + (GD_VISA.has(nat) || GD_POE.has(nat) ? " You'll also need an entry visa." : ""),
+        auth: { name: "Work permit", fee: "XCD 100 application + XCD 1,000-5,000 a year, depending on nationality", time: "About 12 working days", url: "https://llca.gov.gd/labour/wp-content/uploads/sites/3/2023/12/LABOUR-WORK-PERMIT-GUIDE.pdf" },
+        checklist: studyWork(p, passport, [yf]),
+        notes: ["CARICOM Skills Certificate holders don't need a work permit."]
+      };
+      if (p === "study") return {
+        status: "permit",
+        summary: "Studying beyond your visitor stay needs permission from the Immigration and Passport Department in St. George's." + (GD_FREE.has(nat) ? "" : " You also need a visa: a university letter doesn't replace it."),
+        auth: { name: "Student stay permission", fee: "Set by the Immigration Department", time: "Varies", url: "https://rgpf.gd/index.php/departments/immigration-department" },
+        checklist: studyWork(p, passport, [common.funds(), yf])
+      };
+      if (GD_FREE.has(nat)) return {
+        status: "free", ...(p === "transit" ? {} : { stay: GD_STAY[nat] || "Set by the immigration officer on arrival" }),
+        summary: "No visa needed.",
+        checklist: lightChecklist({ purpose: p, passport, extra: [GD_ED, yf] }),
+        notes: ["You can extend your stay at the Immigration Department (XCD 25 a month). Departure tax is XCD 20."]
+      };
+      if (p === "transit") return {
+        status: "check",
+        summary: "Cruise passengers staying under 24 hours don't need a visa, but we couldn't find official rules for air transit. Ask your airline or a Grenada mission.",
+        checklist: [common.passport(passport), common.ticket()], links: [["Visa requirements (Embassy of Grenada)", GD_LIST]]
+      };
+      if (GD_POE.has(nat)) return {
+        status: "voa", stay: "Set by the immigration officer",
+        auth: { name: "Port-of-entry visa", fee: "EC$200 single / EC$375 multiple entry", time: "On arrival, with a pre-clearance letter", url: "https://grenadaembassyusa.org/wp-content/uploads/2018/03/Grenada-Visa-Requirements-for-Applicants-of-Visas-at-Port-of-Entry-in-Grenada-as-of-Mar-2018.pdf" },
+        summary: "You get your visa on arrival in Grenada, but arrange a pre-clearance letter with a Grenada mission first.",
+        checklist: lightChecklist({ purpose: p, passport, extra: [item("Pre-clearance letter", "From the Embassy of Grenada (US$10 in Washington)."), GD_ED, yf] }),
+        ...(pr.length ? { notes: pr } : {})
+      };
+      if (GD_VISA.has(nat)) return {
+        status: "visa", stay: "As on your visa",
+        auth: { name: "Grenada visa", fee: "XCD 100 single / XCD 250 multiple (Immigration); missions charge their own fee, e.g. £200 in London", time: "About 10 business days (apply 6 weeks ahead)", url: "https://rgpf.gd/index.php/departments/immigration-department" },
+        summary: "You need a visa before you travel, from a Grenada mission or the Immigration Department.",
+        checklist: visitorChecklist({ purpose: p, passport, extra: [GD_ED, yf] }),
+        notes: [...pr, ...(nat === "NG" ? ["A visa waiver for Nigerians was reported in 2026, but we couldn't confirm it is in force."] : [])]
+      };
+      return {
+        status: "check",
+        summary: "Your nationality isn't on Grenada's official visa list. Ask a Grenada mission before you travel.",
+        checklist: [common.passport(passport)], links: [["Visa requirements (Embassy of Grenada)", GD_LIST]]
+      };
+    }
+  };
+
+  // =====================================================================
+  // GUATEMALA
+  // Sources (checked 2026-12-02):
+  //  https://igm.gob.gt/wp-content/uploads/2025/09/24.1.3-Reglamento-de-Visas-ACUERDO-NUMERO-IGM-015-2025.pdf (Visa Regulation
+  //    IGM-015-2025: categories A/B/C (Art. 9, no country annex); Art. 10: category B nationals with a valid US, Mexican, Canadian
+  //    or Schengen visa are exempt; Art. 29.2: category C with those visas becomes B; Art. 14: 90 days, extendable once, max 180)
+  //  https://botschaft-guatemala.de/2020/02/13/visas/?lang=en (Embassy of Guatemala, Berlin, 15 Jun 2026: links the regulation)
+  //  https://travel.state.gov/content/travel/en/international-travel/International-Travel-Country-Information-Pages/Guatemala.html (30 Apr 2025)
+  //  https://www.gov.uk/foreign-travel-advice/guatemala/entry-requirements (FCDO, 16 Nov 2026: 90 days across CA-4, +30 days)
+  //  https://travel.gc.ca/destinations/guatemala (15 Nov 2026) ; https://www.mfa.gov.sg/travelling-overseas/travel-advisories-notices-and-visa-information/guatemala/
+  //  https://www.auswaertiges-amt.de/de/service/laender/guatemala-node/guatemalasicherheit-221882 (2 Dec 2026: 90 days, CA-4, DJRV form)
+  //  https://www.exteriores.gob.es/es/ServiciosAlCiudadano/Paginas/Detalle-recomendaciones-de-viaje.aspx?trc=Guatemala (8 May 2026)
+  // The official A/B/C country lists (minex.gob.gt, controlmigratorio.igm.gob.gt) couldn't be read, so only nationalities confirmed
+  // by their own government are visa-free; everyone else returns "check" (with the visa-holder rule explained).
+  // =====================================================================
+  const GT_FREE = S("US GB CA DE ES SG");
+  const GT_CA4 = S("SV HN NI");
+  const GT_REG = "https://igm.gob.gt/wp-content/uploads/2025/09/24.1.3-Reglamento-de-Visas-ACUERDO-NUMERO-IGM-015-2025.pdf";
+  const GT_DJRV = item("Electronic traveller declaration (DJRV)", "Mandatory on entry and exit. Fill it in online and show the QR code.");
+
+  const GT = {
+    id: "GT", name: "Guatemala", flag: "🇬🇹", verified: "2026-12-02",
+    links: [
+      ["Visa regulation IGM-015-2025 (official)", GT_REG],
+      ["Visas (Embassy of Guatemala, Berlin)", "https://botschaft-guatemala.de/2020/02/13/visas/?lang=en"],
+      ["Entry requirements (UK FCDO)", "https://www.gov.uk/foreign-travel-advice/guatemala/entry-requirements"]
+    ],
+    evaluate(nat, ctx) {
+      const p = ctx.purpose;
+      const passport = "Valid at least 6 months after you arrive, with 2 blank pages.";
+      const yf = item("Yellow fever certificate", "Only if you arrive from, or transit through, a country with yellow fever risk.");
+      if (nat === "GT") return { status: "citizen", summary: "Enter on your Guatemalan passport or ID." };
+      if (p === "work" || p === "study") return {
+        status: "permit",
+        summary: p === "work" ? "Work needs residence from the Guatemalan Migration Institute (IGM) and a work permit from the Ministry of Labour (MINTRAB), valid one year and renewable." : "Study needs a student visa or residence from the Guatemalan Migration Institute (IGM). Ask a Guatemalan embassy.",
+        auth: { name: p === "work" ? "IGM residence + MINTRAB work permit" : "Student visa / residence", fee: "Set by IGM / MINTRAB", time: "Varies", url: GT_REG },
+        checklist: studyWork(p, passport, [yf])
+      };
+      if (GT_FREE.has(nat) || GT_CA4.has(nat)) return {
+        status: "free", ...(p === "transit" ? {} : { stay: GT_CA4.has(nat) ? "Free movement under the CA-4 agreement" : "Up to 90 days in total across Guatemala, El Salvador, Honduras and Nicaragua (extendable)" }),
+        summary: GT_CA4.has(nat) ? "No visa needed: CA-4 citizens move freely." : "No visa needed.",
+        checklist: lightChecklist({ purpose: p, passport, extra: [GT_DJRV, yf] }),
+        ...(GT_CA4.has(nat) ? {} : { notes: ["The 90 days run from your first entry into any CA-4 country. Overstaying is fined GTQ 15 a day.", "A US$30 departure tax is usually in your ticket."] })
+      };
+      const holds = has(ctx, "visa:US", "visa:CA", "visa:SCHENGEN");
+      return {
+        status: "check",
+        summary: "Guatemala sorts nationalities into visa categories A (no visa), B (consular visa) and C (visa needing approval), but we couldn't read the official list. Ask a Guatemalan embassy." + (holds ? " If your nationality is category B, your US, Canadian or Schengen visa means you don't need a Guatemalan visa." : ""),
+        checklist: [common.passport(passport), common.ticket(), common.funds(), GT_DJRV],
+        links: [["Visa regulation IGM-015-2025 (official)", GT_REG]],
+        notes: ["Under the 2025 regulation, category B nationals with a valid US, Mexican, Canadian or Schengen visa don't need a visa, and category C nationals with one only need a consular visa."]
+      };
+    }
+  };
+
+  // =====================================================================
+  // GUINEA
+  // Sources (checked 2026-12-02):
+  //  https://www.paf.gov.gn/visa (official eVisa, border police DCPAF: every foreigner needs a visa except visa-waiver countries;
+  //    fees not refunded if refused)
+  //  https://www.gov.uk/foreign-travel-advice/guinea/entry-requirements (FCDO, 26 Nov 2026: apply online, visa issued at the airport
+  //    with your registration receipt, up to 90 days, 6-month passport)
+  //  https://www.diplomatie.gouv.fr/fr/information-par-pays/guinee/conseils-aux-voyageurs-entree-sejour (France MFA, 15 Sep 2026:
+  //    documents; biometrics at Conakry airport) ; https://www.auswaertiges-amt.de/de/service/laender/guinea-node/guineasicherheit-206098
+  //  https://travel.state.gov/content/passports/en/country/guinea.html (25 Feb 2026: yellow fever from 9 months, about US$50 exit fine)
+  //  https://travel.gc.ca/destinations/guinea (13 Oct 2026: transit visa required) ; https://www.mfa.gov.sg/countries-regions/g/republic-of-guinea/travel-page (30 days)
+  //  ECOWAS protocol and https://www.ecowas.int/wp-content/uploads/2025/01/FINAL_Press-Statement-_-ECOWAS-_-Withdrawal-BURKINA_MALI_NIGER.pdf
+  // The eVisa fee isn't published officially (press: US$80, rising to US$100 from Aug 2026). Burkina Faso, Mali and Niger return
+  // "check". No official work or study permit page found.
+  // =====================================================================
+  const GN_EV = "https://www.paf.gov.gn/visa";
+  const GN_FR = "https://www.diplomatie.gouv.fr/fr/information-par-pays/guinee/conseils-aux-voyageurs-entree-sejour";
+
+  const GN = {
+    id: "GN", name: "Guinea", flag: "🇬🇳", verified: "2026-12-02",
+    links: [
+      ["Guinea eVisa (official, border police)", GN_EV],
+      ["Entry and stay (France MFA)", GN_FR],
+      ["Entry requirements (UK FCDO)", "https://www.gov.uk/foreign-travel-advice/guinea/entry-requirements"]
+    ],
+    evaluate(nat, ctx) {
+      const p = ctx.purpose;
+      const passport = "Valid at least 6 months after you arrive, with a blank page.";
+      const yf = item("Yellow fever certificate", "Required for everyone aged 9 months and over (you upload it with the eVisa application).");
+      if (nat === "GN") return { status: "citizen", summary: "Enter on your Guinean passport." };
+      if (p === "work" || p === "study") return {
+        status: "permit",
+        summary: (ECOWAS.has(nat) ? "You can visit without a visa, but " : "") + "we couldn't find an official Guinean page on " + (p === "work" ? "work permits" : "student visas") + ". Ask a Guinean embassy which visa and permit you need.",
+        auth: { name: p === "work" ? "Work visa + permit" : "Student visa", fee: "Set by the Guinean authorities", time: "Varies", url: GN_EV },
+        checklist: studyWork(p, passport, [yf])
+      };
+      if (AES.has(nat)) return {
+        status: "check",
+        summary: "Your country left ECOWAS in January 2025. ECOWAS asked members to keep visa-free entry for now, but we couldn't confirm Guinea's position. Ask a Guinean embassy.",
+        checklist: [common.passport(passport), yf], links: [["Guinea eVisa (official)", GN_EV]]
+      };
+      if (ECOWAS.has(nat) || nat === "SG") return {
+        status: "free", ...(p === "transit" ? {} : { stay: nat === "SG" ? "Up to 30 days" : "Up to 90 days" }),
+        summary: ECOWAS.has(nat) ? "No visa needed: ECOWAS citizens move freely." : "No visa needed.",
+        checklist: lightChecklist({ purpose: p, passport, extra: [yf] })
+      };
+      if (p === "transit") return {
+        status: "visa",
+        auth: { name: "Transit visa", fee: "Set by the Guinean authorities", time: "Apply before you travel", url: GN_EV },
+        summary: "Canada says you need a transit visa. We couldn't confirm a visa-free airside transit, so get one before you fly.",
+        checklist: [common.passport(passport), common.ticket(), yf]
+      };
+      return {
+        status: "evisa", stay: "Up to 90 days",
+        auth: { name: "Guinea eVisa", fee: "Shown when you apply (not published officially; not refunded if refused)", time: "Apply several days before you travel", url: GN_EV },
+        summary: "Apply online first. Your visa is issued at Conakry airport, after fingerprints, when you show your registration receipt.",
+        checklist: visitorChecklist({ purpose: p, passport, extra: [item("eVisa registration receipt", "Show it at Conakry airport.", GN_EV), item("Hotel booking or host's accommodation certificate", ""), ...(p === "business" ? [item("Mission order", "Or invitation letter.")] : []), yf] }),
+        warn: ["The UK says travellers have been refused entry with the wrong visa type. Apply for the type that matches your trip."],
+        notes: ["Leaving without a valid visa can cost a fine of about US$50."]
+      };
+    }
+  };
+
+  // =====================================================================
+  // GUINEA-BISSAU
+  // Sources (checked 2026-12-02):
+  //  https://www.auswaertiges-amt.de/de/ReiseUndSicherheit/guineabissausicherheit/220332 (German MFA, 2 Dec 2026: visa on arrival at
+  //    Bissau airport, €80 for 30 days, not at land borders; yellow fever from 12 months; elections postponed, curfews possible)
+  //  https://travel.state.gov/content/passports/en/country/guinea-bissau.html (11 Dec 2025: US citizens can get a visa on arrival)
+  //  https://www.diplomatie.gouv.fr/fr/information-par-pays/guinee-bissao/conseils-aux-voyageurs-entree-sejour (France MFA,
+  //    15 Sep 2026: airport visa only in limited cases, cash)
+  //  https://www.exteriores.gob.es/es/ServiciosAlCiudadano/Paginas/Detalle-recomendaciones-de-viaje.aspx?trc=Guinea-Bissau (Spain,
+  //    19 Mar 2026: online visa system suspended; border visas "unclear and unstable"; get the visa before travel)
+  //  https://www.gov.uk/foreign-travel-advice/guinea-bissau/entry-requirements (FCDO) ; https://travel.gc.ca/destinations/guinea-bissau
+  //  ECOWAS protocol and 29 Jan 2025 statement (as for Guinea) ; https://www.ecowas.int/wp-content/uploads/2025/11/Final-Communique-on-Guinea-Bissau_PORT_251128_090314.pdf
+  // Visa on arrival is confirmed only for US and German citizens. rgb-visa.com is not a government site. Burkina Faso, Mali and
+  // Niger return "check". Transit returns "check". No official work or study permit page found.
+  // =====================================================================
+  const GW_VOA = S("US DE");
+  const GW_ES = "https://www.exteriores.gob.es/es/ServiciosAlCiudadano/Paginas/Detalle-recomendaciones-de-viaje.aspx?trc=Guinea-Bissau";
+  const GW_DE = "https://www.auswaertiges-amt.de/de/ReiseUndSicherheit/guineabissausicherheit/220332";
+
+  const GW = {
+    id: "GW", name: "Guinea-Bissau", flag: "🇬🇼", verified: "2026-12-02",
+    links: [
+      ["Entry requirements (UK FCDO)", "https://www.gov.uk/foreign-travel-advice/guinea-bissau/entry-requirements"],
+      ["Travel advice (Spain MFA)", GW_ES],
+      ["Travel advice (German Foreign Office)", GW_DE]
+    ],
+    evaluate(nat, ctx) {
+      const p = ctx.purpose;
+      const passport = "Valid at least 6 months after you arrive, with a blank page.";
+      const yf = item("Yellow fever certificate", "Mandatory for all arrivals aged 1 and over.");
+      const politics = "Since the November 2025 coup the military is in charge. Elections have been postponed and curfews can return at short notice.";
+      if (nat === "GW") return { status: "citizen", summary: "Enter on your Bissau-Guinean passport." };
+      if (p === "work" || p === "study") return {
+        status: "permit",
+        summary: (ECOWAS.has(nat) ? "You can visit without a visa, but " : "") + "we couldn't find an official page on Guinea-Bissau's " + (p === "work" ? "work and residence permits" : "student visas") + ". Ask a Guinea-Bissau embassy.",
+        auth: { name: p === "work" ? "Work visa + residence card" : "Student visa", fee: "Set by the Guinea-Bissau authorities", time: "Varies", url: GW_ES },
+        checklist: studyWork(p, passport, [yf]), warn: [politics]
+      };
+      if (AES.has(nat)) return {
+        status: "check",
+        summary: "Your country left ECOWAS in January 2025. ECOWAS asked members to keep visa-free entry for now, but we couldn't confirm Guinea-Bissau's position. Ask an embassy.",
+        checklist: [common.passport(passport), yf], links: [["Entry requirements (UK FCDO)", "https://www.gov.uk/foreign-travel-advice/guinea-bissau/entry-requirements"]]
+      };
+      if (ECOWAS.has(nat)) return {
+        status: "free", ...(p === "transit" ? {} : { stay: "Up to 90 days" }),
+        summary: "No visa needed: ECOWAS citizens move freely.",
+        checklist: lightChecklist({ purpose: p, passport, extra: [yf] }), warn: [politics]
+      };
+      if (p === "transit") return {
+        status: "check",
+        summary: "We couldn't find official transit rules for Guinea-Bissau. Ask your airline.",
+        checklist: [common.passport(passport), common.ticket(), yf], links: [["Travel advice (Spain MFA)", GW_ES]]
+      };
+      if (GW_VOA.has(nat)) return {
+        status: "voa", stay: "Up to 30 days",
+        auth: { name: "Visa on arrival", fee: nat === "DE" ? "€80 (German Foreign Office)" : "Paid in cash on arrival", time: "At Bissau airport only (not at land borders)", url: nat === "DE" ? GW_DE : "https://travel.state.gov/content/passports/en/country/guinea-bissau.html" },
+        summary: "You can get a visa when you land at Bissau airport. It isn't available at land borders.",
+        checklist: lightChecklist({ purpose: p, passport, extra: [item("Cash for the visa", "Bring euros or US dollars in cash."), yf] }),
+        warn: [politics, "Spain describes airport visas as unreliable. Getting a visa from an embassy first is safer."]
+      };
+      return {
+        status: "visa", stay: "As on your visa",
+        auth: { name: "Guinea-Bissau visa", fee: "Set by the embassy", time: "Apply well ahead", url: GW_ES },
+        summary: "You need a visa before you travel, from a Guinea-Bissau embassy. The online visa system is suspended.",
+        checklist: visitorChecklist({ purpose: p, passport, extra: [yf] }),
+        warn: [politics],
+        notes: ["An airport visa may be possible if your host notifies immigration in advance, but it isn't guaranteed.", "rgb-visa.com isn't a government site."]
+      };
+    }
+  };
+
   // ---------- Engine ----------
   const DESTINATIONS = [US, CA, GB, FR, DE, IT, ES, NL, PT, GR, CH, AU, JP, AE, MX, BH, IN, TH, IE, NZ, TR, SG, KR, CN, SA,
     BR, AT, BE, CZ, PL, HU, HR, DK, SE, NO,
@@ -5737,7 +6427,8 @@
     KW, GE, AM, AZ, KZ, UZ, CY, BS, BB, AF,
     AL, DZ, AD, AO, AG, BD, BY, BZ, BJ, BT,
     BO, BA, BW, BN, BF, BI, CV, CM, CF, TD,
-    KM, CD, CG, CI, DJ, DM, EC, SV, GQ, ER];
+    KM, CD, CG, CI, DJ, DM, EC, SV, GQ, ER,
+    SZ, ET, FJ, GA, GM, GH, GD, GT, GN, GW];
 
   function evaluateTrip({ nationalities, destination, purpose, docs }) {
     const dest = DESTINATIONS.find((d) => d.id === destination);
