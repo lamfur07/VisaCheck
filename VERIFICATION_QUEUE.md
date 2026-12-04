@@ -149,16 +149,16 @@ When a country is verified and merged, tick it and add the date. The 15 already 
 
 ## Batch 12
 
-- [ ] GY Guyana
-- [ ] HT Haiti
-- [ ] VA Holy See (Vatican City)
-- [ ] HN Honduras
-- [ ] IR Iran
-- [ ] IQ Iraq
-- [ ] KI Kiribati
-- [ ] XK Kosovo
-- [ ] KG Kyrgyzstan
-- [ ] LA Laos
+- [x] GY Guyana (2026-12-03)
+- [x] HT Haiti (2026-12-03)
+- [x] VA Holy See (Vatican City) (2026-12-03)
+- [x] HN Honduras (2026-12-03)
+- [x] IR Iran (2026-12-03)
+- [x] IQ Iraq (2026-12-03)
+- [x] KI Kiribati (2026-12-03)
+- [x] XK Kosovo (2026-12-03)
+- [x] KG Kyrgyzstan (2026-12-03)
+- [x] LA Laos (2026-12-03)
 
 ## Batch 13
 
