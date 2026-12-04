@@ -162,16 +162,16 @@ When a country is verified and merged, tick it and add the date. The 15 already 
 
 ## Batch 13
 
-- [ ] LB Lebanon
-- [ ] LS Lesotho
-- [ ] LR Liberia
-- [ ] LY Libya
-- [ ] MG Madagascar
-- [ ] MW Malawi
-- [ ] ML Mali
-- [ ] MH Marshall Islands
-- [ ] MR Mauritania
-- [ ] MU Mauritius
+- [x] LB Lebanon (2026-12-04)
+- [x] LS Lesotho (2026-12-04)
+- [x] LR Liberia (2026-12-04)
+- [x] LY Libya (2026-12-04)
+- [x] MG Madagascar (2026-12-04)
+- [x] MW Malawi (2026-12-04)
+- [x] ML Mali (2026-12-04)
+- [x] MH Marshall Islands (2026-12-04)
+- [x] MR Mauritania (2026-12-04)
+- [x] MU Mauritius (2026-12-04)
 
 ## Batch 14
 

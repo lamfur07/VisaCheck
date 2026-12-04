@@ -7030,6 +7030,602 @@
     }
   };
 
+  // ---------- Batch 13 shared groups ----------
+  const ARAB_ASIA = S("SA KW AE BH QA OM YE IQ SY LB JO PS");
+  const ISRAEL_STAMP = "Evidence of travel to Israel (an Israeli stamp or visa, or an Egyptian or Jordanian stamp from a crossing with Israel) can get you refused entry.";
+
+  // =====================================================================
+  // LEBANON
+  // Sources (checked 2026-12-04):
+  //  https://general-security.gov.lb/en/posts/38 (General Security, "Countries that have the right to a Lebanese visa", undated:
+  //    Art. 1 GCC 6 months, Jordan 3 months; Art. 2 free 1-month visa at entry, extendable to 3; Art. 2 §2 conditions for women
+  //    17-45 from listed countries; Türkiye 3 months; Art. 5 GCC residents in listed professions; Art. 7 prior authorisation;
+  //    Art. 8 visa at entry with ticket, hotel and US$2,000; Art. 11 all others visa from an embassy or GS)
+  //  https://www.general-security.gov.lb/en/posts/61 (embassy visa documents) ; https://www.general-security.gov.lb/en/posts/159 (visa types:
+  //    transit, student 34, work, business 229 bis)
+  //  https://www.gov.uk/foreign-travel-advice/lebanon/entry-requirements (FCDO, 26 Nov 2026: free visa at Beirut airport, Israel stamps)
+  //  https://travel.gc.ca/destinations/lebanon (18 Nov 2026: 6-month passport, Israel, dual nationals treated as Lebanese)
+  // GH, NG, EG, CI, KM and SD appear both in Art. 8 and in the prior-authorisation lists (Art. 7 / 10), so they return "check".
+  // Israeli nationals aren't on any list and return "check". Transit returns "check".
+  // =====================================================================
+  const LB_FREE_VISA = S("AD AG AR AM AU AT AZ BS BB BY BE BZ BT BR BG CA CL CN CR HR CY CZ DK EE FI FR GE DE GB GR NL HK HU IS IQ IE IT JP KG LV LI LT LU MO MK MY MT MX MD MC ME NZ NO PA PY PE PL PT RO RU WS SM RS SG SK SI KR ES KN SE CH TJ TM UA UY US UZ VE");
+  const LB_WOMEN_COND = S("AM AZ BY BG CN HR CZ EE GE HK HU KG LV LT MO MK MD ME PL RU RO RS SK SI TJ UA TM UZ");
+  const LB_COND = S("DZ DJ LY MA MR SO TN YE");
+  const LB_CONFLICT = S("GH NG EG CI KM SD");
+  const LB_GS = "https://general-security.gov.lb/en/posts/38";
+
+  const LB = {
+    id: "LB", name: "Lebanon", flag: "🇱🇧", verified: "2026-12-04",
+    links: [
+      ["Visa rules by nationality (General Security)", LB_GS],
+      ["Entry requirements (UK FCDO)", "https://www.gov.uk/foreign-travel-advice/lebanon/entry-requirements"]
+    ],
+    evaluate(nat, ctx) {
+      const p = ctx.purpose;
+      const passport = "Valid at least 6 months after you arrive.";
+      if (nat === "LB") return { status: "citizen", summary: "Enter on your Lebanese passport. Dual nationals are treated as Lebanese." };
+      if (p === "work" || p === "study") return {
+        status: "permit",
+        summary: p === "work" ? "Work needs prior approval from General Security and the Ministry of Labour, then a work visa. Your employer starts the process." : "Study needs a student visa: an admission letter from an institution accredited in Lebanon and proof of funds.",
+        auth: { name: p === "work" ? "Work visa (GS + Ministry of Labour approval)" : "Student visa", fee: "Set by General Security", time: "Varies", url: "https://www.general-security.gov.lb/en/posts/159" },
+        checklist: studyWork(p, passport, [item("Proof of funds", p === "study" ? "Not needed if you hold a scholarship." : "")]),
+        warn: [ISRAEL_STAMP]
+      };
+      if (GCC.has(nat) || nat === "JO") return {
+        status: "free", ...(p === "transit" ? {} : { stay: nat === "JO" ? "Up to 3 months (extendable to 1 year)" : "Up to 6 months (extendable to 1 year)" }),
+        summary: "No visa needed.",
+        checklist: lightChecklist({ purpose: p, passport }), warn: [ISRAEL_STAMP]
+      };
+      if (p === "transit" || nat === "IL" || LB_CONFLICT.has(nat)) return {
+        status: "check",
+        summary: p === "transit" ? "Lebanon has a transit visa (you need a visa for your next country and an onward ticket), but we couldn't confirm when it's needed. Ask your airline or General Security."
+          : nat === "IL" ? "Travel between Israel and Lebanon is illegal under Lebanese law. Israeli citizens can't expect to be admitted."
+          : "General Security's list puts your nationality both under visa at entry (with conditions) and under prior authorisation. Ask a Lebanese embassy before you travel.",
+        checklist: [common.passport(passport)], links: [["Visa rules (General Security)", LB_GS]], warn: [ISRAEL_STAMP]
+      };
+      if (LB_FREE_VISA.has(nat) || nat === "TR") return {
+        status: "voa", stay: nat === "TR" ? "Up to 3 months" : "1 month (extendable to 3 months)",
+        auth: { name: nat === "TR" ? "Free multiple-entry tourist visa" : "Free visa at entry", fee: "Free", time: "At Beirut airport or a border post", url: LB_GS },
+        summary: "You get a free visa when you arrive.",
+        checklist: lightChecklist({ purpose: p, passport }),
+        warn: [ISRAEL_STAMP],
+        notes: [...(LB_WOMEN_COND.has(nat) ? ["Women aged 17 to 45 must show a non-refundable return ticket and a hotel booking or a clear address in Lebanon."] : []),
+          "Overstay fines are paid at the airport, in Lebanese pounds only."]
+      };
+      if (LB_COND.has(nat)) return {
+        status: "voa", stay: "1 month (extendable to 3 months)",
+        auth: { name: "Visa at entry (with conditions)", fee: "Free", time: "At the port of entry", url: LB_GS },
+        summary: "You can get a visa when you arrive, if you show a return ticket, a hotel booking or address, and US$2,000 in cash.",
+        checklist: lightChecklist({ purpose: p, passport, extra: [item("US$2,000 cash or a bank-certified cheque", "Not needed if you already hold a visa from a Lebanese embassy or General Security.")] }),
+        warn: [ISRAEL_STAMP]
+      };
+      return {
+        status: "visa", stay: "As on your visa",
+        auth: { name: "Lebanese visa (embassy) or General Security prior authorisation", fee: "Not published", time: "Apply at least 1 month before travel", url: "https://www.general-security.gov.lb/en/posts/61" },
+        summary: "You need a visa from a Lebanese embassy, or prior authorisation from General Security, before you travel.",
+        checklist: visitorChecklist({ purpose: p, passport, photoSpec: "3.5 x 4.5 cm.", extra: [item("Residence permit", "If you apply outside your own country: valid at least 6 more months.")] }),
+        warn: [ISRAEL_STAMP],
+        notes: [...(has(ctx, "pr:AE") ? ["GCC residents in certain professions can get an 11-month visa at entry. Check the list of professions on General Security's page."] : [])]
+      };
+    }
+  };
+
+  // =====================================================================
+  // LESOTHO
+  // Sources (checked 2026-12-04):
+  //  https://www.homeaffairs.gov.ls/do-i-need-a-visa/ (Ministry of Home Affairs: visa-abolition and some Commonwealth countries exempt;
+  //    no list) ; https://www.homeaffairs.gov.ls/wp-content/uploads/2021/09/REQUIREMENTS-OF-VISA-APPLICATION-REVISED-PDF.pdf (visa types)
+  //  https://lesothohc.org.uk/visa-quick-checker/ (Lesotho High Commission London, 4 Jun 2025: partial exempt list, 90 and 14 days)
+  //  https://lesothohc.org.uk/types-of-visas/ (eVisa suspended; apply by email; US$150 single / US$250 multiple; 5+ working days)
+  //  https://www.gov.uk/foreign-travel-advice/lesotho/entry-requirements (FCDO, 26 Nov 2026: UK 90 days; travel through South Africa; 4 blank pages)
+  //  https://travel.gc.ca/destinations/lesotho (15 Oct 2026: Canada 30 days) ; https://www.trade.gov/country-commercial-guides/lesotho-business-travel (US 90 days)
+  // The official exempt list is partial (cut off after "Israel"), so unlisted nationalities, including South Africa, return "check".
+  // Transit returns "check".
+  // =====================================================================
+  const LS_FREE90 = S("GB US AG BS BB BZ BW BN DO FJ GH GD GY HK IE IL");
+  const LS_FREE14 = S("BE CZ DK FI FR DE IS IT LU NL NZ KR SE CH NO PT ES");
+  const LS_HC = "https://lesothohc.org.uk/visa-quick-checker/";
+  const LS_SA = "All routes into Lesotho go through South Africa, so you also need to meet South Africa's entry rules.";
+
+  const LS = {
+    id: "LS", name: "Lesotho", flag: "🇱🇸", verified: "2026-12-04",
+    links: [
+      ["Do I need a visa? (Ministry of Home Affairs)", "https://www.homeaffairs.gov.ls/do-i-need-a-visa/"],
+      ["Visa checker (Lesotho High Commission, London)", LS_HC]
+    ],
+    evaluate(nat, ctx) {
+      const p = ctx.purpose;
+      const passport = "Valid at least 6 months after you arrive, with 4 blank pages (Lesotho and South Africa both stamp it).";
+      if (nat === "LS") return { status: "citizen", summary: "Enter on your Lesotho passport." };
+      if (p === "work" || p === "study") return {
+        status: "permit",
+        summary: (p === "work" ? "Work needs a visa for employment and a work permit." : "Study needs a student visa: admission letter, proof of sponsorship, a medical report and medical insurance.") + " Residence permits are applied for after you arrive.",
+        auth: { name: p === "work" ? "Work visa + work permit" : "Student visa", fee: "Set by the Ministry of Home Affairs", time: "At least 5 working days", url: "https://www.homeaffairs.gov.ls/wp-content/uploads/2021/09/REQUIREMENTS-OF-VISA-APPLICATION-REVISED-PDF.pdf" },
+        checklist: studyWork(p, passport, p === "study" ? [item("Medical report and medical insurance", "")] : []), notes: [LS_SA]
+      };
+      const free = LS_FREE90.has(nat) || LS_FREE14.has(nat) || nat === "CA";
+      if (free) return {
+        status: "free", ...(p === "transit" ? {} : { stay: nat === "CA" ? "Up to 30 days" : LS_FREE90.has(nat) ? "Up to 90 days" : "Up to 14 days" }),
+        summary: "No visa needed.",
+        checklist: lightChecklist({ purpose: p, passport }), notes: [LS_SA, "Extend your stay at the Visa Application Centre in Maseru before it ends. Overstaying can mean detention and fines."]
+      };
+      return {
+        status: "check",
+        summary: p === "transit" ? "We couldn't find official transit rules for Lesotho. Ask your airline." : "Lesotho's official list of visa-free countries is only partly published, and your nationality isn't on the part we could read. If you need a visa, apply by email to the Ministry of Home Affairs (the eVisa is suspended): US$150 single entry, US$250 multiple entry.",
+        checklist: [common.passport(passport)], links: [["Visa checker (Lesotho High Commission)", LS_HC], ["Visa types and how to apply", "https://lesothohc.org.uk/types-of-visas/"]],
+        notes: [LS_SA]
+      };
+    }
+  };
+
+  // =====================================================================
+  // LIBERIA
+  // Sources (checked 2026-12-04):
+  //  https://liberianembassyus.org/page/visa (Embassy of Liberia, Washington: ECOWAS passports need no visa; yellow fever for all
+  //    entrants; 12 working days) ; https://embassyofliberia.be/visiting-tourism/ (Brussels: fees, 7 working days)
+  //  https://lis.gov.lr/visa and https://visaonarrival.lis.gov.lr (Liberia Immigration Service: e-VOA pre-approval since 11 Mar 2025,
+  //    US$102.50, Roberts International Airport only, 30 or 90 days, apply 7 days to 3 months ahead; not for nationals of countries
+  //    with a Liberian embassy)
+  //  https://www.gov.uk/foreign-travel-advice/liberia/entry-requirements (FCDO, 11 Nov 2026) ; https://travel.gc.ca/destinations/liberia (1 Dec 2026)
+  //  https://travel.state.gov/content/travel/en/international-travel/International-Travel-Country-Information-Pages/Liberia.html
+  //  https://www.auswaertiges-amt.de/DE/Laenderinformationen/00-SiHi/LiberiaSicherheit.html (4 Dec 2026: border visa on arrival ended)
+  // Which countries have a Liberian embassy isn't published, so the visa result names both routes. Burkina Faso, Mali and Niger
+  // (left ECOWAS) return "check". Transit returns "check".
+  // =====================================================================
+  const LR_EVOA = "https://visaonarrival.lis.gov.lr";
+
+  const LR = {
+    id: "LR", name: "Liberia", flag: "🇱🇷", verified: "2026-12-04",
+    links: [
+      ["Visas (Liberia Immigration Service)", "https://lis.gov.lr/visa"],
+      ["Entry requirements (UK FCDO)", "https://www.gov.uk/foreign-travel-advice/liberia/entry-requirements"]
+    ],
+    evaluate(nat, ctx) {
+      const p = ctx.purpose;
+      const passport = "Valid at least 6 months after you leave, with a blank page for each entry.";
+      const yf = item("Yellow fever certificate", "Required for all arrivals.");
+      if (nat === "LR") return { status: "citizen", summary: "Enter on your Liberian passport." };
+      if (p === "work" || p === "study") return {
+        status: "permit",
+        summary: (ECOWAS.has(nat) ? "You can visit without a visa, but " : "") + (p === "work" ? "work needs a work permit from the Ministry of Labour and a residence permit from the Liberia Immigration Service." : "longer stays need a residence permit. We couldn't find an official student visa page, so ask a Liberian embassy."),
+        auth: { name: p === "work" ? "Work permit + residence permit" : "Residence permit (study)", fee: "Set by the Liberian authorities", time: "Varies", url: "https://lis.gov.lr/visa" },
+        checklist: studyWork(p, passport, [yf])
+      };
+      if (ECOWAS.has(nat)) return {
+        status: "free", ...(p === "transit" ? {} : { stay: "Up to 90 days (ECOWAS)" }),
+        summary: "No visa needed: ECOWAS citizens move freely.",
+        checklist: lightChecklist({ purpose: p, passport, extra: [yf] })
+      };
+      if (AES.has(nat)) return {
+        status: "check",
+        summary: "Your country left ECOWAS in January 2025, and we couldn't confirm Liberia's current rules for its citizens. Ask a Liberian embassy.",
+        checklist: [common.passport(passport), yf], links: [["Visas (Liberia Immigration Service)", "https://lis.gov.lr/visa"]]
+      };
+      if (p === "transit") return {
+        status: "check",
+        summary: "We couldn't find official transit rules for Liberia. The e-VOA pre-approval covers transit too. Ask your airline.",
+        checklist: [common.passport(passport), common.ticket(), yf], links: [["e-VOA pre-approval (official)", LR_EVOA]]
+      };
+      return {
+        status: "visa", stay: "As on your visa (e-VOA: 30 or 90 days, set at the airport)",
+        auth: { name: "Liberian visa (embassy) or e-VOA pre-approval", fee: "Embassy: varies (e.g. €100 single entry in Brussels). e-VOA: US$102.50", time: "Embassy: 7 to 12 working days. e-VOA: apply 7 days to 3 months ahead", url: LR_EVOA },
+        summary: "You need a visa before you travel. Apply at a Liberian embassy. If there's no Liberian embassy in your country, apply online for an e-VOA pre-approval and collect the visa at Roberts International Airport." + (nat === "US" ? " US passports can get a 3-year visa." : ""),
+        checklist: visitorChecklist({ purpose: p, passport, extra: [yf] }),
+        notes: ["Without a visa or pre-approval you may be sent back on arrival.", "Extensions (up to 60 days, US$25) are at the immigration office in Monrovia."]
+      };
+    }
+  };
+
+  // =====================================================================
+  // LIBYA
+  // Sources (checked 2026-12-04):
+  //  https://lana.gov.ly/post.php?lang=ar&id=359180 (LANA state news agency, 11 Jun 2026: Government circular suspends visas on
+  //    arrival at airports pending review)
+  //  https://www.gov.uk/foreign-travel-advice/libya/entry-requirements and https://www.gov.uk/foreign-travel-advice/libya (FCDO:
+  //    visa needed; police registration within a week; Israel stamps; advice against travel)
+  //  https://travel.state.gov/content/travel/en/international-travel/International-Travel-Country-Information-Pages/Libya.html (Do not travel)
+  //  https://travel.gc.ca/destinations/libya (1 Dec 2026: avoid all travel; embassy visas about 20 working days)
+  //  https://www.smartraveller.gov.au/destinations/africa/libya ; https://www.auswaertiges-amt.de/de/service/laender/libyen-node/libyensicherheit-219624 (3 Dec 2026)
+  // The eVisa portal (evisa.gov.ly) couldn't be read and no official visa-free list was found, so reported waivers (TN, DZ, MR, BY,
+  // EG, TR, MY) return "check". Israel and transit return "check".
+  // =====================================================================
+  const LY_REPORTED = S("TN DZ MR BY EG TR MY");
+  const LY_WARN = "Most governments advise against all travel to Libya (armed conflict, kidnapping, terrorism). Many have no embassy there.";
+
+  const LY = {
+    id: "LY", name: "Libya", flag: "🇱🇾", verified: "2026-12-04",
+    links: [
+      ["Entry requirements (UK FCDO)", "https://www.gov.uk/foreign-travel-advice/libya/entry-requirements"],
+      ["Travel advice (travel.gc.ca)", "https://travel.gc.ca/destinations/libya"]
+    ],
+    evaluate(nat, ctx) {
+      const p = ctx.purpose;
+      const passport = "Valid at least 6 months after you arrive, with a blank page for each stamp.";
+      const reg = item("Police registration", "Register with the police within a week of arriving. Your host or travel agency usually does it.");
+      if (nat === "LY") return { status: "citizen", summary: "Enter on your Libyan passport." };
+      if (p === "work" || p === "study") return {
+        status: "permit",
+        summary: "You need a " + (p === "work" ? "work visa sponsored by a company operating in Libya" : "student visa") + " before you travel. We couldn't find official permit pages, so ask a Libyan embassy.",
+        auth: { name: p === "work" ? "Work visa (sponsored)" : "Student visa", fee: "Set by the Libyan authorities", time: "Weeks to months", url: "https://travel.gc.ca/destinations/libya" },
+        checklist: studyWork(p, passport, [reg]), warn: [LY_WARN, ISRAEL_STAMP]
+      };
+      if (p === "transit" || nat === "IL" || LY_REPORTED.has(nat)) return {
+        status: "check",
+        summary: p === "transit" ? "We couldn't find official transit rules for Libya. Ask your airline."
+          : nat === "IL" ? "Israeli citizens can't expect to be admitted to Libya."
+          : "Your nationality is reported to have visa-free entry (sometimes only at certain airports, or by age or sex), but we couldn't confirm it officially. Ask a Libyan embassy.",
+        checklist: [common.passport(passport), reg], links: [["Entry requirements (UK FCDO)", "https://www.gov.uk/foreign-travel-advice/libya/entry-requirements"]],
+        warn: [LY_WARN, ISRAEL_STAMP]
+      };
+      return {
+        status: "visa", stay: "As on your visa",
+        auth: { name: "Libyan visa (embassy, or sponsored eVisa)", fee: "Not published officially", time: "About 20 working days at an embassy", url: "https://www.gov.uk/foreign-travel-advice/libya/entry-requirements" },
+        summary: "You need a visa before you travel. Visas on arrival at airports were suspended in June 2026. Apply in person at a Libyan embassy; business visas need a Libyan sponsor.",
+        checklist: visitorChecklist({ purpose: p, passport, extra: [reg] }),
+        warn: [LY_WARN, ISRAEL_STAMP],
+        notes: ["An eVisa portal (evisa.gov.ly, usually through a licensed tour operator) is reported, but we couldn't confirm how it works now.", "A visa issued abroad may not be recognised in every part of Libya.", "Libyan dinars can't be brought in or taken out."]
+      };
+    }
+  };
+
+  // =====================================================================
+  // MADAGASCAR
+  // Sources (checked 2026-12-04):
+  //  https://www.auswaertiges-amt.de/de/service/laender/madagaskar-node/madagaskarsicherheit/207960 (German Foreign Office, 4 Dec 2026:
+  //    visa on arrival at international airports, €30 / 15 days, €35 / 30, €40 / 60, €50 / 90; or eVisa; DR Congo travellers refused)
+  //  https://www.gov.uk/foreign-travel-advice/madagascar/entry-requirements (FCDO, 16 Nov 2026: 15 days with €10 fee; extend to 90 days;
+  //    Kenya/Nigeria/DR Congo health rules)
+  //  https://travel.gc.ca/destinations/madagascar (1 Dec 2026) ; https://travel.state.gov/content/travel/en/international-travel/International-Travel-Country-Information-Pages/Madagascar.html
+  //  https://www.mdg-london.org/visas (Embassy, London: transformable visa, immigrant visa for long stays; embassy fees Jan 2026)
+  // The official eVisa portal (evisamada.gov.mg) couldn't be read. The FCDO's 15-day €10 rule conflicts with the German fee table;
+  // the German table (newer, Feb 2026 fees) is used. Transit returns "check".
+  // =====================================================================
+  const MG_EV = "https://evisamada.gov.mg";
+
+  const MG = {
+    id: "MG", name: "Madagascar", flag: "🇲🇬", verified: "2026-12-04",
+    links: [
+      ["Madagascar eVisa (official)", MG_EV],
+      ["Entry requirements (UK FCDO)", "https://www.gov.uk/foreign-travel-advice/madagascar/entry-requirements"]
+    ],
+    evaluate(nat, ctx) {
+      const p = ctx.purpose;
+      const passport = "Valid at least 6 months after you arrive, with 2 blank pages (3 to be safe).";
+      const yf = item("Yellow fever certificate", "If you arrive from, or transited through, a yellow fever country (e.g. via Addis Ababa or Nairobi).");
+      const health = "If you've been in or through the DR Congo in the last 21 days you may be refused entry. Kenya or Nigeria in the last 21 days means a health form and monitoring.";
+      if (nat === "MG") return { status: "citizen", summary: "Enter on your Malagasy passport." };
+      if (p === "work" || p === "study") return {
+        status: "permit",
+        summary: "Get a 1-month \"transformable\" visa from a Madagascar embassy, then apply in Madagascar to the Ministry of the Interior for an immigrant (long-stay) visa and resident card. This can't be done at the airport.",
+        auth: { name: "Transformable visa, then immigrant visa", fee: "Set by the embassy and the Ministry of the Interior", time: "Embassy: 3 to 7 working days", url: "https://www.mdg-london.org/visas" },
+        checklist: studyWork(p, passport, [yf])
+      };
+      if (p === "transit") return {
+        status: "check",
+        summary: "We couldn't find official transit rules for Madagascar. Ask your airline.",
+        checklist: [common.passport(passport), common.ticket(), yf], links: [["Entry requirements (UK FCDO)", "https://www.gov.uk/foreign-travel-advice/madagascar/entry-requirements"]], warn: [health]
+      };
+      return {
+        status: "voa", stay: "Up to 90 days (you choose 15, 30, 60 or 90)",
+        auth: { name: "Visa on arrival or eVisa", fee: "€30 (15 days), €35 (30), €40 (60), €50 (90). Cash on arrival in EUR, USD or ariary; no cards", time: "At the airport, or online before you go", url: MG_EV },
+        summary: "Get a visa when you land at an international airport, or apply for an eVisa beforehand." + (nat === "GB" ? " The UK FCDO still describes a 15-day stay for a €10 fee, but Madagascar's fees rose in February 2026." : ""),
+        checklist: lightChecklist({ purpose: p, passport, extra: [yf] }),
+        warn: [health],
+        notes: ["For stays over 90 days, or if you might change your status, get a visa from an embassy before you travel."]
+      };
+    }
+  };
+
+  // =====================================================================
+  // MALAWI
+  // Sources (checked 2026-12-04):
+  //  https://embassymalawi.be/wp-content/uploads/2020/07/IMMIGRATION-AMENDMENT-REGULATIONS-2025_125837_260102_154611-2.pdf
+  //    (Immigration (Amendment) Regulations, G.N. 1/2026, 2 Jan 2026: visas required by all except the listed countries, and SADC
+  //    and COMESA nationals whose countries don't require visas from Malawians)
+  //  https://malawihighcommission.co.uk/index.php/visa (Malawi High Commission London, 2026: exempt SADC/COMESA, Category 1 list)
+  //  https://evisa.gov.mw/ and /Aboutus (public notice from 24 Feb 2026: Category One visa before departure; Category Two visa on
+  //    arrival) ; https://evisa.gov.mw/Faq (3 working days; transit $50, single $50, 6-month multiple $150, 12-month $250)
+  //  https://www.immigration.gov.mw/visa/visa-fees/ (single entry $75) ; https://www.immigration.gov.mw/visa/types-of-malawi-visa/
+  //  https://www.gov.uk/foreign-travel-advice/malawi/entry-requirements (FCDO, 26 Nov 2026) ; https://travel.gc.ca/destinations/malawi (23 Nov 2026)
+  // The official category lists aren't published on evisa.gov.mw. The High Commission's Category 1 list is used; nationalities it
+  // puts in both categories (CO, QA, RS, AE), "Osman" (OM), and those on neither official list (KM, MG, IL, KN, NR, WS, TV) return "check".
+  // =====================================================================
+  const MW_FREE = S("AG BS BB BZ BJ DM EC FJ GM GH GD HT HK JM KI MY PH SG LC VC TT VU BW KE LS MU MZ NA SC ZA SZ TZ UG ZM ZW");
+  const MW_CAT1 = S("AF DZ AO BD BF BI CF CM TD CN CU CD DJ EG ET ER IN IQ IR KZ LB LR LY ML MR MA NE NG NP PK PS RU RW SN LK SO SY SD SS TJ TG TN TR TM UA UZ YE");
+  const MW_UNSURE = S("CO QA RS AE OM KM MG IL KN NR WS TV");
+  const MW_EV = "https://evisa.gov.mw/";
+
+  const MW = {
+    id: "MW", name: "Malawi", flag: "🇲🇼", verified: "2026-12-04",
+    links: [
+      ["Malawi eVisa (official)", MW_EV],
+      ["Visa checker (eVisa portal)", "https://evisa.gov.mw/VisaAssistance"],
+      ["Entry requirements (UK FCDO)", "https://www.gov.uk/foreign-travel-advice/malawi/entry-requirements"]
+    ],
+    evaluate(nat, ctx) {
+      const p = ctx.purpose;
+      const passport = "Valid at least 6 months after you arrive, with 2 blank pages.";
+      const yf = item("Yellow fever certificate", "If you arrive from, or transited through, a yellow fever country.");
+      const fee = p === "transit" ? "US$50 (transit, 7 days)" : "US$50 single entry (US$75 on immigration.gov.mw), US$150 multiple 6 months, US$250 multiple 12 months";
+      if (nat === "MW") return { status: "citizen", summary: "Enter on your Malawian passport." };
+      if (p === "work" || p === "study") return {
+        status: "permit",
+        summary: (MW_FREE.has(nat) ? "You can visit without a visa, but " : "") + (p === "work" ? "work needs a Temporary Employee Permit (TEP), applied for online." : "study needs a Student Permit, applied for online."),
+        auth: { name: p === "work" ? "Temporary Employee Permit" : "Student Permit", fee: "Set by the Department of Immigration", time: "Varies", url: p === "work" ? "https://www.immigration.gov.mw/permits/temporary-employee-permit/" : "https://www.immigration.gov.mw/permits/student-permit/" },
+        checklist: studyWork(p, passport, [item("Online application (ePermit)", "", "https://epermit.gov.mw"), yf])
+      };
+      if (MW_FREE.has(nat)) return {
+        status: "free", ...(p === "transit" ? {} : { stay: "Set by the immigration officer" }),
+        summary: "No visa needed.",
+        checklist: lightChecklist({ purpose: p, passport, extra: [yf] })
+      };
+      if (MW_UNSURE.has(nat)) return {
+        status: "check",
+        summary: "We couldn't confirm whether your nationality can get a visa on arrival or must get one before travel. Use the official eVisa checker, or apply for an eVisa to be safe.",
+        checklist: [common.passport(passport), yf], links: [["Visa checker (official)", "https://evisa.gov.mw/VisaAssistance"]]
+      };
+      if (MW_CAT1.has(nat)) return {
+        status: "evisa", stay: p === "transit" ? "Up to 7 days" : "Up to 3 months (single entry)",
+        auth: { name: "Malawi eVisa (" + (p === "transit" ? "transit" : "single or multiple entry") + ")", fee, time: "About 3 working days", url: MW_EV },
+        summary: "Get your visa online before you travel. Your nationality isn't eligible for a visa on arrival.",
+        checklist: lightChecklist({ purpose: p, passport, auth: item("eVisa approval letter", "Print it or carry it on your phone.", MW_EV), extra: [yf] }),
+        notes: ["Malawi updated its visa categories during 2026. Confirm with the official eVisa checker before you fly."]
+      };
+      return {
+        status: "voa", stay: p === "transit" ? "Up to 7 days" : "Up to 3 months (single entry)",
+        auth: { name: "Visa on arrival or eVisa", fee: fee + ". On arrival: US dollars cash only", time: "At designated ports, or about 3 working days online", url: MW_EV },
+        summary: "You need a visa, but you can get it when you arrive, or online beforehand (recommended).",
+        checklist: lightChecklist({ purpose: p, passport, extra: [yf] }),
+        notes: ["Malawi updated its visa categories during 2026. Confirm with the official eVisa checker before you fly."]
+      };
+    }
+  };
+
+  // =====================================================================
+  // MALI
+  // Sources (checked 2026-12-04):
+  //  https://maliembassy.us/visas/ (Embassy of Mali, Washington, undated; fees from 1 Dec 2023: no visa for ECOWAS citizens and DZ,
+  //    CM, AD, MC, TD, GM, MA, MR, TN; no visa on arrival)
+  //  https://maliembassy.us/mali-foreign-ministry-communique-suspension-of-entry-for-u-s-nationals-jan-2-2026/ (communiqué: entry
+  //    of US nationals suspended, reciprocity)
+  //  https://www.gov.uk/foreign-travel-advice/mali/entry-requirements (FCDO, 30 Oct 2026: visa applied for and paid online on the
+  //    MFA portal https://diplomatiemdc.gouv.ml/vitrine/; yellow fever certificate)
+  //  https://travel.gc.ca/destinations/mali (avoid all travel; visa before arrival; yellow fever for all)
+  //  https://www.auswaertiges-amt.de/de/service/laender/mali-node/malisicherheit-208258 (4 Dec 2026: yellow fever from 9 months)
+  // Burkina Faso and Niger (AES partners) are treated as visa-free. Maximum stays aren't published. Exceptions to the US
+  // suspension aren't official. Transit returns "check".
+  // =====================================================================
+  const ML_FREE = union(ECOWAS, AES, S("DZ CM AD MC TD MA MR TN"));
+  const ML_PORTAL = "https://diplomatiemdc.gouv.ml/vitrine/";
+  const ML_WARN = "Most governments advise against all travel to Mali (terrorism, kidnapping, armed conflict).";
+
+  const ML = {
+    id: "ML", name: "Mali", flag: "🇲🇱", verified: "2026-12-04",
+    links: [
+      ["Visa portal (Mali Ministry of Foreign Affairs)", ML_PORTAL],
+      ["Visas (Embassy of Mali, Washington)", "https://maliembassy.us/visas/"],
+      ["Entry requirements (UK FCDO)", "https://www.gov.uk/foreign-travel-advice/mali/entry-requirements"]
+    ],
+    evaluate(nat, ctx) {
+      const p = ctx.purpose;
+      const passport = "Valid at least 6 months after you arrive.";
+      const yf = item("Yellow fever certificate", "Required for everyone aged 9 months and over.");
+      if (nat === "ML") return { status: "citizen", summary: "Enter on your Malian passport or ID card." };
+      if (nat === "US") return {
+        status: "banned",
+        summary: "Mali suspended entry and visas for US citizens from 30 December 2025, in response to US restrictions on Malians. Any exceptions aren't published officially.",
+        checklist: [common.passport(passport), yf], links: [["Mali Foreign Ministry communiqué (Embassy of Mali)", "https://maliembassy.us/mali-foreign-ministry-communique-suspension-of-entry-for-u-s-nationals-jan-2-2026/"]],
+        warn: [ML_WARN]
+      };
+      if (p === "work" || p === "study") return {
+        status: ML_FREE.has(nat) ? "check" : "permit",
+        summary: (ML_FREE.has(nat) ? "You can visit without a visa, but " : "You need a visa before you travel, and ") + "we couldn't find an official page on Mali's " + (p === "work" ? "work and residence permits" : "student visas") + ". Ask a Malian embassy.",
+        auth: { name: p === "work" ? "Work authorisation + residence card" : "Student visa", fee: "Set by the Malian authorities", time: "Varies", url: ML_PORTAL },
+        checklist: studyWork(p, passport, [yf]), links: [["Visa portal (official)", ML_PORTAL]], warn: [ML_WARN]
+      };
+      if (ML_FREE.has(nat)) return {
+        status: "free", ...(p === "transit" ? {} : { stay: "Not published" }),
+        summary: "No visa needed. You can enter with your passport or national ID card." + (ECOWAS.has(nat) ? " Mali left ECOWAS in 2025 but said ECOWAS citizens keep visa-free entry." : ""),
+        checklist: lightChecklist({ purpose: p, passport: "Passport or national ID card, valid for your whole stay.", extra: [yf] }), warn: [ML_WARN]
+      };
+      if (p === "transit") return {
+        status: "check",
+        summary: "We couldn't find official transit rules for Mali. Ask your airline.",
+        checklist: [common.passport(passport), common.ticket(), yf], links: [["Visa portal (official)", ML_PORTAL]], warn: [ML_WARN]
+      };
+      return {
+        status: "visa", stay: "As on your visa",
+        auth: { name: "Malian visa (entry permit)", fee: "Shown when you apply", time: "Apply well ahead", url: ML_PORTAL },
+        summary: "You need a visa before you travel. There's no visa on arrival. Apply and pay online on the Ministry of Foreign Affairs portal, or at a Malian embassy.",
+        checklist: visitorChecklist({ purpose: p, passport, extra: [yf] }), warn: [ML_WARN]
+      };
+    }
+  };
+
+  // =====================================================================
+  // MARSHALL ISLANDS
+  // Sources (checked 2026-12-04):
+  //  https://rmiimmigration.org/wp-content/uploads/2024/04/VOA-MARCH-2024.pdf (RMI Division of Immigration, March 2024: Compact
+  //    exemption US/FM/PW; 90-day waiver in 180 for EU, UK, TW, GT; 90-day visa on arrival list, fee waived; 6-month passport)
+  //  https://rmiimmigration.org/?p=658 (visas: V-1 US$100, T-1 transit up to 3 days, apply by email) ; https://rmiimmigration.org/?p=330
+  //    (work permit, E-1 employment, S-1 student visas) ; https://www.rmiembassyus.org/consular (B-1 US$300, US$20 departure fee)
+  //  https://www.gov.uk/foreign-travel-advice/marshall-islands/entry-requirements (FCDO, 25 Nov 2026: UK 90 days; ESTA via Guam/Hawaii)
+  //  https://travel.state.gov/content/travel/en/international-travel/International-Travel-Country-Information-Pages/MarshallIslands.html
+  // Visa-on-arrival list entries without an ISO code here (Cook Islands, Niue, New Caledonia, French Polynesia, Order of Malta)
+  // are left out. Work/study for Compact citizens and transit for visa nationals return "check".
+  // =====================================================================
+  const MH_COMPACT = S("US FM PW");
+  const MH_WAIVER = union(EU, S("GB TW GT"));
+  const MH_VOA = S("AD DZ AR AU AZ BB BZ BA BN KH CA CV CL CO CR CU DO EC SV EG BR FJ GE GT HN IS IN ID IL JP KZ SZ MA TO KI XK KW KG LB LI MK MY MV MX MN MM NR NZ NI NO UY PG PY PE PH MC KR MU TR RU WS SC SG SB ZA KN LC VC CH TJ TH TL VA TM TV UA AE VU VN");
+  const MH_IMM = "https://rmiimmigration.org/?p=658";
+  const MH_US = "If you fly through Guam or Honolulu, you need a US visa or ESTA.";
+
+  const MH = {
+    id: "MH", name: "Marshall Islands", flag: "🇲🇭", verified: "2026-12-04",
+    links: [
+      ["Visas (RMI Division of Immigration)", MH_IMM],
+      ["Visa exemptions and visa on arrival (March 2024)", "https://rmiimmigration.org/wp-content/uploads/2024/04/VOA-MARCH-2024.pdf"]
+    ],
+    evaluate(nat, ctx) {
+      const p = ctx.purpose;
+      const passport = "Valid at least 6 months after you leave the Marshall Islands.";
+      if (nat === "MH") return { status: "citizen", summary: "Enter on your Marshallese passport." };
+      if (MH_COMPACT.has(nat) && (p === "work" || p === "study")) return {
+        status: "check",
+        summary: "Compact of Free Association citizens can enter without a visa. Ask RMI Immigration whether you also need a work permit or other paperwork for " + (p === "work" ? "your job." : "your studies."),
+        checklist: [common.passport(passport)], links: [["Live and work (RMI Immigration)", "https://rmiimmigration.org/?p=330"]], notes: [MH_US]
+      };
+      if (p === "work" || p === "study") return {
+        status: "permit",
+        summary: p === "work" ? "Work needs a work permit from the Labor Division, then an E-1 employment visa (up to 2 years) from Immigration." : "Study needs an S-1 student visa (up to 12 months) before you travel.",
+        auth: { name: p === "work" ? "Work permit + E-1 employment visa" : "S-1 student visa", fee: "Set by RMI Immigration", time: "Varies", url: "https://rmiimmigration.org/?p=330" },
+        checklist: studyWork(p, passport, p === "work" ? [item("Police and medical clearances", "Including an HIV test.")] : []), notes: [MH_US]
+      };
+      if (MH_COMPACT.has(nat)) return {
+        status: "free", ...(p === "transit" ? {} : { stay: "No time limit (Compact of Free Association)" }),
+        summary: "No visa needed.",
+        checklist: lightChecklist({ purpose: p, passport: "Valid for your whole stay." }), notes: ["A US$20 departure fee is paid in cash."]
+      };
+      if (MH_WAIVER.has(nat)) return {
+        status: "free", ...(p === "transit" ? {} : { stay: "Up to 90 days in any 180" }),
+        summary: "No visa needed. You can't extend, change status or work.",
+        checklist: lightChecklist({ purpose: p, passport }), notes: [MH_US, "A US$20 departure fee is paid in cash."]
+      };
+      if (MH_VOA.has(nat)) return {
+        status: "voa", stay: p === "transit" ? "Transit" : "Up to 90 days",
+        auth: { name: "Visa on arrival", fee: "Free (fee waived)", time: "At the airport", url: "https://rmiimmigration.org/wp-content/uploads/2024/04/VOA-MARCH-2024.pdf" },
+        summary: "You get a free visa when you arrive. You can't extend it, change status, work or study.",
+        checklist: lightChecklist({ purpose: p, passport, extra: [item("Visa for your next country", "If you need one.")] }), notes: [MH_US, "A US$20 departure fee is paid in cash."]
+      };
+      if (p === "transit") return {
+        status: "check",
+        summary: "There's a T-1 transit visa (up to 3 days), but we couldn't confirm whether you need it to change planes. Ask your airline or RMI Immigration.",
+        checklist: [common.passport(passport), common.ticket()], links: [["Visas (RMI Immigration)", MH_IMM]], notes: [MH_US]
+      };
+      return {
+        status: "visa", stay: "As on your visa",
+        auth: { name: p === "business" ? "B-1 business visa" : "V-1 visitor visa", fee: p === "business" ? "US$300" : "US$100", time: "Apply by email or post, well ahead", url: MH_IMM },
+        summary: "You need a visa before you travel. Send the application form to RMI Immigration by email, post or in person.",
+        checklist: visitorChecklist({ purpose: p, passport }), notes: [MH_US, "A US$20 departure fee is paid in cash."]
+      };
+    }
+  };
+
+  // =====================================================================
+  // MAURITANIA
+  // Sources (checked 2026-12-04):
+  //  https://www.diplomatie.gov.mr/fr/node/50 (MFA, circular 66-20250002: reciprocal visa-abolition countries; eVisa fee table,
+  //    Arab world & Africa vs rest of world)
+  //  https://anrpts.gov.mr/visa/requestvisa (official eVisa, ANRPTS: 30, 90 and 360-day packages, all international ports)
+  //  https://www.gov.uk/foreign-travel-advice/mauritania/entry-requirements (FCDO, 26 Nov 2026: no visa on arrival from 5 Jan 2025;
+  //    pay on arrival in exact cash; 6-month passport)
+  //  https://www.auswaertiges-amt.de/ (Mauritania page, 4 Dec 2026: eVisa 30 days single entry, €55, fingerprints at the border)
+  //  https://travel.gc.ca/destinations/mauritania (9 Oct 2026) ; https://www.smartraveller.gov.au/destinations/africa/mauritania
+  // The MFA list gives no stay length. Countries listed only for diplomatic/service passports need an eVisa. Work, study and
+  // transit return "check" / permit without official detail.
+  // =====================================================================
+  const MR_FREE = S("DZ TN LY ML SN GM NE CI GW TD BF");
+  const MR_EV = "https://anrpts.gov.mr/visa/requestvisa";
+
+  const MR = {
+    id: "MR", name: "Mauritania", flag: "🇲🇷", verified: "2026-12-04",
+    links: [
+      ["Mauritania eVisa (ANRPTS, official)", MR_EV],
+      ["Visas (Ministry of Foreign Affairs)", "https://www.diplomatie.gov.mr/fr/node/50"]
+    ],
+    evaluate(nat, ctx) {
+      const p = ctx.purpose;
+      const passport = "Valid at least 6 months after you arrive.";
+      const yf = item("Yellow fever certificate", "If you arrive from a yellow fever country (some governments say for everyone, so carry it if you have one).");
+      const africaArab = AFRICA.has(nat) || ARAB_ASIA.has(nat);
+      if (nat === "MR") return { status: "citizen", summary: "Enter on your Mauritanian passport." };
+      if (p === "work" || p === "study") return {
+        status: "permit",
+        summary: (MR_FREE.has(nat) ? "You can visit without a visa, but " : "") + "we couldn't find an official page on Mauritania's " + (p === "work" ? "work permits and residence cards" : "student visas") + ". Ask a Mauritanian embassy.",
+        auth: { name: p === "work" ? "Work permit + residence card" : "Student visa", fee: "Set by the Mauritanian authorities", time: "Varies", url: MR_EV },
+        checklist: studyWork(p, passport, [yf])
+      };
+      if (MR_FREE.has(nat)) return {
+        status: "free", ...(p === "transit" ? {} : { stay: "Not published" }),
+        summary: "No visa needed: your country has a visa-abolition agreement with Mauritania.",
+        checklist: lightChecklist({ purpose: p, passport, extra: [yf] })
+      };
+      if (p === "transit") return {
+        status: "check",
+        summary: "We couldn't find official transit rules for Mauritania. Ask your airline.",
+        checklist: [common.passport(passport), common.ticket(), yf], links: [["Mauritania eVisa (official)", MR_EV]]
+      };
+      return {
+        status: "evisa", stay: "30 days (single entry); 90-day multiple entry in some cases",
+        auth: { name: "Mauritania eVisa", fee: (africaArab ? "€40 / US$45" : "€55 / US$60") + " for 30 days, paid in exact cash on arrival", time: "Apply online before you travel", url: MR_EV },
+        summary: "Apply online for an eVisa before you travel and print it. There's no visa on arrival since January 2025. You pay the fee and give fingerprints when you land.",
+        checklist: lightChecklist({ purpose: p, passport, auth: item("Printed eVisa", "Show it at check-in, on arrival and when you leave.", MR_EV), extra: [yf] }),
+        warn: ["Several governments advise against travel to the north and east, near the Mali border."]
+      };
+    }
+  };
+
+  // =====================================================================
+  // MAURITIUS
+  // Sources (checked 2026-12-04):
+  //  https://passport.govmu.org/passport/?page_id=605 (Passport and Immigration Office: EU passports exempt; visas free; tourist stay
+  //    decided at entry; Guyana needs a visa) ; https://passport.govmu.org/passport/?page_id=587 (entry conditions; Taiwan 60-day
+  //    visa on arrival) ; ?page_id=557, 595, 626, ?p=1533 (work permit, Premium Visa, Occupation Permit, student permit)
+  //  https://www.gov.uk/foreign-travel-advice/mauritius/entry-requirements (FCDO, 26 Nov 2026: UK 60 days; All-in-One Travel Form)
+  //  https://travel.gc.ca/destinations/mauritius (3 Nov 2026: Canada under 60 days) ; https://travel.state.gov/content/travel/en/international-travel/International-Travel-Country-Information-Pages/Mauritius.html (US 60 days)
+  //  https://en.nia.gov.cn/n147418/n147463/c181470/content.html (China NIA: mutual exemption, 60 days)
+  //  https://www.mea.gov.in/vffin.htm (India MEA, 2 Feb 2026: visa on arrival) ; https://safemauritius.govmu.org/ (All-in-One form)
+  //  https://govmu.org/EN/infoservices/healthandmedicalservices/Pages/healthadvice.aspx (yellow fever infected areas)
+  // The legal country schedules are scanned images that couldn't be read, so other nationalities return "check".
+  // =====================================================================
+  const MU_FREE60 = S("US GB CA CN");
+  const MU_YF = S("AO BJ BF BI CM CF TD CG CI CD GQ ET GA GM GH GN GW KE LR ML NE NG RW ST SN SL SO SD TG UG TZ ZM BO BR CO EC GY PA PE SR VE");
+  const MU_PIO = "https://passport.govmu.org/passport/?page_id=605";
+
+  const MU = {
+    id: "MU", name: "Mauritius", flag: "🇲🇺", verified: "2026-12-04",
+    links: [
+      ["Visa requirements (Passport and Immigration Office)", MU_PIO],
+      ["All-in-One Travel Form (official)", "https://safemauritius.govmu.org/"]
+    ],
+    evaluate(nat, ctx) {
+      const p = ctx.purpose;
+      const passport = "Valid for your whole stay (6 months recommended), with a blank page.";
+      const form = item("Mauritius All-in-One Travel Form", "Fill it in online before you arrive and keep the QR code.", "https://safemauritius.govmu.org/");
+      const extra = [form, ...(MU_YF.has(nat) ? [item("Yellow fever certificate", "Required if you arrive from a yellow fever area (age 1 and over).")] : [])];
+      if (nat === "MU") return { status: "citizen", summary: "Enter on your Mauritian passport." };
+      if (p === "work" || p === "study") return {
+        status: "permit",
+        summary: p === "work" ? "Work needs an Occupation Permit (through the Economic Development Board) or a work permit plus a residence permit, approved before you travel. Remote workers can use the free Premium Visa." : "Study needs a student permit, approved before you travel.",
+        auth: { name: p === "work" ? "Occupation Permit or work + residence permit" : "Student permit", fee: "Set by the EDB / Passport and Immigration Office", time: "Varies", url: p === "work" ? "https://passport.govmu.org/passport/?page_id=626" : "https://passport.govmu.org/passport/?p=1533" },
+        checklist: studyWork(p, passport, extra)
+      };
+      if (MU_FREE60.has(nat) || EU.has(nat)) return {
+        status: "free", ...(p === "transit" ? {} : { stay: MU_FREE60.has(nat) ? "Up to 60 days" : "Set by the immigration officer" }),
+        summary: "No visa needed.",
+        checklist: lightChecklist({ purpose: p, passport, extra }),
+        notes: ["Immigration decides how long you can stay. You need a return ticket, enough money and a confirmed place to stay."]
+      };
+      if ((nat === "TW" || nat === "IN") && p !== "transit") return {
+        status: "voa", stay: nat === "TW" ? "Up to 60 days" : "Set by the immigration officer",
+        auth: { name: "Visa on arrival", fee: "Free", time: "On arrival", url: MU_PIO },
+        summary: "You get a free visa when you arrive." + (nat === "TW" ? " Mauritius doesn't recognise Taiwan passports, but grants a visa on arrival." : ""),
+        checklist: lightChecklist({ purpose: p, passport, extra })
+      };
+      if (nat === "GY") return {
+        status: "visa", stay: "As on your visa",
+        auth: { name: "Mauritius visa", fee: "Free", time: "Apply before you travel", url: MU_PIO },
+        summary: "You need a visa before you travel.",
+        checklist: visitorChecklist({ purpose: p, passport, extra })
+      };
+      return {
+        status: "check",
+        summary: p === "transit" ? "Mauritius has a 24-hour transit visa, but we couldn't confirm who needs it. Ask your airline." : "Mauritius's official country lists couldn't be read, so we can't confirm whether you need a visa. Ask the Passport and Immigration Office or a Mauritian embassy. Visas are free.",
+        checklist: [common.passport(passport), ...extra], links: [["Visa requirements (official)", MU_PIO]]
+      };
+    }
+  };
+
   // ---------- Engine ----------
   const DESTINATIONS = [US, CA, GB, FR, DE, IT, ES, NL, PT, GR, CH, AU, JP, AE, MX, BH, IN, TH, IE, NZ, TR, SG, KR, CN, SA,
     BR, AT, BE, CZ, PL, HU, HR, DK, SE, NO,
@@ -7042,7 +7638,8 @@
     BO, BA, BW, BN, BF, BI, CV, CM, CF, TD,
     KM, CD, CG, CI, DJ, DM, EC, SV, GQ, ER,
     SZ, ET, FJ, GA, GM, GH, GD, GT, GN, GW,
-    GY, HT, VA, HN, IR, IQ, KI, XK, KG, LA];
+    GY, HT, VA, HN, IR, IQ, KI, XK, KG, LA,
+    LB, LS, LR, LY, MG, MW, ML, MH, MR, MU];
 
   function evaluateTrip({ nationalities, destination, purpose, docs }) {
     const dest = DESTINATIONS.find((d) => d.id === destination);
