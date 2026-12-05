@@ -7626,6 +7626,647 @@
     }
   };
 
+  // ---------- Batch 14 shared groups ----------
+  const ANY_DOC = (ctx, keys) => keys.some((k) => ctx.docs.has(k));
+
+  // =====================================================================
+  // MICRONESIA (FEDERATED STATES OF)
+  // Sources (checked 2026-12-05):
+  //  https://www.fsmlaw.org/fsm/code/title50/T50_Ch01_2014.html (FSM Code Title 50 §103: no permit for visits of 30 days or less;
+  //    US nationals, MH and PW up to 365 days; student permit §103(3), alien worker's permit §103(6); extensions by permit)
+  //  https://fsmembassy.fm/for-guests-visitors/ (FSM Embassy FAQ: passport, funds and onward ticket for 30 days)
+  //  https://eur-lex.europa.eu/eli/dec/2017/234/oj (EU–FSM short-stay visa waiver: Schengen states 90 days in any 180)
+  //  https://www.gov.uk/foreign-travel-advice/micronesia/entry-requirements (FCDO, 2 Dec 2026: 30 days, 120-day passport, US$20 departure tax)
+  //  https://travel.state.gov/content/travel/en/international-travel/International-Travel-Country-Information-Pages/FederatedStatesOfMicronesia.html
+  //    (22 Jan 2025: US citizens live, work and study without a visa; 6-month passport)
+  // Work/study for MH and PW citizens and airside transit rules couldn't be confirmed.
+  // =====================================================================
+  const FM_SCHENGEN = union(S("AT BE BG HR CY CZ DK EE FI FR DE GR HU IT LV LT LU MT NL PL PT RO SK SI ES SE"), S("IS LI NO CH"));
+  const FM_LAW = "https://www.fsmlaw.org/fsm/code/title50/T50_Ch01_2014.html";
+  const FM_US = "Most routes go through Guam or Honolulu: you need a US visa or ESTA for those.";
+
+  const FM = {
+    id: "FM", name: "Micronesia", flag: "🇫🇲", verified: "2026-12-05",
+    links: [
+      ["Visiting the FSM (FSM Embassy)", "https://fsmembassy.fm/for-guests-visitors/"],
+      ["Immigration law, Title 50 (FSM Code)", FM_LAW]
+    ],
+    evaluate(nat, ctx) {
+      const p = ctx.purpose;
+      const passport = "Valid at least 6 months (UK advice says 120 days after arrival; US advice says 6 months).";
+      const notes = [FM_US, "Departure taxes are charged in cash when you leave each state (the UK says US$20)."];
+      if (nat === "FM") return { status: "citizen", summary: "Enter on your Micronesian passport." };
+      if (nat === "US") return {
+        status: "free", ...(p === "transit" ? {} : { stay: "Up to 1 year under the law (the US says no time limit)" }),
+        summary: p === "work" || p === "study" ? "Under the Compact of Free Association, US citizens can live, work and study in the FSM without a visa." : "No visa needed (Compact of Free Association).",
+        checklist: lightChecklist({ purpose: p, passport: "Valid for your whole stay (US advice: 6 months)." }), notes
+      };
+      if ((nat === "MH" || nat === "PW") && (p === "work" || p === "study")) return {
+        status: "check",
+        summary: "You can visit for up to a year without a permit. Ask FSM Immigration whether you need a permit for " + (p === "work" ? "your job." : "your studies."),
+        checklist: [common.passport(passport)], links: [["Immigration law (FSM Code)", FM_LAW]]
+      };
+      if (p === "work" || p === "study") return {
+        status: "permit",
+        summary: p === "work" ? "Work needs an alien worker's permit from FSM Immigration, approved before you start." : "Study needs a student permit from FSM Immigration.",
+        auth: { name: p === "work" ? "Alien worker's permit" : "Student permit", fee: "Set by FSM Immigration", time: "Up to 1 year, renewable", url: FM_LAW },
+        checklist: studyWork(p, passport), notes: [FM_US]
+      };
+      if (nat === "MH" || nat === "PW") return {
+        status: "free", ...(p === "transit" ? {} : { stay: "Up to 1 year" }),
+        summary: "No visa or permit needed.", checklist: lightChecklist({ purpose: p, passport }), notes
+      };
+      return {
+        status: "free", ...(p === "transit" ? {} : { stay: FM_SCHENGEN.has(nat) ? "Up to 90 days in any 180 (EU agreement)" : "Up to 30 days (extendable by permit up to 60 more days)" }),
+        summary: "No visa needed. Every nationality can visit for at least 30 days. You can't work.",
+        checklist: lightChecklist({ purpose: p, passport, extra: [item("Arrival form (CIQ)", "Filled in on arrival.")] }), notes
+      };
+    }
+  };
+
+  // =====================================================================
+  // MOLDOVA
+  // Sources (checked 2026-12-05):
+  //  https://www.mfa.gov.md/en/node/1289 (MFA "Visa regime for foreigners", © 2026: visa-exempt list; visa list with footnote [2]
+  //    exempting holders of EU/Schengen, UK, US or Canadian visas (not transit) or residence permits; GIM invitation list;
+  //    airport transit visa list) ; https://www.mfa.gov.md/en/content/types-visas-requirements (fees, €30,000 insurance, €30/day)
+  //  https://www.evisa.gov.md/Info/ThingsYouShouldKnow?c=en-US (eVisa for types B and C, €40, up to 10 days)
+  //  https://igm.gov.md/en/?p=37599 (work) ; https://igm.gov.md/en/?p=151454 (study)
+  //  https://www.gov.uk/foreign-travel-advice/moldova/entry-requirements (FCDO, 1 Dec 2026: 90 days in 6 months, passport 3 months)
+  //  https://invest.gov.md/en/travel-to-moldova (90 days in any 180)
+  // The English MFA page lists "Dominican Republic" as both visa-free and visa-required: DM is treated as visa-free and DO as
+  // visa-required. Nationalities on no MFA list (e.g. TW, XK) return "check".
+  // =====================================================================
+  const MD_FREE = S("AL US AD AG AE AR AM AU AT AZ BS BB BY BE BA BR BN BG CA CZ CL CY CO KR CR HR DK DM GR CH EE FI FR GE DE GD GT HN IE IS IL IT JP KZ KG KI LV LI LT LU MK MY MT GB MH MU MX FM MC ME NI NO PW PA PY PE PL PT RO RU SV WS SM RS SC LC KN VA VC SG SK SI SB ES SE TJ NL TL TO TT TR TV UA HU UY UZ VE VU NZ HK MO QA");
+  const MD_FN2 = S("BH BZ BO KH CV CN CU DO EC FJ GA GY HT IN JM KW MG MV MN NR OM PG ST SA ZA SZ TH KM TG");
+  const MD_NOFN = S("AF DZ AO BD BJ BT BW BF MM BI CM CF TD CG CI CD DJ EG GQ ER ET GM GH GN GW ID IR IQ JO KE LA LB LS LR LY MW ML MR MA MZ NA NP NE NG KP PK PH RW SN SL SO LK SD SS SR SY TZ TN TM UG VN YE ZM ZW PS");
+  const MD_INV = S("AF DZ AO BD BJ MM BT BW BF BI CM CF TD CG CI CD DJ EG ER ET GM GH GN GW GQ ID IR IQ JO KE LA LS LB LR LY MW ML MR MA MZ NA NP NE NG KP PK PH RW SN SL SO LK SD SS SR SZ SY TZ TG TN TM UG VN YE ZM ZW PS");
+  const MD_ATV = S("AF DZ AO BD BF MM KH CM CV CF TD CG CI CD DJ EG GQ ER ET GA GM GH GN GW GY IN IR IQ KE LB LS LR LY MW ML MA MZ NA NP NE NG OM PK RW SN SL SO LK SD SS SZ SY UG YE ZM ZW PS");
+  const MD_DOCS = ["visa:SCHENGEN", "visa:US", "visa:GB", "visa:CA", "pr:EU", "pr:US", "pr:GB", "pr:CA"];
+  const MD_MFA = "https://www.mfa.gov.md/en/node/1289";
+  const MD_EV = "https://www.evisa.gov.md";
+
+  const MD = {
+    id: "MD", name: "Moldova", flag: "🇲🇩", verified: "2026-12-05",
+    links: [
+      ["Visa regime for foreigners (MFA)", MD_MFA],
+      ["Moldova eVisa (official)", MD_EV]
+    ],
+    evaluate(nat, ctx) {
+      const p = ctx.purpose;
+      const passport = "Issued in the last 10 years and valid at least 3 months after you leave, with a blank page.";
+      const tn = "Most governments advise against travel to the Transnistria region, which Moldova's authorities don't control.";
+      const doc = ANY_DOC(ctx, MD_DOCS);
+      if (nat === "MD") return { status: "citizen", summary: "Enter on your Moldovan passport." };
+      if (p === "work" || p === "study") return {
+        status: "permit",
+        summary: (MD_FREE.has(nat) ? "You can visit without a visa, but " : "") + (p === "work" ? "work needs a right of stay for work from the General Inspectorate for Migration (IGM). Visa nationals first get a long-stay visa (D)." : "study needs a right of stay for study from the General Inspectorate for Migration (IGM). Visa nationals first get a long-stay visa (D)."),
+        auth: { name: p === "work" ? "Long-stay visa (D) + right of stay for work" : "Long-stay visa (D) + right of stay for study", fee: "Visa D €40; IGM fees extra", time: "Varies", url: p === "work" ? "https://igm.gov.md/en/?p=37599" : "https://igm.gov.md/en/?p=151454" },
+        checklist: studyWork(p, passport), warn: [tn]
+      };
+      if (MD_FREE.has(nat)) return {
+        status: "free", ...(p === "transit" ? {} : { stay: "Up to 90 days in any 180" }),
+        summary: "No visa needed." + (nat === "HK" || nat === "MO" ? " You need a SAR passport." : ""),
+        checklist: lightChecklist({ purpose: p, passport }), warn: [tn]
+      };
+      if (!MD_FN2.has(nat) && !MD_NOFN.has(nat)) return {
+        status: "check",
+        summary: "Your nationality isn't on Moldova's official visa lists. Ask a Moldovan embassy before you travel.",
+        checklist: [common.passport(passport)], links: [["Visa regime (MFA)", MD_MFA]]
+      };
+      if (p === "transit") {
+        if (MD_ATV.has(nat)) return {
+          status: "visa",
+          auth: { name: "Airport transit visa (A)", fee: "€20", time: "Apply at a Moldovan embassy", url: MD_MFA },
+          summary: "Your nationality needs an airport transit visa even to change planes in Moldova. The official list doesn't exempt holders of other countries' visas.",
+          checklist: [common.passport(passport), item("Onward ticket and visa for your next country", ""), common.photo()]
+        };
+        return {
+          status: "free",
+          summary: "You can change planes without a visa. Leaving the airport needs a visa (a transit visa B is available as an eVisa).",
+          checklist: [common.passport(passport), item("Onward boarding pass", "Stay in the international transit area.")]
+        };
+      }
+      if (doc && MD_FN2.has(nat)) return {
+        status: "resident", stay: "While your visa or permit is valid (up to 90 days in any 180)",
+        summary: "No Moldovan visa needed: you hold a valid EU/Schengen, UK, US or Canadian visa or residence permit. Transit visas don't count.",
+        checklist: [item("Valid EU/Schengen, UK, US or Canadian visa or residence permit", "Not a transit visa. It must be valid while you're in Moldova."), common.passport(passport), common.ticket()],
+        warn: [tn]
+      };
+      const inv = MD_INV.has(nat) && !doc;
+      return {
+        status: "evisa", stay: "Up to 90 days in any 180, as on your visa",
+        auth: { name: "Moldova eVisa (short stay, type C)", fee: "€40", time: "Up to 10 calendar days (can be extended to 20)", url: MD_EV },
+        summary: "Apply online for an eVisa before you travel and print it." + (inv ? " Your nationality also needs an invitation approved by the General Inspectorate for Migration, which your host requests in Moldova." : "")
+          + (doc && MD_NOFN.has(nat) ? " Your other visa or permit removes the invitation requirement, but not the Moldovan visa for your nationality." : ""),
+        checklist: visitorChecklist({ purpose: p, passport, photo: false,
+          insurance: "Mandatory: medical cover of at least €30,000.",
+          extra: [item("Printed eVisa", "Show it at the border.", MD_EV), ...(inv ? [item("Invitation approved by the General Inspectorate for Migration", "Your host in Moldova applies for it.")] : []),
+            item("Proof of funds", "€30 a day (at least €300 for stays under 10 days).")] }),
+        warn: [tn]
+      };
+    }
+  };
+
+  // =====================================================================
+  // MONACO
+  // Sources (checked 2026-12-05):
+  //  https://monservicepublic.gouv.mc/en/thematiques/transports-et-mobilite/voyages/visiter-monaco/sejourner-a-monaco (3 Mar 2023:
+  //    French/Schengen rules apply; Schengen visa holders need no further formalities)
+  //  https://embassy-to-uk.gouv.mc/en/information-and-services/visiting-monaco and .../settling-in-monaco (residence permit over 3 months)
+  //  https://monservicepublic.gouv.mc/en/themes/nationality-and-residency/residency/new-entrants/how-to-apply-for-a-residence-permit
+  //  https://monentreprise.gouv.mc/en/themes/employment/general-information/how-to-register-an-application-for-authorisation-to-hire-staff-or-to-amend-renew-a-work-permit
+  //    (work permit via the Employment Service, 22 Dec 2025) ; https://france-visas.gouv.fr/en/monaco (long-stay visa for Monaco)
+  //  https://www.gov.uk/foreign-travel-advice/monaco/entry-requirements (FCDO: 90 days in 180 counted with Schengen)
+  // Short visits reuse France's verified Schengen rules (Monaco has no airport; you arrive through France).
+  // =====================================================================
+  const MC_RES = "https://monservicepublic.gouv.mc/en/themes/nationality-and-residency/residency/new-entrants/how-to-apply-for-a-residence-permit";
+
+  const MC = {
+    id: "MC", name: "Monaco", flag: "🇲🇨", verified: "2026-12-05",
+    links: [
+      ["Staying in Monaco (Mon Service Public)", "https://monservicepublic.gouv.mc/en/thematiques/transports-et-mobilite/voyages/visiter-monaco/sejourner-a-monaco"],
+      ["France-Visas: Monaco", "https://france-visas.gouv.fr/en/monaco"],
+      ["Residence permit (Mon Service Public)", MC_RES]
+    ],
+    evaluate(nat, ctx) {
+      const p = ctx.purpose;
+      if (nat === "MC") return { status: "citizen", summary: "Enter on your Monégasque passport or ID card." };
+      if (p === "work" || p === "study") {
+        const eea = EEA_CH.has(nat);
+        return {
+          status: "permit",
+          summary: (eea ? "You don't need a visa, but " : "You need a long-stay visa for Monaco from the French consulate first. ") + (eea ? "s" : "S") + "taying more than 3 months needs a Monaco residence permit (carte de séjour) from the Police Department."
+            + (p === "work" ? " Your employer must also get a work permit for you from Monaco's Employment Service." : ""),
+          auth: { name: p === "work" ? "Work permit + Monaco residence permit" : "Monaco residence permit" + (eea ? "" : " (after a French long-stay visa)"), fee: "Set by the Monaco authorities", time: "Varies", url: p === "work" ? "https://monentreprise.gouv.mc/en/themes/employment/general-information/how-to-register-an-application-for-authorisation-to-hire-staff-or-to-amend-renew-a-work-permit" : MC_RES },
+          checklist: [common.passport(), item(p === "work" ? "Employment contract approved by the Employment Service" : "School or university enrolment", ""), item("Proof of accommodation in Monaco", ""), item("Proof of means", ""), item("Criminal record certificate", "")]
+        };
+      }
+      const via = "Monaco has no border controls of its own and no airport: you arrive through France, so France's Schengen rules apply. ";
+      if (nat === "FR") return { status: "free", summary: via + "As a French citizen you need nothing extra.", checklist: [item("Passport or national ID card", "")] };
+      const r = FR.evaluate(nat, ctx);
+      return { ...r, summary: via + r.summary };
+    }
+  };
+
+  // =====================================================================
+  // MONGOLIA
+  // Sources (checked 2026-12-05):
+  //  https://en.consul.mn/visa/c/83 (MFA consular department: visa-exemption agreements and the temporary 34-country tourism
+  //    exemption "until end of 2026") ; https://en.consul.mn/visa/c/82 (visa types, transit K6 up to 10 days, embassy visas)
+  //  https://immigration.gov.mn/articles/537 (temporary exemption) ; https://immigration.gov.mn/articles/264 (eVisa nationalities)
+  //  https://immigration.gov.mn/articles/124 (eVisa: 72 hours, 180-day passport) ; https://immigration.gov.mn/en/visa-total/visa-type/
+  //  https://immigration.gov.mn/en/48-cagijn-brtgel/ (48-hour registration by the host)
+  //  https://www.gov.uk/foreign-travel-advice/mongolia/entry-requirements (FCDO, 7 Aug 2026: UK visa-free until 31 Dec 2026)
+  //  https://travel.gc.ca/destinations/mongolia (9 Oct 2026)
+  // No 2027 extension of the temporary exemption or of the Korea exemption was announced as of today. Ukraine (invitation
+  // required) and nationalities on no list return "check"; transit for visa nationals returns "check".
+  // =====================================================================
+  const MN_TEMP = S("AT BE HU GR DK ES IT LV LT LI LU MT NL PL PT SK SI FI FR HR CZ SE EE NO IS CH BG IE CY RO MC GB AU NZ");
+  const MN_90 = S("KZ KG US MO BY BR AR CL EC PE PY CO");
+  const MN_30 = S("MY IL LA TH JP DE TR CA RU SG UY UZ AE MV VN");
+  const MN_EV = S("AL AO AD AG AM NP BB BS BZ BJ BO BA BW BN BI BT VU VA VE VN GA GY GM GH GT GN GW GD DM DJ ZM ZW TL CV KH KE KI CO KM CG CD CR CI CU KW LS MU MR MG MW MH MX FM MZ MD ME MM NA NR NI ZA SS PW PA PG PY RW WS SM ST SC SA SN VC KN LC SB SR SL TW TZ TG TO CF TT TV UG MK FJ HT HN CN GQ SV IN ER SZ ET JM");
+  const MN_EVURL = "https://evisa.mn";
+  const MN_REG = "Your hotel or host must register you with the Immigration Agency within 48 hours. If you stay independently, register yourself.";
+  const MN_END = "This exemption runs until 31 December 2026. No extension for 2027 had been announced on 5 December 2026: check before you book.";
+
+  const MN = {
+    id: "MN", name: "Mongolia", flag: "🇲🇳", verified: "2026-12-05",
+    links: [
+      ["Visa exemptions (MFA consular department)", "https://en.consul.mn/visa/c/83"],
+      ["Mongolia eVisa (official)", MN_EVURL],
+      ["Immigration Agency of Mongolia", "https://immigration.gov.mn/en/visa-total/visa-type/"]
+    ],
+    evaluate(nat, ctx) {
+      const p = ctx.purpose;
+      const passport = "Valid at least 6 months after you arrive.";
+      if (nat === "MN") return { status: "citizen", summary: "Enter on your Mongolian passport." };
+      if (p === "work" || p === "study") return {
+        status: "permit",
+        summary: (p === "work" ? "Work needs a work visa (C category) requested" : "Study needs a student visa (E category) requested") + " by your " + (p === "work" ? "employer" : "school or university") + " through the Immigration Agency. Stays of 180 days or more a year also need a residence permit.",
+        auth: { name: p === "work" ? "Work visa (C) + residence permit" : "Student visa (E1 to E5)", fee: "Permission MNT 2,500 (express 5,000) plus the visa fee", time: "3 to 5 working days for the permission", url: "https://immigration.gov.mn/en/visa-total/visa-type/" },
+        checklist: studyWork(p, passport), notes: [MN_REG]
+      };
+      const tempOk = MN_TEMP.has(nat) && p !== "business";
+      const krOk = nat === "KR" && p !== "business";
+      if (MN_90.has(nat) || MN_30.has(nat) || nat === "PH" || nat === "HK" || tempOk || krOk) {
+        const stay = MN_90.has(nat) || krOk ? "Up to 90 days" : nat === "PH" ? "Up to 21 days" : nat === "HK" ? "Up to 14 days" : "Up to 30 days";
+        return {
+          status: "free", ...(p === "transit" ? {} : { stay }),
+          summary: "No visa needed" + (tempOk || krOk ? " for tourism." : "."),
+          checklist: lightChecklist({ purpose: p, passport }),
+          ...(tempOk || krOk ? { warn: [MN_END] } : {}), notes: [MN_REG]
+        };
+      }
+      if (nat === "UA") return {
+        status: "check",
+        summary: "Ukraine's 90-day exemption needs an official invitation from Mongolia. Ask the Immigration Agency or a Mongolian embassy.",
+        checklist: [common.passport(passport)], links: [["Visa exemptions (MFA)", "https://en.consul.mn/visa/c/83"]]
+      };
+      if (p === "transit") return {
+        status: "check",
+        summary: "There's a transit visa (K6, up to 10 days, also as an eVisa), but we couldn't confirm whether you need it to change planes. Ask your airline.",
+        checklist: [common.passport(passport), common.ticket()], links: [["Mongolia eVisa (official)", MN_EVURL]]
+      };
+      if (MN_EV.has(nat) && p !== "business") return {
+        status: "evisa", stay: "Up to 30 days (single entry)",
+        auth: { name: "Tourist eVisa (K2)", fee: "Shown when you apply", time: "About 3 working days", url: MN_EVURL },
+        summary: "Apply online for an eVisa before you travel. It can't be extended. Use only evisa.mn: fake visa agents are common.",
+        checklist: lightChecklist({ purpose: p, passport: "Valid at least 180 days.", auth: item("Printed eVisa", "", MN_EVURL) }),
+        notes: [MN_REG]
+      };
+      return {
+        status: "visa", stay: "As on your visa (usually up to 30 days)",
+        auth: { name: p === "business" ? "Business visa (K1)" : "Tourist visa (K2)", fee: "About US$50 single entry at an embassy", time: "Apply before you travel", url: "https://en.consul.mn/visa/c/82" },
+        summary: p === "business" ? "Business visits need a K1 visa. Your Mongolian host requests a visa permission from the Immigration Agency first." + (MN_TEMP.has(nat) || nat === "KR" ? " The visa-free entry for your nationality covers tourism only." : "")
+          : "You need a visa from a Mongolian embassy, or a visa permission requested by a host in Mongolia.",
+        checklist: visitorChecklist({ purpose: p, passport }), notes: [MN_REG]
+      };
+    }
+  };
+
+  // =====================================================================
+  // MONTENEGRO
+  // Sources (checked 2026-12-05):
+  //  https://www.gov.me/en/article/visas (MFA visa regime, OG 122/20: 90-day list; 30 days with a valid Schengen, AU, BG, JP, CA, NZ,
+  //    IE, RO, US or UK visa or residence permit, or until it expires)
+  //  https://www.gov.me/en/article/montenegro-fully-aligns-its-visa-policy-with-the-european-union-citizens-of-numerous-countries-can-now-apply-for-a-montenegrin-visa
+  //    (27 Jul 2026: visas for BY, CN, RU, SA and TR from 1 Nov 2026) ; https://www.gov.me/en/article/montenegro-continues-to-align-its-visa-policy-with-the-eu (23 Dec 2025)
+  //  https://www.sluzbenilist.me/registri/389285/download (Dec 2025 decree: AZ until 15 Jan 2026) ; https://www.sluzbenilist.me/propisi/393788/download (Apr 2026: QA removed)
+  //  https://gov.me/en/article/visas-and-visa-regime (visa types A, B, C, D) ; https://gov.me/en/article/registration-and-cancellation-of-residence-for-foreign-nationals-who-do-not-use-the-services-of-the-accommodation-provider
+  //  https://psc.gov.me/en/sektorske-informacije/ministarstvo-unutrasnjih-poslova/privremeni-boravak-i-rad-radna-dozvola (work permit)
+  //  https://www.gov.uk/foreign-travel-advice/montenegro/entry-requirements (FCDO, 1 Dec 2026)
+  // Bahrain's 30-day waiver may have ended on 31 Oct 2026, so BH returns "check". Transit for visa nationals returns "check".
+  // =====================================================================
+  const ME_90 = S("AL AD AG AR AU AT BS BB BE BA BR BN BG CZ CL DK DM EE FI FR GD GE GT GR NL HN HR IE IS IT IL JP CA CY KI CO KR XK CR LV LI LT LU HU MK MY MT MU MH FM MX MD MC NI NO NZ DE PW PA PY PL PT RO SV WS SM SC SG US SK SI SB RS LC KN VC VA ES SE CH TW TL TO TT TV AE VU GB UA UY VE HK MO");
+  const ME_DOCS = ["visa:SCHENGEN", "visa:US", "visa:GB", "visa:CA", "visa:JP", "visa:AU", "visa:NZ", "pr:EU", "pr:US", "pr:GB", "pr:CA", "pr:JP", "pr:AU", "pr:NZ"];
+  const ME_GOV = "https://www.gov.me/en/article/visas";
+  const ME_REG = "Register your stay with the police or local tourist office within 24 hours of arrival. Hotels do this for you; in private accommodation you must do it yourself. A tourist tax applies.";
+
+  const ME = {
+    id: "ME", name: "Montenegro", flag: "🇲🇪", verified: "2026-12-05",
+    links: [
+      ["Visas (Government of Montenegro)", ME_GOV],
+      ["Visa types (Government of Montenegro)", "https://gov.me/en/article/visas-and-visa-regime"]
+    ],
+    evaluate(nat, ctx) {
+      const p = ctx.purpose;
+      const passport = "Issued in the last 10 years and valid at least 3 months after you leave.";
+      if (nat === "ME") return { status: "citizen", summary: "Enter on your Montenegrin passport." };
+      if (p === "work" || p === "study") return {
+        status: "permit",
+        summary: (p === "work" ? "Work needs a temporary residence and work permit from the Ministry of Interior." : "Study needs a temporary residence permit for study.") + (ME_90.has(nat) ? " You can enter without a visa and apply." : " You first need a long-stay visa (D)."),
+        auth: { name: p === "work" ? "Temporary residence and work permit" : "Temporary residence for study", fee: p === "work" ? "€60 plus small form fees" : "Set by the Ministry of Interior", time: "About 15 days", url: p === "work" ? "https://psc.gov.me/en/sektorske-informacije/ministarstvo-unutrasnjih-poslova/privremeni-boravak-i-rad-radna-dozvola" : "https://www.gov.me/en/article/temporary-residence" },
+        checklist: studyWork(p, passport, [item("Health insurance and proof of means", ""), item("Criminal record certificate", "")]), notes: [ME_REG]
+      };
+      if (ME_90.has(nat) || nat === "PE") return {
+        status: "free", ...(p === "transit" ? {} : { stay: nat === "PE" ? "Up to 30 days" : "Up to 90 days in any 180" }),
+        summary: "No visa needed.", checklist: lightChecklist({ purpose: p, passport }), notes: [ME_REG]
+      };
+      if (ANY_DOC(ctx, ME_DOCS)) return {
+        status: "resident", stay: "Up to 30 days, or until your visa or permit expires if sooner",
+        summary: "No Montenegrin visa needed: you hold a valid Schengen, US, UK, Canadian, Japanese, Australian or New Zealand visa or residence permit (or one from Ireland, Bulgaria or Romania).",
+        checklist: [item("Valid visa or residence permit", "It must be valid for your whole stay."), common.passport(passport), common.ticket()], notes: [ME_REG]
+      };
+      if (nat === "BH") return {
+        status: "check",
+        summary: "Bahrain's 30-day visa-free entry may have ended on 31 October 2026. Ask a Montenegrin embassy before you travel.",
+        checklist: [common.passport(passport)], links: [["Visas (Government of Montenegro)", ME_GOV]]
+      };
+      if (p === "transit") return {
+        status: "check",
+        summary: "Montenegro has airport transit (A) and transit (B) visas, but we couldn't confirm which nationalities need one. Ask your airline or a Montenegrin embassy.",
+        checklist: [common.passport(passport), common.ticket()], links: [["Visa types (official)", "https://gov.me/en/article/visas-and-visa-regime"]]
+      };
+      const recent = ["CN", "RU", "BY", "SA", "TR", "AZ", "QA"].includes(nat);
+      return {
+        status: "visa", stay: "As on your visa (up to 90 days in any 180)",
+        auth: { name: "Short-stay visa (C)", fee: "€35 (under 14: €17.50), plus any visa centre fee", time: "At least 2 to 3 weeks", url: ME_GOV },
+        summary: "You need a visa from a Montenegrin embassy or visa centre before you travel. There's no eVisa yet." + (recent ? " Montenegro ended visa-free entry for your nationality in 2025 or 2026." : ""),
+        checklist: visitorChecklist({ purpose: p, passport, extra: [item("Proof of funds", "About €50 a day.")] }), notes: [ME_REG]
+      };
+    }
+  };
+
+  // =====================================================================
+  // MOZAMBIQUE
+  // Sources (checked 2026-12-05):
+  //  https://evisa.gov.mz/Home (SENAMI official portal: visa-exempt countries, 29 "visa-exempt with ETA" countries under Decree
+  //    10/2023, eVisa types, countries not eligible for the eVisa) ; https://evisa.gov.mz/faqs.html (about 5 business days)
+  //  https://www.mozambiquehighcommission.org.uk/visa-section.html (since 11 Feb 2026 all online requests handled as an ETA;
+  //    work and residence visas)
+  //  https://www.gov.uk/foreign-travel-advice/mozambique/entry-requirements (FCDO, 20 Aug 2026: ETA about US$47, apply 5 working days ahead)
+  //  https://travel.gc.ca/destinations/mozambique (1 Dec 2026: 30 days, extendable once; 90 days a year)
+  // No official source confirms a visa on arrival or an eVisa fee. Transit returns "check" for visa nationals.
+  // =====================================================================
+  const MZ_FREE30 = S("AO CV LS MW MU NA SC SZ UG ZM ZW ST ZA");
+  const MZ_FREE90 = S("BW KE RW TZ");
+  const MZ_ETA = S("BE CA CN CI DK FI FR DE GH ID IE IL IT JP NL NO PT RU SA SN SG KR ES SE CH UA AE GB US");
+  const MZ_NOEV = S("PK BD ET NG NP SO");
+  const MZ_EV = "https://evisa.gov.mz";
+  const MZ_HC = "https://www.mozambiquehighcommission.org.uk/visa-section.html";
+
+  const MZ = {
+    id: "MZ", name: "Mozambique", flag: "🇲🇿", verified: "2026-12-05",
+    links: [
+      ["Mozambique eVisa and ETA (SENAMI, official)", MZ_EV],
+      ["Visas (Mozambique High Commission, London)", MZ_HC]
+    ],
+    evaluate(nat, ctx) {
+      const p = ctx.purpose;
+      const passport = "Valid at least 6 months, with 2 blank pages.";
+      const yf = item("Yellow fever certificate", "If you arrive from, or transit through, a country with yellow fever risk.");
+      const minors = "Children need a full birth certificate. A child travelling alone or with one parent needs a notarised consent letter translated into Portuguese.";
+      if (nat === "MZ") return { status: "citizen", summary: "Enter on your Mozambican passport." };
+      if (p === "work" || p === "study") return {
+        status: "permit",
+        summary: p === "work" ? "Work needs a work visa from a Mozambican embassy, with an employment contract approved by the Mozambican authorities." : "Study needs a student visa from a Mozambican embassy before you travel.",
+        auth: { name: p === "work" ? "Work visa" : "Student visa", fee: "Set by the embassy", time: "Varies", url: MZ_HC },
+        checklist: studyWork(p, passport, p === "work" ? [item("Criminal record and health certificate", "Notarised."), yf] : [yf])
+      };
+      if (MZ_FREE30.has(nat) || MZ_FREE90.has(nat)) return {
+        status: "free", ...(p === "transit" ? {} : { stay: MZ_FREE90.has(nat) ? "Up to 90 days" : "Up to 30 days" }),
+        summary: "No visa needed.", checklist: lightChecklist({ purpose: p, passport, extra: [yf] }), notes: [minors]
+      };
+      if (MZ_ETA.has(nat)) return {
+        status: "eta", stay: p === "transit" ? "Transit" : "Up to 30 days (extendable once by 30 days in Mozambique)",
+        auth: { name: "Electronic Travel Authorisation (ETA)", fee: "About US$47 (US$37 + MZN 650), paid online", time: "Apply at least 5 working days ahead", url: MZ_EV },
+        summary: "You don't need a visa, but you must get an ETA online before you travel and carry the printed approval letter.",
+        checklist: lightChecklist({ purpose: p, passport, auth: item("Printed ETA approval letter and payment receipt", "Show them at check-in and on arrival.", MZ_EV), extra: [yf] }),
+        notes: [minors, "Visa-free stays are capped at 90 days a year."]
+      };
+      if (p === "transit") return {
+        status: "check",
+        summary: "Mozambique has a 7-day transit visa, but we couldn't confirm whether you need it to change planes. Ask your airline.",
+        checklist: [common.passport(passport), common.ticket(), yf], links: [["Visas (official)", MZ_EV]]
+      };
+      if (MZ_NOEV.has(nat)) return {
+        status: "visa", stay: "As on your visa",
+        auth: { name: p === "business" ? "Business visa" : "Tourist visa", fee: "Set by the embassy", time: "Apply well ahead", url: MZ_HC },
+        summary: "Your nationality can't use the eVisa. Apply for a visa at a Mozambican embassy or high commission before you travel.",
+        checklist: visitorChecklist({ purpose: p, passport: "Valid at least 6 months, with 3 blank pages.", extra: [yf] }), notes: [minors]
+      };
+      return {
+        status: "evisa", stay: "Up to 90 days, as on your eVisa",
+        auth: { name: p === "business" ? "Business eVisa" : "Tourist eVisa", fee: "Shown when you apply", time: "About 5 working days after payment", url: MZ_EV },
+        summary: "Apply online for an eVisa before you travel. It can't be changed: a new travel date needs a new eVisa.",
+        checklist: visitorChecklist({ purpose: p, passport, photo: false, extra: [item("Printed eVisa", "", MZ_EV), yf] }), notes: [minors]
+      };
+    }
+  };
+
+  // =====================================================================
+  // MYANMAR
+  // Sources (checked 2026-12-05):
+  //  https://tourism.gov.mm/en/e-visa (Ministry of Hotels and Tourism: tourist eVisa nationalities; ASEAN exemptions)
+  //  https://tourism.gov.mm/de/information-pages/visa-on-arrival (US$50 visa on arrival, 30 days; China and India by air; Japan,
+  //    Korea and Macao; periods shown end in 2026)
+  //  https://myanmarcgla.org/index.php/visa/e-visa (Consulate-General Los Angeles: tourist eVisa US$50 / 28 days; business US$70 / 70 days)
+  //  https://www.kln.gov.my/web/mmr_yangon/travel_advisory (Malaysian Embassy: Malaysia visa-free 14 days from 1 Oct 2025)
+  //  https://memanila.org/index.php/en/visa/visa-information (embassy visa types: education, employment, transit 24 h)
+  //  https://www.gov.uk/foreign-travel-advice/myanmar/entry-requirements (FCDO, 4 Aug 2026: no visa on arrival for UK, 6-month passport)
+  //  https://travel.state.gov/content/travel/en/international-travel/International-Travel-Country-Information-Pages/Burma.html (Do not travel)
+  // Vietnam: 30 days (tourism.gov.mm) vs 14 days (older embassy list), so 14 days is shown. The visa-on-arrival renewals to 2027
+  // are only in news reports, so those nationalities are shown the eVisa with a note. Business eVisa eligibility and transit return "check".
+  // =====================================================================
+  const MM_FREE14 = S("BN KH ID LA PH TH VN MY");
+  const MM_EV = S("AL DZ AR AU AT BD BY BE BT BO BA BR BN BG KH CM CA CL CN CO CR CI HR CY CZ DK EC EG ER EE FJ FI FR GE DE GH GR GT GN HU IS IN ID IE IL IT JM JP JO KZ KE KP KR KW KG LA LV LT LU MY MV MT MU MX MC MN MA NP NL NZ NO PK PA PE PH PL PT QA RO RU SA RS SG SK SI ZA ES LK SE CH TH TR UG UA GB US UY UZ VE VN TW HK MO");
+  const MM_VOA = S("CN IN JP KR MO");
+  const MM_EVURL = "https://evisa.moip.gov.mm";
+  const MM_WARN = "Several governments, including the US and Australia, advise against all travel to Myanmar because of armed conflict and the risk of arbitrary detention.";
+
+  const MM = {
+    id: "MM", name: "Myanmar (Burma)", flag: "🇲🇲", verified: "2026-12-05",
+    links: [
+      ["Myanmar eVisa (Ministry of Immigration, official)", MM_EVURL],
+      ["eVisa nationalities (Ministry of Hotels and Tourism)", "https://tourism.gov.mm/en/e-visa"]
+    ],
+    evaluate(nat, ctx) {
+      const p = ctx.purpose;
+      const passport = "Valid at least 6 months after you arrive, with a blank page.";
+      const notes = ["You must stay in licensed hotels or guesthouses.", "Use only evisa.moip.gov.mm: fake eVisa sites are common."];
+      if (nat === "MM") return { status: "citizen", summary: "Enter on your Myanmar passport. Myanmar doesn't recognise dual nationality." };
+      if (p === "work" || p === "study") return {
+        status: "permit",
+        summary: p === "work" ? "Work needs an employment visa from a Myanmar embassy, with a recommendation from a government agency." : "Study needs an education visa from a Myanmar embassy, with an acceptance letter and a Ministry of Education recommendation.",
+        auth: { name: p === "work" ? "Employment visa" : "Education visa", fee: "Set by the embassy", time: "70 days, extendable", url: "https://memanila.org/index.php/en/visa/visa-information" },
+        checklist: studyWork(p, passport), warn: [MM_WARN]
+      };
+      if (p === "transit") return {
+        status: "check",
+        summary: "Embassies issue a 24-hour transit visa, but we couldn't confirm whether you need one to change planes. Ask your airline.",
+        checklist: [common.passport(passport), common.ticket()], links: [["Myanmar eVisa (official)", MM_EVURL]], warn: [MM_WARN]
+      };
+      if ((MM_FREE14.has(nat) || nat === "SG") && p !== "business") return {
+        status: "free", stay: nat === "SG" ? "Up to 30 days" : "Up to 14 days",
+        summary: "No visa needed for a tourist visit." + (nat === "SG" ? "" : " Enter and leave through Yangon, Mandalay or Nay Pyi Taw airport."),
+        checklist: lightChecklist({ purpose: p, passport }), warn: [MM_WARN], notes
+      };
+      if (p === "business") return {
+        status: "check",
+        summary: "There's a business eVisa (US$70, 70 days) and embassy business visas, which need sponsorship by a registered Myanmar company. We couldn't confirm which nationalities can use the business eVisa: check on the official portal.",
+        checklist: [common.passport(passport), common.business()], links: [["Myanmar eVisa (official)", MM_EVURL]], warn: [MM_WARN]
+      };
+      if (MM_EV.has(nat)) return {
+        status: "evisa", stay: "Up to 28 days (single entry)",
+        auth: { name: "Tourist eVisa", fee: "US$50 (express US$56)", time: "Up to 3 working days (express 24 hours)", url: MM_EVURL },
+        summary: "Apply online for an eVisa before you travel. Enter through Yangon, Mandalay or Nay Pyi Taw airport (some land borders also accept it).",
+        checklist: lightChecklist({ purpose: p, passport, auth: item("Printed eVisa approval letter", "Valid 90 days from issue.", MM_EVURL) }),
+        warn: [MM_WARN],
+        notes: [...(MM_VOA.has(nat) ? ["A US$50 visa on arrival (30 days, by air) has also been available to your nationality. News reports say it was extended into 2027, but the official page hasn't been updated, so don't rely on it."] : []), ...notes]
+      };
+      return {
+        status: "visa", stay: "As on your visa",
+        auth: { name: "Tourist visa", fee: "Set by the embassy", time: "Apply well ahead", url: MM_EVURL },
+        summary: "Your nationality can't use the eVisa. Apply for a visa at a Myanmar embassy or consulate.",
+        checklist: visitorChecklist({ purpose: p, passport }), warn: [MM_WARN], notes
+      };
+    }
+  };
+
+  // =====================================================================
+  // NAMIBIA
+  // Sources (checked 2026-12-05):
+  //  https://eservices.mhaiss.gov.na/form/FactSheetVisaRequirementstoNamibia.pdf (MHAISS fact sheet v4, 28 May 2025: exempt list, fees
+  //    N$1,200 African / N$1,600 others, children 6-11 half, under 6 free; others need an e-visa before travel; 6 months + 3 blank pages)
+  //  https://eservices.mhaiss.gov.na/visaonarrival (official visa-on-arrival / e-visa portal and current list)
+  //  https://mha.gov.na/countries-exempted (90 days a calendar year) ; https://mha.gov.na/all-permits-general-information (permits)
+  //  https://www.gov.uk/foreign-travel-advice/namibia/entry-requirements (FCDO: N$1,600, up to 90 days)
+  //  https://travel.gc.ca/destinations/namibia
+  // A rise of the manual visa-on-arrival fee to N$2,000 was announced but not gazetted. Transit returns "check" for visa nationals.
+  // =====================================================================
+  const NA_FREE = S("AO BW BR CU SZ HK ID JM KE LS MO MW MY MU MZ RU SC SG ZA TZ ZM ZW");
+  const NA_VOA = S("BJ BF BI CV CM CF TD KM CI DJ GQ ER GA GM GH GN GW LR MG MR NE RW ST SL TG TN UG AR BG KH CL HR CZ EC EE GR HU IL LV LT MX NI PY PE PL RO SK KR VA VE VN TH TR AE UY AM AU AT AZ BY BE CA DK FI FR DE IS IE IT JP KZ KG LI LU MD NL NZ NO PT ES SE CH TJ TM UA GB US UZ AD AG BS BB MC MN ME PS PA SI BO BN CY GE GD HT KI MV VC KN LC SR MK TO TT VU DO");
+  const NA_PORTAL = "https://eservices.mhaiss.gov.na/visaonarrival";
+
+  const NA = {
+    id: "NA", name: "Namibia", flag: "🇳🇦", verified: "2026-12-05",
+    links: [
+      ["Visa on arrival and e-visa (MHAISS, official)", NA_PORTAL],
+      ["Visa requirements fact sheet (MHAISS)", "https://eservices.mhaiss.gov.na/form/FactSheetVisaRequirementstoNamibia.pdf"]
+    ],
+    evaluate(nat, ctx) {
+      const p = ctx.purpose;
+      const passport = "Valid at least 6 months, with 3 blank pages.";
+      const yf = item("Yellow fever certificate", "If you arrive from, or transit through, a yellow fever country. Report to Port Health first.");
+      const minors = "Children need an unabridged birth certificate, and a consent affidavit if not travelling with both parents.";
+      const fee = (AFRICA.has(nat) ? "N$1,200" : "N$1,600") + " (age 6 to 11: half; under 6: free)";
+      if (nat === "NA") return { status: "citizen", summary: "Enter on your Namibian passport." };
+      if (p === "work" || p === "study") return {
+        status: "permit",
+        summary: p === "work" ? "Work needs an employment permit (or a short-term employment permit) from the Ministry of Home Affairs before you start." : "Study needs a students' permit from the Ministry of Home Affairs before you start.",
+        auth: { name: p === "work" ? "Employment permit" : "Students' permit", fee: p === "work" ? "N$2,600 a year" : "N$1,600 a year (tertiary N$2,200)", time: "Varies", url: "https://mha.gov.na/all-permits-general-information" },
+        checklist: studyWork(p, passport, [yf])
+      };
+      if (NA_FREE.has(nat)) return {
+        status: "free", ...(p === "transit" ? {} : { stay: "Up to 90 days a calendar year" }),
+        summary: "No visa needed.", checklist: lightChecklist({ purpose: p, passport, extra: [yf] }), notes: [minors, "Check that your entry stamp shows the right dates."]
+      };
+      if (p === "transit") return {
+        status: "check",
+        summary: "We couldn't find official transit rules for Namibia. Ask your airline. If you route through South Africa, its rules apply there.",
+        checklist: [common.passport(passport), common.ticket(), yf], links: [["Visa portal (official)", NA_PORTAL]]
+      };
+      if (NA_VOA.has(nat)) return {
+        status: "voa", stay: "Up to 90 days (multiple entry)",
+        auth: { name: "Visa on arrival (or apply online in advance)", fee, time: "At the airport or border, or online before you travel", url: NA_PORTAL },
+        summary: "You can get a visa when you arrive, or apply online in advance, which the government recommends to avoid queues.",
+        checklist: lightChecklist({ purpose: p, passport, extra: [yf] }), notes: [minors, "Check that your entry stamp shows the right dates."]
+      };
+      return {
+        status: "evisa", stay: "Up to 90 days, for the dates on your visa",
+        auth: { name: "e-visa (holiday visa)", fee, time: "Apply online before you travel", url: NA_PORTAL },
+        summary: "You need an e-visa before you travel. Apply online from outside Namibia. It also serves as your arrival form.",
+        checklist: visitorChecklist({ purpose: p, passport, extra: [item("Printed e-visa", "Signed in front of the immigration officer.", NA_PORTAL), yf] }), notes: [minors]
+      };
+    }
+  };
+
+  // =====================================================================
+  // NAURU
+  // Sources (checked 2026-12-05):
+  //  https://pacliirms.austlii.edu.au/nr/legis/sub_leg/ia2014ir2014385 (Immigration Regulations 2014: visitor's visa before arrival,
+  //    reg 12; fee-exempt Schedule 3 nationals may apply on entry; transit within 3 hours not an entry, reg 3 and 21; 3-month passport)
+  //  https://pacliirms.austlii.edu.au/nr/other/NRGovGaz/2014/14.pdf (schedules; fees AUD 50 / 150 / 250)
+  //  https://pacliirms.austlii.edu.au/nr/other/NRGovGaz/2015/131.pdf (visa waiver: Russia, Spain) ; https://rms.paclii.org/nr/legis/sub_leg/ia2014ir2024s142024494.pdf
+  //    (China fee-exempt from 7 May 2024) ; https://pacliirms.paclii.org/nr/other/NRGovGaz/2019/199.pdf (Thailand)
+  //  https://paclii.org/nr/legis/sub_leg/ia2014ir2016465.pdf (Australia and NZ need a Nauruan sponsor)
+  //  http://www.nauru.gov.nr/about-nauru/visiting-nauru/visa-requirements.aspx ; https://www.gov.uk/foreign-travel-advice/nauru/entry-requirements (19 Mar 2026)
+  // Spain is in the 2015 waiver gazette but reportedly still needs a visa, so ES returns "check". Russia's waiver length isn't published.
+  // =====================================================================
+  const NR_FEEFREE = S("FM FJ IL KI MH PW PG WS SB TH TO TV VU CN");
+  const NR_GOV = "http://www.nauru.gov.nr/about-nauru/visiting-nauru/visa-requirements.aspx";
+  const NR_REGS = "https://pacliirms.austlii.edu.au/nr/legis/sub_leg/ia2014ir2014385";
+
+  const NR = {
+    id: "NR", name: "Nauru", flag: "🇳🇷", verified: "2026-12-05",
+    links: [
+      ["Visa requirements (Government of Nauru)", NR_GOV],
+      ["Immigration Regulations 2014", NR_REGS]
+    ],
+    evaluate(nat, ctx) {
+      const p = ctx.purpose;
+      const passport = "Valid at least 3 months after you arrive.";
+      const notes = ["Officials keep your passport on arrival and return it the same day or the next morning.", "Most flights go through Brisbane: check Australia's transit rules."];
+      if (nat === "NR") return { status: "citizen", summary: "Enter on your Nauruan passport." };
+      if (p === "transit") return {
+        status: "free",
+        summary: "No visa needed if your onward flight leaves within 3 hours and you stay in the airport's restricted area. Otherwise you need a visitor's visa.",
+        checklist: [common.passport(passport), item("Onward boarding pass", "Departing within 3 hours.")], notes: [notes[1]]
+      };
+      if (p === "work" || p === "study") return {
+        status: "permit",
+        summary: p === "work" ? "Work needs an employment visa (up to 2 years), sponsored by your employer in Nauru." : "There's no student visa: study needs a business visa (education sub-class).",
+        auth: { name: p === "work" ? "Employment visa" : "Business visa (education)", fee: p === "work" ? "AUD 100 to 400" : "AUD 50 (3 months) or AUD 100 (12 months), plus AUD 50 processing", time: "Apply by email before you travel", url: NR_REGS },
+        checklist: studyWork(p, passport), notes
+      };
+      if (nat === "RU") return {
+        status: "free", stay: "As set by the visa waiver agreement",
+        summary: "No visa needed (visa waiver agreement).", checklist: lightChecklist({ purpose: p, passport }), notes
+      };
+      if (nat === "ES") return {
+        status: "check",
+        summary: "Nauru's 2015 gazette lists Spain as a visa waiver country, but Spain's own advice reportedly says a visa is needed. Ask Nauru Immigration before you travel.",
+        checklist: [common.passport(passport)], links: [["Visa requirements (official)", NR_GOV]]
+      };
+      if (NR_FEEFREE.has(nat) && p !== "business") return {
+        status: "voa", stay: "Up to 3 months (single entry)",
+        auth: { name: "Visitor's visa (free)", fee: "Free", time: "Can be applied for on arrival", url: NR_GOV },
+        summary: "You still need a visitor's visa, but it's free and you can apply for it when you arrive.",
+        checklist: lightChecklist({ purpose: p, passport }), notes
+      };
+      const sponsor = nat === "AU" || nat === "NZ";
+      return {
+        status: "visa", stay: "Up to 3 months (single entry)",
+        auth: { name: p === "business" ? "Business visa" : "Visitor's visa", fee: p === "business" ? "Set by the regulations (from AUD 50)" : (NR_FEEFREE.has(nat) ? "Free" : "AUD 50 (1 month), 150 (2 months) or 250 (3 months)"), time: "Apply by email before you travel", url: NR_GOV },
+        summary: "You need a visa before you travel. Email the application form and a scan of your passport to Nauru Immigration." + (sponsor ? " Australian and New Zealand citizens also need a sponsorship letter from a Nauruan citizen living in Nauru." : ""),
+        checklist: visitorChecklist({ purpose: p, passport, extra: sponsor ? [item("Sponsorship letter", "From a Nauruan citizen living in Nauru.")] : [] }), notes
+      };
+    }
+  };
+
+  // =====================================================================
+  // NICARAGUA
+  // Sources (checked 2026-12-05):
+  //  https://www.mint.gob.ni/migracion/disposicion-n-002-2026-cambio-de-categorias-migratorias-de-visa-para-ingresar-a-nicaragua/
+  //    (Disposición Administrativa 002-2026, in force 16 Feb 2026: 69 "libre visado" nationalities and 128 "visa consultada";
+  //    category B abolished. The page couldn't be loaded; its lists were read from media reproducing the text, and the
+  //    "visa consultada" list from a copy matching the official count of 128)
+  //  https://portales.sre.gob.mx/guiadeviaje/103-ficha-de-paises/384-nicaragua (Mexico SRE: visa consultada online, from 16 Feb 2026)
+  //  https://www.gov.uk/foreign-travel-advice/nicaragua/entry-requirements (FCDO, 26 Nov 2026: 90 days across CA-4, US$10 tourist card)
+  //  https://travel.gc.ca/destinations/nicaragua (4 Dec 2026: 6-month passport, residency visa for work/study)
+  //  https://travel.state.gov/content/travel/en/international-travel/International-Travel-Country-Information-Pages/Nicaragua.html
+  // Nationalities on neither list (e.g. TW, MO, XK, SS) return "check". Transit for visa nationals returns "check".
+  // =====================================================================
+  const NI_A = S("AL DE AO SA DZ AR AU AT BH BY BE BZ BO BR BN BG CA QA CL CY CR DK DM EC SV ES US RU PH FI FR GR GT HN HU IE SB IL IT JP KZ KW LV LU MY MT MD NO HK NL PS PA PY PL PT GB CZ KR DO RO VA SG ZA SE CH TR UY");
+  const NI_C = S("AF AD AG AM AZ BS BD BB BJ BA BW BF BI BT CV KH CM TD CN CO KM CG CD KP CI HR CU DJ EG ER SK SI EE SZ ET FJ GA GM GE GH GD GN GW GQ GY HT IN ID IQ IR IS MH MU JM JO KE KG KI LA LS LB LR LY LI LT MK MG MW MV ML MA MR MX FM MC MN ME MZ MM NA NR NP NE NG NZ OM PK PW PG PE RW CF WS KN SM VC LC ST SN RS SC SL SY SO LK SD SR TH TZ TJ TL TG TO TT TN TM TV UA AE UG UZ VU VE VN YE ZM ZW");
+  const NI_VC = "https://tramitesconsulares.mint.gob.ni";
+  const NI_DISP = "https://www.mint.gob.ni/migracion/disposicion-n-002-2026-cambio-de-categorias-migratorias-de-visa-para-ingresar-a-nicaragua/";
+
+  const NI = {
+    id: "NI", name: "Nicaragua", flag: "🇳🇮", verified: "2026-12-05",
+    links: [
+      ["Visa categories, Disposición 002-2026 (Ministry of the Interior)", NI_DISP],
+      ["Visa consultada application (official)", NI_VC],
+      ["Entry requirements (UK FCDO)", "https://www.gov.uk/foreign-travel-advice/nicaragua/entry-requirements"]
+    ],
+    evaluate(nat, ctx) {
+      const p = ctx.purpose;
+      const passport = "Valid at least 6 months after you arrive.";
+      const notes = ["A departure tax (about US$35 to US$42) is usually included in your air ticket.", "Nicaragua no longer recognises dual nationality in most cases (since January 2026)."];
+      if (nat === "NI") return { status: "citizen", summary: "Enter on your Nicaraguan passport." };
+      if (p === "work" || p === "study") return {
+        status: "permit",
+        summary: "Work or study needs a temporary residence visa from the Directorate General of Migration (DGME). Canada also advises sending a pre-registration form to the Ministry of the Interior at least 7 days before you travel.",
+        auth: { name: "Temporary residence visa", fee: "Set by the DGME", time: "Varies", url: "https://travel.gc.ca/destinations/nicaragua" },
+        checklist: studyWork(p, passport)
+      };
+      if (NI_A.has(nat)) return {
+        status: "free", ...(p === "transit" ? {} : { stay: "Up to 90 days (shared with Guatemala, El Salvador and Honduras)" }),
+        summary: "No visa needed. You buy a US$10 tourist card in cash when you arrive.",
+        checklist: lightChecklist({ purpose: p, passport, extra: [item("US$10 in cash", "For the tourist card.")] }),
+        warn: ["Several governments warn that Nicaraguan authorities may refuse entry without explanation."], notes
+      };
+      if (!NI_C.has(nat)) return {
+        status: "check",
+        summary: "Your nationality isn't on either list in Nicaragua's 2026 visa rules. Ask a Nicaraguan embassy before you travel.",
+        checklist: [common.passport(passport)], links: [["Visa categories (official)", NI_DISP]]
+      };
+      if (p === "transit") return {
+        status: "check",
+        summary: "We couldn't confirm Nicaragua's transit rules for your nationality. Ask your airline or a Nicaraguan consulate.",
+        checklist: [common.passport(passport), common.ticket()], links: [["Visa categories (official)", NI_DISP]]
+      };
+      return {
+        status: "visa", stay: "As approved",
+        auth: { name: "Visa consultada (prior approval)", fee: ["MX", "CU"].includes(nat) ? "Free" : "Payment link sent after review", time: "About 30 days; valid 30 days from approval", url: NI_VC },
+        summary: "You need a \"visa consultada\": the Directorate General of Migration must approve it before you travel. Apply online or through a Nicaraguan consulate. It can't be issued on arrival. A visa from another country doesn't exempt you.",
+        checklist: visitorChecklist({ purpose: p, passport, extra: [item("Police certificate", "May be requested."), item("Invitation letter", "If someone in Nicaragua is hosting you.")] }),
+        notes
+      };
+    }
+  };
+
   // ---------- Engine ----------
   const DESTINATIONS = [US, CA, GB, FR, DE, IT, ES, NL, PT, GR, CH, AU, JP, AE, MX, BH, IN, TH, IE, NZ, TR, SG, KR, CN, SA,
     BR, AT, BE, CZ, PL, HU, HR, DK, SE, NO,
@@ -7639,7 +8280,8 @@
     KM, CD, CG, CI, DJ, DM, EC, SV, GQ, ER,
     SZ, ET, FJ, GA, GM, GH, GD, GT, GN, GW,
     GY, HT, VA, HN, IR, IQ, KI, XK, KG, LA,
-    LB, LS, LR, LY, MG, MW, ML, MH, MR, MU];
+    LB, LS, LR, LY, MG, MW, ML, MH, MR, MU,
+    FM, MD, MC, MN, ME, MZ, MM, NA, NR, NI];
 
   function evaluateTrip({ nationalities, destination, purpose, docs }) {
     const dest = DESTINATIONS.find((d) => d.id === destination);
