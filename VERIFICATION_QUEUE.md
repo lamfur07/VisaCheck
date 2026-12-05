@@ -175,16 +175,16 @@ When a country is verified and merged, tick it and add the date. The 15 already 
 
 ## Batch 14
 
-- [ ] FM Micronesia
-- [ ] MD Moldova
-- [ ] MC Monaco
-- [ ] MN Mongolia
-- [ ] ME Montenegro
-- [ ] MZ Mozambique
-- [ ] MM Myanmar (Burma)
-- [ ] NA Namibia
-- [ ] NR Nauru
-- [ ] NI Nicaragua
+- [x] FM Micronesia (2026-12-05)
+- [x] MD Moldova (2026-12-05)
+- [x] MC Monaco (2026-12-05)
+- [x] MN Mongolia (2026-12-05)
+- [x] ME Montenegro (2026-12-05)
+- [x] MZ Mozambique (2026-12-05)
+- [x] MM Myanmar (Burma) (2026-12-05)
+- [x] NA Namibia (2026-12-05)
+- [x] NR Nauru (2026-12-05)
+- [x] NI Nicaragua (2026-12-05)
 
 ## Batch 15
 
