@@ -8268,6 +8268,687 @@
   };
 
   // ---------- Engine ----------
+  // ---------- Batch 15 shared groups ----------
+  const B15_EU = S("AT BE BG HR CY CZ DK EE FI FR DE GR HU IE IT LV LT LU MT NL PL PT RO SK SI ES SE");
+
+  // =====================================================================
+  // NIGER
+  // Sources (checked 2026-12-06):
+  //  https://embassyofniger-usa.org/?p=694 (Embassy of Niger, Washington: visa types incl. student and transit, US$155;
+  //    visas for US citizens suspended "until further notice" from 28 Aug 2025) ; https://embassyofniger-usa.ne/ (notice 18 Nov 2025)
+  //  https://www.ecowas.int/wp-content/uploads/2025/01/FINAL_Press-Statement-_-ECOWAS-_-Withdrawal-BURKINA_MALI_NIGER.pdf
+  //    (29 Jan 2025: visa-free movement between ECOWAS and BF/ML/NE continues "until further notice")
+  //  https://www.diplomatie.gouv.fr/fr/information-par-pays/niger/conseils-aux-voyageurs-entree-sejour (10 Nov 2026: no visa on
+  //    arrival at the airport, passport 6 months)
+  //  https://www.gov.uk/foreign-travel-advice/niger/entry-requirements (FCDO, 23 Oct 2026: UK applicants use the embassy in Geneva;
+  //    yellow fever mandatory) ; https://travel.gc.ca/destinations/niger (15 Oct 2026: 6-month passport)
+  // No Niger government immigration site was found online. There's no eVisa. Transit rules, the ECOWAS maximum stay, and
+  // work/residence permits couldn't be confirmed officially.
+  // =====================================================================
+  const NE_FREE = union(ECOWAS, S("BF ML"));
+  const NE_EMB = "https://embassyofniger-usa.org/?p=694";
+  const NE_WARN = "Most governments advise against all travel to Niger. Passports are sometimes held for days during security checks.";
+
+  const NE = {
+    id: "NE", name: "Niger", flag: "🇳🇪", verified: "2026-12-06",
+    links: [
+      ["Visas (Embassy of Niger, Washington)", NE_EMB],
+      ["Entry requirements (UK FCDO)", "https://www.gov.uk/foreign-travel-advice/niger/entry-requirements"]
+    ],
+    evaluate(nat, ctx) {
+      const p = ctx.purpose;
+      const passport = "Valid at least 6 months (Canada and France say 6 months; the UK says for your whole stay).";
+      const yf = item("Yellow fever certificate", "Required for every traveller.");
+      if (nat === "NE") return { status: "citizen", summary: "Enter on your Nigerien passport or ID card." };
+      if (nat === "US") return {
+        status: "banned",
+        summary: "Niger's embassy in Washington suspended visas for US citizens from 28 August 2025 \"until further notice\". News reports from December 2025 describe a wider entry ban, which we couldn't confirm officially.",
+        checklist: [common.passport(passport), yf], links: [["Embassy of Niger, Washington", NE_EMB]], warn: [NE_WARN]
+      };
+      if (NE_FREE.has(nat)) {
+        if (p === "work" || p === "study") return {
+          status: "check",
+          summary: "You can enter without a visa (ECOWAS free movement continues after Niger left ECOWAS), but we couldn't find official rules on residence for " + (p === "work" ? "work" : "study") + ". Ask a Nigerien embassy.",
+          checklist: [common.passport(passport), yf], links: [["Embassy of Niger, Washington", NE_EMB]], warn: [NE_WARN]
+        };
+        return {
+          status: "free", ...(p === "transit" ? {} : { stay: "Not published (usually 90 days under ECOWAS rules)" }),
+          summary: "No visa needed. Niger left ECOWAS in January 2025, but visa-free movement continues \"until further notice\".",
+          checklist: lightChecklist({ purpose: p, passport: "Passport or national ID card, valid for your whole stay.", extra: [yf] }), warn: [NE_WARN]
+        };
+      }
+      if (p === "transit") return {
+        status: "check",
+        summary: "We couldn't find official airside transit rules for Niger. A transit visa exists at Nigerien embassies. Ask your airline.",
+        checklist: [common.passport(passport), common.ticket(), yf], links: [["Embassy of Niger, Washington", NE_EMB]], warn: [NE_WARN]
+      };
+      if (p === "work") return {
+        status: "check",
+        summary: "You need a visa before you travel. We couldn't find an official page on Niger's work and residence permits. Ask a Nigerien embassy.",
+        checklist: studyWork(p, passport, [yf]), links: [["Embassy of Niger, Washington", NE_EMB]], warn: [NE_WARN]
+      };
+      const geneva = S("GB DE IT NL BE").has(nat);
+      return {
+        status: p === "study" ? "permit" : "visa", stay: "As on your visa",
+        auth: { name: p === "study" ? "Student visa" : (p === "business" ? "Business visa" : "Tourist visa"), fee: "US$155 at the Washington embassy (France quotes €90 single, €150 multiple)", time: "Apply well ahead", url: NE_EMB },
+        summary: "You need a visa from a Nigerien embassy before you travel. There's no eVisa and no visa on arrival at the airport."
+          + (p === "study" ? " Bring an admission letter from a school in Niger and proof of accommodation and funds." : "")
+          + (geneva ? (nat === "GB" ? " The UK government says British applicants should use Niger's embassy in Geneva." : " Since August 2025 your nationality can reportedly apply only at Niger's embassies in Geneva, Ankara or Moscow.") : ""),
+        checklist: p === "study" ? studyWork(p, passport, [yf, common.photo()]) : visitorChecklist({ purpose: p, passport, extra: [yf, item("Invitation letter or tour agency contract", "For tourism, the embassy asks for one of these.")] }),
+        warn: [NE_WARN]
+      };
+    }
+  };
+
+  // =====================================================================
+  // NIGERIA
+  // Sources (checked 2026-12-06):
+  //  https://immigration.gov.ng/tourism-visa/ (NIS, 30 Mar 2025: F5A tourism e-Visa for all nationalities except ECOWAS and
+  //    waiver countries; 6-month passport) ; https://immigration.gov.ng/nigerian-visa/ (visa classes)
+  //  https://immigration.gov.ng/wp-content/uploads/2026/04/SERVICE-LEVEL-AGREEMENT-2026_.pdf (NIS SLA, Apr 2026: e-Visa 48 hours,
+  //    90-day validity, 30-day single stay; fee table)
+  //  https://immigration.gov.ng/visaclass/transit-without-visa-f3a/ (TWOV within 48 hours; "some nationalities may still need a transit visa")
+  //  https://immigration.gov.ng/info-center/student-visa-r7a/ ; https://immigration.gov.ng/info-center/category/temporary-residence-visa-trv/
+  //  https://rwandainnigeria.gov.rw/actualites/info-details/nigeria-implements-30-day-visa-free-entry-for-rwandan-nationals (16 May 2026)
+  //  https://www.ecowas.int/wp-content/uploads/2025/01/FINAL_Press-Statement-_-ECOWAS-_-Withdrawal-BURKINA_MALI_NIGER.pdf
+  //  https://lecard.immigration.gov.ng (landing/exit card, mandatory since 1 May 2025)
+  //  https://www.gov.uk/foreign-travel-advice/nigeria/entry-requirements (FCDO, Nov 2026: no visa on arrival) ; travel.gc.ca (21 Oct 2026)
+  // The e-Visa portal is JavaScript-only. Cameroon and Chad waivers are reported only by news, so they return "check".
+  // The transit visa list isn't published, so non-ECOWAS transit returns "check".
+  // =====================================================================
+  const NG_FREE = union(ECOWAS, S("BF ML NE"));
+  const NG_EV = "https://evisa.immigration.gov.ng/";
+  const NG_FEE = { US: "US$160", GB: "US$193 single entry", CN: "US$64", IN: "US$253" };
+
+  const NG = {
+    id: "NG", name: "Nigeria", flag: "🇳🇬", verified: "2026-12-06",
+    links: [
+      ["Nigeria e-Visa (official)", NG_EV],
+      ["Tourism visa F5A (Nigeria Immigration Service)", "https://immigration.gov.ng/tourism-visa/"],
+      ["Landing and exit card (official)", "https://lecard.immigration.gov.ng"]
+    ],
+    evaluate(nat, ctx) {
+      const p = ctx.purpose;
+      const passport = "Valid at least 6 months, with blank pages.";
+      const yf = item("Yellow fever certificate", "Required for travellers from every country.");
+      const card = item("Online landing card", "Mandatory for everyone since 1 May 2025. Fill it in before you arrive.", "https://lecard.immigration.gov.ng");
+      if (nat === "NG") return { status: "citizen", summary: "Enter on your Nigerian passport. Nigerian dual nationals may be asked to use it." };
+      if (NG_FREE.has(nat) && p !== "work" && p !== "study") return {
+        status: "free", ...(p === "transit" ? {} : { stay: "Up to 90 days" }),
+        summary: "No visa needed under ECOWAS free movement." + (AES.has(nat) ? " Your country left ECOWAS in 2025, but ECOWAS asked members to keep visa-free entry until further notice." : ""),
+        checklist: lightChecklist({ purpose: p, passport: "Passport or ECOWAS travel document.", extra: [yf, card] })
+      };
+      if (nat === "RW" && p !== "work" && p !== "study") return {
+        status: "free", ...(p === "transit" ? {} : { stay: "Up to 30 days" }),
+        summary: "No visa needed. Nigeria introduced 30-day visa-free entry for Rwandans in May 2026.",
+        checklist: lightChecklist({ purpose: p, passport, extra: [yf, card] })
+      };
+      if (p === "study" || p === "work") return {
+        status: "permit",
+        summary: p === "study" ? "Study needs a Student Visa (R7A) from a Nigerian embassy. After you arrive, you regularise it into a 2-year permit and get a CERPAC card." : "Work needs a Subject to Regularisation (STR) visa. Your employer first gets an expatriate quota from the Ministry of Interior. In Nigeria you regularise it and get a CERPAC residence card.",
+        auth: { name: p === "study" ? "Student Visa (R7A) + CERPAC" : "STR visa + CERPAC", fee: NG_FEE[nat] && p === "work" ? { US: "US$270", GB: "US$1,053", CN: "US$64", IN: "US$253" }[nat] + " for the visa; CERPAC extra" : "Varies by nationality; CERPAC extra", time: "About 10 days after enrolment", url: p === "study" ? "https://immigration.gov.ng/info-center/student-visa-r7a/" : "https://immigration.gov.ng/info-center/category/temporary-residence-visa-trv/" },
+        checklist: studyWork(p, passport, [yf]),
+        notes: NG_FREE.has(nat) ? ["As an ECOWAS citizen you can enter without a visa. Ask the Nigeria Immigration Service about residence for " + p + "."] : undefined
+      };
+      if (nat === "CM" || nat === "TD") return {
+        status: "check",
+        summary: "News reports say your nationality has a visa-abolition agreement with Nigeria, but we couldn't confirm it on an official page. Check with the Nigeria Immigration Service.",
+        checklist: [common.passport(passport), yf], links: [["Nigeria Immigration Service", "https://immigration.gov.ng/nigerian-visa/"]]
+      };
+      if (p === "transit") return {
+        status: "check",
+        summary: "You can usually change planes without a visa if you stay airside and leave within 48 hours (Transit Without Visa, F3A). The Immigration Service says some nationalities still need a transit visa but doesn't list them. Ask your airline.",
+        checklist: [common.passport(passport), item("Onward ticket leaving within 48 hours", ""), yf],
+        links: [["Transit Without Visa (NIS)", "https://immigration.gov.ng/visaclass/transit-without-visa-f3a/"]]
+      };
+      return {
+        status: "evisa", stay: "Up to 30 days (single entry)",
+        auth: { name: p === "business" ? "Business e-Visa (F4A)" : "Tourism e-Visa (F5A)", fee: NG_FEE[nat] || "Depends on nationality (shown when you apply)", time: "About 48 hours", url: NG_EV },
+        summary: "Apply online for an e-Visa before you travel. Nigeria ended visa on arrival in May 2025. Use only the official immigration.gov.ng portal: fake e-Visa sites exist.",
+        checklist: lightChecklist({ purpose: p, passport, auth: item("e-Visa approval", "Emailed to you. Valid 90 days from issue; it can't be extended.", NG_EV),
+          extra: [common.photo(), item("Bank statement", "The last 6 months."), yf, card] }),
+        notes: ["A health declaration form may also be required before travel."]
+      };
+    }
+  };
+
+  // =====================================================================
+  // NORTH KOREA (DPRK)
+  // Sources (checked 2026-12-06):
+  //  https://www.govinfo.gov/content/pkg/FR-2026-07-20/html/2026-14601.htm (Federal Register 2026-14601: US passports invalid for
+  //    travel to, in or through the DPRK from 1 Sep 2026 to 31 Aug 2027 without special validation)
+  //  https://travel.state.gov/content/passports/en/country/korea-north.html (special validation, 22 CFR 51.64)
+  //  https://www.law.go.kr/LSW/eng/engLsInfoR.do?lsiSeq=283463 (Inter-Korean Exchange and Cooperation Act Enforcement Decree:
+  //    South Korean citizens need a Ministry of Unification certificate of visit)
+  //  https://www.kdmid.ru/docs/dprk/information-about-the-country/ (Russian MFA: ordinary passports need a visa; Rason entry certificates)
+  //  https://travel.gc.ca/destinations/north-korea (15 Oct 2026: avoid all travel; all visas arranged in advance with Pyongyang's
+  //    approval; guides at all times; 6-month passport)
+  //  https://www.gov.uk/foreign-travel-advice/north-korea (FCDO: all but essential travel; organised tours; 24-hour registration)
+  // No visa-free arrangement for ordinary passports could be found. There's no eVisa and no official DPRK immigration site.
+  // Whether tourism is open to nationalities other than Russia comes only from tour operators and news.
+  // =====================================================================
+  const KP_WARN = "Tourism has been very limited since 2020. Tour operators report that in 2026 it's open mainly to Russian citizens. Visitors have been arbitrarily detained.";
+
+  const KP = {
+    id: "KP", name: "North Korea", flag: "🇰🇵", verified: "2026-12-06",
+    links: [
+      ["Travel advice (Government of Canada)", "https://travel.gc.ca/destinations/north-korea"],
+      ["Travel advice (UK FCDO)", "https://www.gov.uk/foreign-travel-advice/north-korea"]
+    ],
+    evaluate(nat, ctx) {
+      const p = ctx.purpose;
+      const passport = "Valid at least 6 months after you leave (Canada's advice; other governments vary).";
+      if (nat === "KP") return { status: "citizen", summary: "Enter on your DPRK passport." };
+      if (nat === "US") return {
+        status: "banned",
+        summary: "US passports are invalid for travel to, in or through North Korea until at least 31 August 2027, unless the State Department grants a special validation (very rarely). Using a US passport without one is a federal offence.",
+        checklist: [item("US passport special validation", "Apply at a US embassy or consulate. Granted only in the US national interest.", "https://travel.state.gov/content/passports/en/country/korea-north.html")],
+        links: [["Federal Register notice 2026-14601", "https://www.govinfo.gov/content/pkg/FR-2026-07-20/html/2026-14601.htm"]]
+      };
+      if (nat === "KR") return {
+        status: "banned",
+        summary: "South Korean citizens need prior approval from the Ministry of Unification (a certificate of visit) to go to North Korea. Tourist visits aren't approved, and direct travel across the border isn't allowed.",
+        checklist: [item("Ministry of Unification certificate of visit", "Apply at least 7 days before.", "https://www.law.go.kr/LSW/eng/engLsInfoR.do?lsiSeq=283463")]
+      };
+      if (p === "transit") return {
+        status: "check",
+        summary: "We couldn't find official transit rules for North Korea. Most routes go through China, so you'll also need Chinese entry permission.",
+        checklist: [common.passport(passport)], links: [["Travel advice (Canada)", "https://travel.gc.ca/destinations/north-korea"]], warn: [KP_WARN]
+      };
+      if (p === "work" || p === "study") return {
+        status: "permit",
+        summary: (p === "work" ? "Work" : "Study") + " needs a visa arranged in advance with approval from Pyongyang, through a DPRK embassy (most are handled in Beijing). We couldn't find an official DPRK page with the requirements.",
+        auth: { name: p === "work" ? "DPRK work visa" : "DPRK student visa", fee: "Not published", time: "Approval from Pyongyang needed", url: "https://travel.gc.ca/destinations/north-korea" },
+        checklist: [common.passport(passport), item("Sponsor or host organisation in the DPRK", "")], warn: [KP_WARN]
+      };
+      return {
+        status: "visa", stay: "As on your visa",
+        auth: { name: p === "business" ? "Business visa" : "Tourist visa (organised tour)", fee: "Not published", time: "Approval from Pyongyang needed", url: "https://travel.gc.ca/destinations/north-korea" },
+        summary: "You need a visa arranged before you travel, usually through an approved tour operator and a DPRK embassy (most are issued in Beijing). There's no visa on arrival or eVisa. Visitors must stay with an official guide at all times."
+          + (nat === "RU" ? " Russian citizens can get tourist visas in a simplified way through the Korean National Tourism Company." : "")
+          + (nat === "MY" ? " Malaysia's visa-free deal was cancelled in 2017." : ""),
+        checklist: [common.passport(passport), common.photo(), item("Tour booking with an approved operator", "Independent travel needs a sponsor and Foreign Ministry permission."), common.insurance()],
+        warn: [KP_WARN, "Satellite phones, GPS devices and some media are confiscated. Don't bring South Korean or US-made goods."],
+        notes: ["Your stay must be registered within 24 hours. Hotels usually do this."]
+      };
+    }
+  };
+
+  // =====================================================================
+  // NORTH MACEDONIA
+  // Sources (checked 2026-12-06):
+  //  https://data.consilium.europa.eu/doc/document/ST-15404-2026-ADD-8/en/pdf (European Commission North Macedonia 2026 Report,
+  //    4 Nov 2026: visa-free list differs from the EU's only by Türkiye) — visa-free list = EU Annex II (minus Vanuatu) + TR
+  //  https://mfa.gov.mk/en-GB/konzularni-uslugi/informacii-za-vlez-vo-rsm (MFA entry info: 15 days per entry for holders of EU/Schengen
+  //    residence permits or multiple-entry Schengen C visas; multiple-entry UK/US/Canadian visas 1 Jan–31 Dec 2026; passport 3 months)
+  //  https://mfa.gov.mk/en-GB/konzularni-uslugi/vidovi-vizi-za-vlez-vo-rsm (visa types A/C/D, fees €60/€70)
+  //  https://mfa.gov.mk/en-GB/konzularni-uslugi/postapka-za-izdavanje-na-viza (apply in person at a mission)
+  //  https://mk.china-embassy.gov.cn/lsyw/202602/t20260212_11857540.htm (12 Feb 2026: UK/US/CA visa must be affixed in the passport)
+  //  https://mvr.gov.mk/en-GB/prijavi-stranci (registration 12 h by hotels, 48 h by private hosts) ; https://av.gov.mk/employment-of-foreign-citizens.nspx
+  //  https://www.boca.gov.tw/sp-foof-countrycp-01-157-c2416-02-1.html (Taiwan 90/180 to 31 Mar 2030)
+  //  https://www.gov.uk/foreign-travel-advice/north-macedonia/entry-requirements (FCDO, 26 Nov 2026)
+  // The MFA country selector is JavaScript-only. The airport transit visa list isn't published, so transit for visa nationals returns "check".
+  // =====================================================================
+  const MK_FREE = union(EEA_CH, S("AD AE AG AL AR AU BA BB BN BR BS CA CL CO CR DM FM GB GD GE GT HK HN IL JP KI KN KR LC MC MD ME MH MO MU MX MY NI NR NZ PA PE PW PY RS SB SC SG SM SV TL TO TR TT TV TW UA US UY VA VC VE WS XK"));
+  const MK_MFA = "https://mfa.gov.mk/en-GB/konzularni-uslugi/informacii-za-vlez-vo-rsm";
+  const MK_REG = "Your hotel registers you with the police. If you stay privately, your host must register you within 48 hours.";
+
+  const MK = {
+    id: "MK", name: "North Macedonia", flag: "🇲🇰", verified: "2026-12-06",
+    links: [
+      ["Entry information (Ministry of Foreign Affairs)", MK_MFA],
+      ["Visa types and fees (MFA)", "https://mfa.gov.mk/en-GB/konzularni-uslugi/vidovi-vizi-za-vlez-vo-rsm"]
+    ],
+    evaluate(nat, ctx) {
+      const p = ctx.purpose;
+      const passport = "Valid at least 3 months after your stay ends.";
+      if (nat === "MK") return { status: "citizen", summary: "Enter on your North Macedonian passport or ID card." };
+      if (p === "work" || p === "study") return {
+        status: "permit",
+        summary: "You need a temporary residence permit approved by the Ministry of Interior" + (MK_FREE.has(nat) ? "." : ", then a long-stay visa (D) from a North Macedonian embassy.") + (p === "work" ? " Work also needs a work permit from the Employment Service Agency." : ""),
+        auth: { name: (MK_FREE.has(nat) ? "" : "Visa D + ") + "Temporary residence" + (p === "work" ? " + work permit" : " (study)"), fee: MK_FREE.has(nat) ? "Set by the Ministry of Interior" : "Visa D €70; permit fees extra", time: "Varies", url: p === "work" ? "https://av.gov.mk/employment-of-foreign-citizens.nspx" : "https://mvr.gov.mk/en-GB/uslugi/upatstvo-i-postapka-za-oddelni-prava-baranja-na-strancite" },
+        checklist: studyWork(p, passport)
+      };
+      if (MK_FREE.has(nat)) return {
+        status: "free", ...(p === "transit" ? {} : { stay: "Up to 90 days in any 180" }),
+        summary: "No visa needed." + (EEA_CH.has(nat) ? " You can enter with your national ID card." : "") + (nat === "TW" ? " Your passport must show your ID card number." : ""),
+        checklist: lightChecklist({ purpose: p, passport: EEA_CH.has(nat) ? "Passport or national ID card." : passport }), notes: [MK_REG]
+      };
+      if (has(ctx, "pr:EU") || has(ctx, "visa:SCHENGEN")) return {
+        status: "resident", stay: "Up to 15 days per entry (90 in any 180)",
+        summary: "No visa needed: you hold an EU/Schengen residence permit or a multiple-entry Schengen visa. A Schengen visa must be multiple-entry (type C) and valid at least 5 days beyond your stay.",
+        checklist: [item("EU/Schengen residence permit or multiple-entry Schengen C visa", "Valid at least 5 days after you leave."), common.passport(passport), common.ticket(), common.funds()], notes: [MK_REG]
+      };
+      if (has(ctx, "visa:US", "visa:GB", "visa:CA")) return {
+        status: "resident", stay: "Up to 15 days",
+        summary: "No visa needed: you hold a multiple-entry US, UK or Canadian visa. It must be a sticker in your passport (UK eVisas and residence cards don't count) and valid at least 5 days beyond your stay.",
+        checklist: [item("Multiple-entry US, UK or Canadian visa in your passport", "Valid at least 5 days after you leave."), common.passport(passport), common.ticket(), common.funds()],
+        warn: ["This exemption runs until 31 December 2026. No renewal for 2027 had been announced on 6 December 2026."], notes: [MK_REG]
+      };
+      if (p === "transit") return {
+        status: "check",
+        summary: "North Macedonia has an airport transit visa (A), but doesn't publish which nationalities need it. Ask your airline or a North Macedonian embassy.",
+        checklist: [common.passport(passport), common.ticket()], links: [["Visa types (MFA)", "https://mfa.gov.mk/en-GB/konzularni-uslugi/vidovi-vizi-za-vlez-vo-rsm"]]
+      };
+      return {
+        status: "visa", stay: "Up to 90 days in any 180, as on your visa",
+        auth: { name: "Short-stay visa (C)", fee: "€60", time: "Apply in person 15 days to 6 months before travel", url: "https://mfa.gov.mk/en-GB/konzularni-uslugi/postapka-za-izdavanje-na-viza" },
+        summary: "You need a visa from a North Macedonian embassy or consulate before you travel. There's no eVisa or visa on arrival. Holders of an EU/Schengen residence permit, a multiple-entry Schengen visa, or a multiple-entry US, UK or Canadian visa can visit for up to 15 days without one.",
+        checklist: visitorChecklist({ purpose: p, passport: passport + " Issued in the last 10 years, with 2 blank pages.", photoSpec: "3.5 × 4.5 cm.", insurance: "Mandatory: medical cover for your whole stay, including repatriation.",
+          extra: [item("Notarised invitation or guarantee letter", "From your host in North Macedonia.")] }),
+        notes: [MK_REG]
+      };
+    }
+  };
+
+  // =====================================================================
+  // PAKISTAN
+  // Sources (checked 2026-12-06):
+  //  https://dgip.gov.pk/visa/categories.php (Directorate General of Immigration & Passports, modified 14 Sep 2026: visa-free MV 3
+  //    months, NP 1 month; tourist VOA with ETA; Qatar VOA; 175-country online visa list; List B (IN, SO); AM/IL/TW "not part of
+  //    any list"; work, study and other categories; police registration)
+  //  https://dgip.gov.pk/visa/fee.php (fee table; transit visa column)
+  //  https://pid.gov.pk/site/press_detail/28775 (PR 279, 24 Apr 2025: SAARC visas for Indians cancelled, except Sikh pilgrims)
+  //  https://mofa.gov.pk/washington-visa (online application, 7–10 working days)
+  //  https://www.gov.uk/foreign-travel-advice/pakistan/entry-requirements (FCDO, 26 Nov 2026: apply in advance)
+  //  https://travel.gc.ca/destinations/pakistan (19 Oct 2026: polio proof for stays over 4 weeks)
+  // The official portal visa.nadra.gov.pk couldn't be loaded. News reports say the free 24-hour visa (126 countries) and visa on
+  // arrival were suspended on 1 Jan 2026, but DGIP still lists the VOA, so we point everyone to the online visa. Transit rules
+  // couldn't be confirmed.
+  // =====================================================================
+  const PK_ONLINE = S("AL AD AO AG AR AU AT AZ BS BH BD BB BY BE BZ BJ BO BA BW BR BN BG BF BI KH CM CA CV CF CL CN CO KM CG CR CI HR CU CY CZ DK DJ DM DO EC EG SV GQ ER EE ET FJ FI FR GA GM GE DE GH GR GD GT GN GW GY HT VA HN HU IS ID IR IE IT JM JP JO KZ KE KI KR XK KW KG LA LV LB LS LR LI LT LU MK MG MW MY MV ML MT MH MU MX FM MD MC MN ME MA MZ MM NA NR NP NL NZ NI NE NO OM PW PA PG PY PE PH PL PT QA RO RU RW KN LC VC SM ST SA SN RS SC SL SG SK SI SB ZA ES LK SR SE CH TJ TZ TH TL TG TO TT TN TR TM TV AE GB US UG UA UY UZ VU VE VN WS ZM ZW");
+  const PK_VOA = S("AO AR AT AZ BS BH BB BW BN CR FI DE GH IS ID IT JP JO KR KW LT LU MY MV MT MC MZ NP NZ OM PY QA RW KN LC SA SG ES LK CH TJ TZ TH TO TT TN TR AE WS ZM");
+  const PK_DGIP = "https://dgip.gov.pk/visa/categories.php";
+  const PK_EV = "https://visa.nadra.gov.pk";
+
+  const PK = {
+    id: "PK", name: "Pakistan", flag: "🇵🇰", verified: "2026-12-06",
+    links: [
+      ["Visa categories (Directorate General of Immigration & Passports)", PK_DGIP],
+      ["Pakistan Online Visa System (official)", PK_EV]
+    ],
+    evaluate(nat, ctx) {
+      const p = ctx.purpose;
+      const passport = "Valid at least 6 months, with 2 blank pages.";
+      const polio = "If you stay more than 4 weeks, you may have to show proof of a polio vaccine from the last 12 months when you leave.";
+      const reg = "If immigration tells you to on arrival, register with the Foreigners Registration Office.";
+      const area = "Some regions (parts of Khyber Pakhtunkhwa, Balochistan and Azad Kashmir) need advance permission.";
+      if (nat === "PK") return { status: "citizen", summary: "Enter on your Pakistani passport. Holders of NICOP or a Pakistan Origin Card don't need a visa." };
+      if (nat === "IN") return {
+        status: "check",
+        summary: "Pakistan cancelled visas issued to Indian citizens under the SAARC scheme in April 2025 (except for Sikh pilgrims), and Indian applications go through a separate Interior Ministry process. Ask a Pakistani mission whether you can get a visa.",
+        checklist: [common.passport(passport)], links: [["Government press release (24 Apr 2025)", "https://pid.gov.pk/site/press_detail/28775"]],
+        notes: ["Police registration is always required for Indian citizens."]
+      };
+      if (nat === "IL" || nat === "AM" || nat === "TW") return {
+        status: "check",
+        summary: "Pakistan's immigration directorate says your nationality isn't part of any of its visa lists. Ask a Pakistani mission.",
+        checklist: [common.passport(passport)], links: [["Visa categories (DGIP)", PK_DGIP]]
+      };
+      if (p === "work" || p === "study") return {
+        status: "permit",
+        summary: p === "work" ? "Work needs a work visa from a Pakistani mission or the online system: up to 3 months at first, then extended for up to 2 years on a Board of Investment recommendation." : "Study needs a student visa (up to 2 years). You need an admission letter, a no-objection certificate from the relevant Pakistani ministry and one from your home country, and security clearance.",
+        auth: { name: p === "work" ? "Work visa" : "Student visa", fee: "Depends on nationality", time: "Varies", url: PK_DGIP },
+        checklist: studyWork(p, passport, p === "work" ? [item("Employer documents", "Undertaking on company letterhead, company profile and SECP registration.")] : [item("No-objection certificates", "From the Pakistani ministry concerned and from your home country.")]),
+        notes: [reg, polio]
+      };
+      if ((nat === "MV" || nat === "NP") && p !== "business") return {
+        status: "free", ...(p === "transit" ? {} : { stay: nat === "MV" ? "Up to 3 months" : "Up to 1 month" }),
+        summary: "No visa needed.", checklist: lightChecklist({ purpose: p, passport }), notes: [polio]
+      };
+      if (p === "transit") return {
+        status: "check",
+        summary: "Pakistan has a transit visa, but we couldn't confirm official airside transit rules. Ask your airline.",
+        checklist: [common.passport(passport), common.ticket()], links: [["Visa categories (DGIP)", PK_DGIP]]
+      };
+      if (nat === "QA") return {
+        status: "voa", stay: "30 days (extendable by 30)",
+        summary: "Qatari citizens get a free visa on arrival without an ETA.",
+        checklist: lightChecklist({ purpose: p, passport, extra: [item("US$1,500 or a credit card", "")] }), notes: [polio]
+      };
+      if (PK_ONLINE.has(nat)) return {
+        status: "evisa", stay: "As on your visa (tourist visas usually up to 3 months)",
+        auth: { name: p === "business" ? "Business visa (online)" : "Tourist visa (online)", fee: "Shown when you apply", time: "7 to 10 working days", url: PK_EV },
+        summary: "Apply online through the Pakistan Online Visa System before you travel. Use only visa.nadra.gov.pk."
+          + (PK_VOA.has(nat) && p !== "business" ? " DGIP also lists a visa on arrival with a pre-approved ETA for your nationality, but news reports say it was suspended in January 2026, so apply online to be safe." : ""),
+        checklist: lightChecklist({ purpose: p, passport, auth: item("Printed visa grant", "", PK_EV), extra: [common.photo(), item("Hotel booking or invitation letter", "")] }),
+        warn: [area], notes: [reg, polio]
+      };
+      return {
+        status: "visa", stay: "As on your visa",
+        auth: { name: p === "business" ? "Business visa" : "Tourist visa", fee: "Depends on nationality", time: "Apply well ahead", url: PK_DGIP },
+        summary: "Your nationality isn't on Pakistan's online visa list. Apply at a Pakistani embassy or consulate before you travel.",
+        checklist: visitorChecklist({ purpose: p, passport }), warn: [area], notes: [reg, polio]
+      };
+    }
+  };
+
+  // =====================================================================
+  // PALAU
+  // Sources (checked 2026-12-06):
+  //  https://bcbp.pw/?page_id=165 (Bureau of Customs and Border Protection, Division of Immigration: US/FM/MH no visa; EU 90/180;
+  //    RU 30 days; TW visa-free; 30-day visa on arrival for others, extendable twice by 30 days at US$50; transit up to 24 h; student
+  //    visa; work permit after a labor permit; 6-month passport)
+  //  https://bcbp.pw/wp-content/uploads/2026/03/Official-Immigration-Public-Notice-with-Letterhead-As-of-11-March-2026.pdf
+  //    (Executive Order 499, in force 30 Mar 2026: 12 excluded countries need written pre-clearance)
+  //  https://eur-lex.europa.eu/eli/dec/2016/1741/oj/eng (EU–Palau short-stay visa waiver)
+  //  https://palautravel.pw (Palau Entry Form, within 72 hours) ; https://pristineparadisepalau.com/travelers-tips/ (Palau Visitors Authority)
+  //  https://www.gov.uk/foreign-travel-advice/palau/entry-requirements (FCDO, 2 Dec 2026) ; https://travel.gc.ca/en/destinations/palau
+  // The Immigration Regulations 2026 (adopted 16 Nov 2026) are a scanned PDF we couldn't read. Ireland and the non-EU Schengen
+  // states aren't clearly covered by the EU agreement, so they get the 30-day visa on arrival.
+  // =====================================================================
+  const PW_EU = new Set([...B15_EU].filter((c) => c !== "IE"));
+  const PW_EXCL = S("BD KH CM GH HT IR MM NG KP KN LK VU");
+  const PW_BCBP = "https://bcbp.pw/?page_id=165";
+  const PW_NOTE = ["Every traveller must fill in the free Palau Entry Form at palautravel.pw within 72 hours before departure and sign the Palau Pledge on arrival.",
+    "The US$100 Pristine Paradise Environmental Fee is included in your airline ticket."];
+
+  const PW = {
+    id: "PW", name: "Palau", flag: "🇵🇼", verified: "2026-12-06",
+    links: [
+      ["Immigration and visas (Bureau of Customs and Border Protection)", PW_BCBP],
+      ["Palau Entry Form (official)", "https://palautravel.pw"]
+    ],
+    evaluate(nat, ctx) {
+      const p = ctx.purpose;
+      const passport = "Valid at least 6 months when you arrive.";
+      const form = item("Palau Entry Form QR code", "Free. Fill it in within 72 hours before departure.", "https://palautravel.pw");
+      const regs = "Palau adopted new Immigration Regulations on 16 November 2026. We couldn't read them yet: check bcbp.pw before you travel.";
+      if (nat === "PW") return { status: "citizen", summary: "Enter on your Palauan passport." };
+      if (nat === "US" || nat === "FM" || nat === "MH") return {
+        status: "free", ...(p === "transit" ? {} : { stay: "Up to 1 year" }),
+        summary: (p === "work" || p === "study") ? "Under the Compact of Free Association you don't need a visa or work permit to live, work or study in Palau." : "No visa needed (Compact of Free Association).",
+        checklist: lightChecklist({ purpose: p, passport, extra: [form] }), notes: PW_NOTE
+      };
+      if (p === "work" || p === "study") return {
+        status: "permit",
+        summary: p === "work" ? "Work needs a labor permit from the Bureau of Labor & Human Resources, then a work permit from the Division of Immigration. You can't work on a tourist visa." : "Study needs a student visa (free, up to 1 year) for full-time students at a Palau school living in school housing.",
+        auth: { name: p === "work" ? "Labor permit + work permit" : "Student visa", fee: p === "work" ? "Set by the Bureau of Labor" : "Free", time: "Varies", url: PW_BCBP },
+        checklist: studyWork(p, passport, [common.photo(), form]), warn: [regs]
+      };
+      if (p === "transit" && !PW_EXCL.has(nat)) return {
+        status: "free", summary: "No visa needed to transit for up to 24 hours with a confirmed onward flight.",
+        checklist: [common.passport(passport), item("Onward flight within 24 hours", ""), form]
+      };
+      if (PW_EXCL.has(nat)) return {
+        status: "visa", stay: "Up to 30 days, or until your return flight",
+        auth: { name: "Written pre-clearance", fee: "None stated", time: "Apply at least 5 days before travel", url: "https://bcbp.pw/wp-content/uploads/2026/03/Official-Immigration-Public-Notice-with-Letterhead-As-of-11-March-2026.pdf" },
+        summary: "Since 30 March 2026 your nationality can't get a visa on arrival. Email the pre-clearance application to immtravelapproval@bcbp.pw at least 5 days before travel. Airlines won't board you without written clearance.",
+        checklist: [common.passport(passport), item("Pre-clearance application form", "Email it to immtravelapproval@bcbp.pw."), form, item("Non-refundable return ticket", ""), common.stay(), common.funds()],
+        warn: [regs], notes: PW_NOTE
+      };
+      if (PW_EU.has(nat) || nat === "RU" || nat === "TW") return {
+        status: "free", stay: PW_EU.has(nat) ? "Up to 90 days in any 180 (EU agreement)" : nat === "RU" ? "Up to 30 days" : "Not published",
+        summary: "No visa needed. You can't work.",
+        checklist: lightChecklist({ purpose: p, passport, extra: [form] }), warn: [regs], notes: PW_NOTE
+      };
+      return {
+        status: "voa", stay: "30 days (extendable twice by 30 days, US$50 each)",
+        summary: "You get a free 30-day visa on arrival. You can't work.",
+        checklist: lightChecklist({ purpose: p, passport, extra: [form] }), warn: [regs], notes: PW_NOTE
+      };
+    }
+  };
+
+  // =====================================================================
+  // PALESTINE (WEST BANK AND GAZA)
+  // Sources (checked 2026-12-06):
+  //  https://travel.gc.ca/destinations/israel-the-west-bank-and-the-gaza-strip (1 Dec 2026: Palestine doesn't issue its own visas;
+  //    entry is through Israeli-controlled crossings under Israeli requirements; avoid all travel except Highway 1 and Route 90)
+  //  https://www.gov.uk/foreign-travel-advice/the-occupied-palestinian-territories/entry-requirements (FCDO, 1 Dec 2026: Israel controls
+  //    entry; "PA only" stamps; checkpoints) ; .../regional-risks (against all travel to Gaza; Erez closed)
+  //  https://www.gov.il/BlobFolder/policy/judeaentry2022/en/... (COGAT procedure for entry and residence of foreigners in Judea and
+  //    Samaria, Dec 2022: visit permits up to 3 months at Allenby; study, work, volunteering need advance COGAT permits with a PA
+  //    invitation; nationals of JO EG MA BH SS and states without relations with Israel use PA visit permits)
+  //  https://travel.state.gov/content/travel/en/international-travel/International-Travel-Country-Information-Pages/IsraeltheWestBankandGaza.html
+  //    (Israeli citizens barred from Gaza and generally from Area A; ETA-IL needed when travelling to or from the West Bank)
+  // Tourist entry reuses Israel's verified rules. Israeli citizens and nationals outside the COGAT procedure return "check".
+  // =====================================================================
+  const PS_COGAT_EX = S("JO EG MA BH SS");
+  const PS_GC = "https://travel.gc.ca/destinations/israel-the-west-bank-and-the-gaza-strip";
+  const PS_GAZA = "Gaza: entry for visitors isn't possible in practice. Governments advise against all travel, and the crossings are closed or tightly restricted.";
+
+  const PS = {
+    id: "PS", name: "Palestine", flag: "🇵🇸", verified: "2026-12-06",
+    links: [
+      ["Travel advice: Israel, the West Bank and Gaza (Canada)", PS_GC],
+      ["Entry requirements (UK FCDO)", "https://www.gov.uk/foreign-travel-advice/the-occupied-palestinian-territories/entry-requirements"]
+    ],
+    evaluate(nat, ctx) {
+      const p = ctx.purpose;
+      const via = "Palestine doesn't issue its own visas. You enter the West Bank through Israeli-controlled crossings (Ben Gurion airport or the Allenby Bridge from Jordan), so Israel's rules apply. ";
+      if (nat === "PS") return {
+        status: "citizen",
+        summary: "Palestinian ID holders generally enter and leave the West Bank through the Allenby Bridge, not Ben Gurion airport. Israel controls the crossing and limits numbers.",
+        warn: [PS_GAZA]
+      };
+      if (nat === "IL") return {
+        status: "check",
+        summary: "Israeli citizens are barred from Gaza and generally from Palestinian Authority Area A (including Bethlehem and Jericho city), under Israeli military orders. Check the current rules before you go.",
+        checklist: [], links: [["US State Department country page", "https://travel.state.gov/content/travel/en/international-travel/International-Travel-Country-Information-Pages/IsraeltheWestBankandGaza.html"]]
+      };
+      if (p === "work" || p === "study") return {
+        status: "permit",
+        summary: "Working, studying, teaching or volunteering in the West Bank needs a permit from COGAT, the Israeli body that controls entry, applied for in advance with an invitation from the Palestinian Authority." + (p === "study" ? " Students apply by 1 April for the academic year; permits run a year at a time." : " Apply at least 60 days ahead; permits run up to a year at a time."),
+        auth: { name: p === "study" ? "COGAT student permit" : "COGAT employment permit", fee: "A bank guarantee may be required", time: p === "study" ? "Apply by 1 April" : "At least 60 days", url: "https://www.gov.il/en/departments/policies/judeaentry2022" },
+        checklist: studyWork(p, "Valid at least 6 months.", [item("Invitation from the Palestinian Authority", "")]), warn: [PS_GAZA]
+      };
+      if (PS_COGAT_EX.has(nat)) return {
+        status: "check",
+        summary: via + "Your nationality can't use the standard Israeli visit permit for the West Bank. You need a visit permit arranged through the Palestinian Authority. Ask the Palestinian Ministry of Foreign Affairs.",
+        checklist: [common.passport("Valid at least 6 months.")], links: [["Travel advice (Canada)", PS_GC]], warn: [PS_GAZA]
+      };
+      const r = IL.evaluate(nat, ctx);
+      return {
+        ...r, summary: via + r.summary,
+        warn: [...(r.warn || []), "At the border you may be given a permit stamped \"Palestinian Authority only\" or \"Judea and Samaria only\". Keep your entry slip: you need it at checkpoints.", PS_GAZA]
+      };
+    }
+  };
+
+  // =====================================================================
+  // PANAMA
+  // Sources (checked 2026-12-06):
+  //  https://embassyofpanama.org/visas-1 (Embassy of Panama, Washington: no-visa, stamped-visa and authorised-visa lists; Decree 196
+  //    note; transit visa list under SNM Resolutions 16024 and 24430 of 2023)
+  //  https://embassyofpanamaincanada.com/visas (Decreto Ejecutivo 521 of 2018 as amended by DE 196 of 28 Oct 2024: holders of a valid
+  //    visa or residence from US, CA, AU, KR, JP, GB, SG or the EU enter without a Panamanian visa for 30 days; prior use no longer needed)
+  //  https://www.gacetaoficial.gob.pa/pdfTemp/30149_D/GacetaNo_30149d_20241028.pdf (Gaceta Oficial 30149-D: DE 196 title)
+  //  https://www.migracion.gob.pa/wp-content/uploads/2026/09/Decreto-Ejecutivo-No.-12-de-30-6-26.pdf (DE 12 of 30 Jun 2026: stamped
+  //    visa for Dominicans repealed) ; https://gacetaoficial.gob.pa/storage/gacetas/2026/08/30590/GacetaNo_30590_20260814.pdf (DE 15:
+  //    Cuba transit visa extended)
+  //  https://www.migracion.gob.pa/preguntas-frecuentes/ (3-month passport, US$500, onward ticket) ; https://www.migracion.gob.pa/permisosmigratorios/
+  //  https://travel.state.gov (20 Aug 2026: US citizens 180 days) ; https://travel.gc.ca/destinations/panama (2 Dec 2026)
+  //  https://www.gov.uk/foreign-travel-advice/panama/entry-requirements (FCDO, 9 Oct 2026)
+  // Mauritius and São Tomé conflict between official lists, and nationalities on no list (e.g. SS, HK, MO) return "check".
+  // =====================================================================
+  const PA_FREE = S("AD AG AR AM AU AT BS BB BE BZ BT BY BO BA BW BR BN BG KH CA CL CO KM CR HR CY CZ DK DM EC SV EE FJ FI FR DE GD GR GT GY HN HU IS IE IL IT JM JP KI KW LI LT LU MK MG MY MV MT MH MX FM MD MC MN ME NA NR NL NZ NI NO PW PG PY PE PL PT QA RO RU KN LC SM WS SA RS SC SG SK SI SB ZA KR ES VC SE CH TW TH TO TT TR TV UA AE GB US UY VU VA VN LV DO");
+  const PA_STAMP = S("CM CF CU GH IN MW PH CN CG SZ TG VE ZW");
+  const PA_AUTH = S("AF AL DZ AO AZ BH BD BJ BF BI TD CV CI CD DJ EG GQ ER ET GA GM GE GN GW HT ID IR IQ JO KZ KE XK KG LA LB LS LR LY ML MR MA MZ MM NP NE NG OM PK PS KP RW SN SL SO LK SD SR SY TJ TZ TN TM UG UZ YE ZM");
+  const PA_TRANSIT = S("AF AO DZ AZ BD BJ BF BI CV CM CG CI TD EG ER ET GA GM GE GH GN GW GQ IN KZ KE KG ML MR MZ NP NE NG PK CD LK SN SL SO SD TJ TM TG UZ DJ CU HT");
+  const PA_DOCS = ["visa:US", "visa:CA", "visa:GB", "visa:SCHENGEN", "visa:AU", "visa:JP", "visa:KR", "visa:SG", "pr:US", "pr:CA", "pr:GB", "pr:EU", "pr:AU", "pr:JP", "pr:KR", "pr:SG"];
+  const PA_EMB = "https://embassyofpanama.org/visas-1";
+
+  const PA = {
+    id: "PA", name: "Panama", flag: "🇵🇦", verified: "2026-12-06",
+    links: [
+      ["Visas (Embassy of Panama, Washington)", PA_EMB],
+      ["Servicio Nacional de Migración", "https://www.migracion.gob.pa/preguntas-frecuentes/"]
+    ],
+    evaluate(nat, ctx) {
+      const p = ctx.purpose;
+      const passport = "Valid at least 3 months when you arrive (the UK advises 6 months).";
+      const entry = [item("Proof of funds", "At least US$500."), item("Onward or return ticket", "Strictly enforced.")];
+      const doc = ANY_DOC(ctx, PA_DOCS);
+      if (nat === "PA") return { status: "citizen", summary: "Enter on your Panamanian passport." };
+      if (p === "work" || p === "study") return {
+        status: "permit",
+        summary: p === "study" ? "Study needs a temporary residence permit for education from the National Migration Service, filed through a Panamanian lawyer." : "Work needs a residence permit from the National Migration Service and a work permit from the Ministry of Labour (MITRADEL), usually filed through a Panamanian lawyer.",
+        auth: { name: p === "study" ? "Temporary residence (education)" : "Residence permit + MITRADEL work permit", fee: p === "study" ? "B/.250 plus other fees" : "Varies", time: "Varies", url: "https://www.migracion.gob.pa/permisosmigratorios/" },
+        checklist: studyWork(p, passport, [item("Criminal record certificate", ""), item("Health certificate", "")])
+      };
+      if (p === "transit") {
+        if (PA_TRANSIT.has(nat) && !doc) return {
+          status: "visa",
+          auth: { name: "Transit visa", fee: nat === "HT" ? "US$60" : "Varies", time: nat === "HT" ? "Apply at least 15 business days ahead" : "Apply before travel", url: PA_EMB },
+          summary: "Your nationality needs a transit visa even to change planes in Panama, unless you hold a valid visa or residence from the US, Canada, UK, EU, Australia, Japan, South Korea or Singapore, or a visa for your final destination.",
+          checklist: [common.passport(passport), item("Onward ticket and visa for your next country", "")]
+        };
+        return {
+          status: "free", summary: "No visa needed to change planes if you continue within 12 hours.",
+          checklist: [common.passport(passport), item("Onward boarding pass", "")]
+        };
+      }
+      if (PA_FREE.has(nat)) return {
+        status: "free", stay: nat === "US" || nat === "CA" ? "Up to 180 days" : "Up to 90 days",
+        summary: "No visa needed." + (nat === "DO" ? " Panama dropped the visa for Dominicans in June 2026." : ""),
+        checklist: lightChecklist({ purpose: p, passport, extra: entry })
+      };
+      if (!PA_STAMP.has(nat) && !PA_AUTH.has(nat)) return {
+        status: "check",
+        summary: nat === "MU" || nat === "ST" ? "Official Panamanian lists disagree about your nationality. Ask a Panamanian embassy." : "Your nationality isn't on Panama's published visa lists. Ask a Panamanian embassy.",
+        checklist: [common.passport(passport)], links: [["Visas (Embassy of Panama)", PA_EMB]]
+      };
+      if (doc) return {
+        status: "resident", stay: "Up to 30 days",
+        summary: "No Panamanian visa needed: you hold a valid visa or residence from the US, Canada, UK, EU, Australia, Japan, South Korea or Singapore (Executive Decree 196 of 2024). Since 2024 it no longer has to have been used before.",
+        checklist: [item("Valid visa or residence permit from one of those countries", "Some official pages still say it must be multiple-entry and valid 6 months: bring one that is, if you can."), common.passport(passport), ...entry]
+      };
+      const stamp = PA_STAMP.has(nat);
+      return {
+        status: "visa", stay: "Up to 90 days, as on your visa",
+        auth: { name: stamp ? "Stamped visa (visa estampada)" : "Authorised visa (visa autorizada)", fee: stamp ? "Consular fee (shown when you apply)" : "US$50 + US$90", time: stamp ? "Up to 30 business days" : "Up to 60 business days", url: stamp ? "https://www.migracion.gob.pa/enlaces-de-interes/visas_autorizadas/" : PA_EMB },
+        summary: stamp ? "You need a visa stamped by a Panamanian consulate before you travel." : "You need a visa authorised in advance by Panama's National Migration Service. Apply through a Panamanian consulate.",
+        checklist: visitorChecklist({ purpose: p, passport, extra: entry }),
+        notes: ["You don't need this visa if you hold a valid visa or residence from the US, Canada, UK, EU, Australia, Japan, South Korea or Singapore (30-day stay)."]
+      };
+    }
+  };
+
+  // =====================================================================
+  // PAPUA NEW GUINEA
+  // Sources (checked 2026-12-06):
+  //  https://ica.gov.pg/visa-information/visa-on-arrival (Immigration & Citizenship Service Authority: VOA list; "Mainland New Zealand,
+  //    French and United States of America are not eligible for VOA") ; site moving to icsa.gov.pg from 30 Oct 2026
+  //  https://ica.gov.pg/uploads/media/post_file_3195072-visa-information-booklet-2025.pdf (ICSA booklet 2025: all visitors need a
+  //    visa; Easy Visitor Permit fee nil; transit under 7 hours; student visa US$40) ; https://ica.gov.pg/uploads/media/press_release_pdf_1368051-pr-201223-png-announces-voa-for-pacific-countries.pdf
+  //  https://pngcanberra.org/wp-content/uploads/2023/10/Visa-on-arrival-for-eligible-passport-holders.pdf (CN ordinary passports VOA
+  //    only on organised tours)
+  //  https://evisa.ica.gov.pg/evisa/global/disclaimer (eVisa: US$50 online lodgement fee) ; https://ica.gov.pg/visa/visit/visitor (60 days)
+  //  https://ica.gov.pg/visa/study/student ; https://ica.gov.pg/visa/work/employment (Sponsor Portal; work permit merged)
+  //  https://ica.gov.pg/public-notices/2026/mandatory-completion-of-png-digital-arrival-card (6 Aug 2026)
+  //  https://www.gov.uk/foreign-travel-advice/papua-new-guinea/entry-requirements (FCDO, 2 Dec 2026)
+  // =====================================================================
+  const PG_VOA60 = S("FJ FM KI MH NR PW WS SB TO TV VU JP IL");
+  const PG_VOA = union(PG_VOA60, S("CA GB SG ID AE"));
+  const PG_EV = "https://evisa.ica.gov.pg/evisa/";
+
+  const PG = {
+    id: "PG", name: "Papua New Guinea", flag: "🇵🇬", verified: "2026-12-06",
+    links: [
+      ["Visa on arrival (Immigration & Citizenship Service Authority)", "https://ica.gov.pg/visa-information/visa-on-arrival"],
+      ["PNG eVisa (official)", PG_EV],
+      ["PNG Digital Arrival Card (official)", "https://pngdac.ica.gov.pg"]
+    ],
+    evaluate(nat, ctx) {
+      const p = ctx.purpose;
+      const passport = "Valid at least 6 months when you arrive.";
+      const dac = item("PNG Digital Arrival Card", "Mandatory and free. Complete it before check-in.", "https://pngdac.ica.gov.pg");
+      if (nat === "PG") return { status: "citizen", summary: "Enter on your PNG passport. You still need the Digital Arrival Card." };
+      if (p === "work" || p === "study") return {
+        status: "permit",
+        summary: p === "work" ? "Work needs an employment visa. Your employer applies through the ICSA Sponsor Portal; the work permit and visa are now a single application." : "Study needs a student visa, lodged as a paper application with an acceptance letter and a sponsor letter.",
+        auth: { name: p === "work" ? "Employment visa (Sponsor Portal)" : "Student visa", fee: p === "work" ? "Set by ICSA" : "US$40", time: p === "work" ? "About 52 working days (priority available)" : "Varies", url: p === "work" ? "https://ica.gov.pg/visa/work/employment" : "https://ica.gov.pg/visa/study/student" },
+        checklist: studyWork(p, passport, p === "work" ? [item("Police clearance and medical report with X-ray", "")] : [item("Sponsor letter", "")])
+      };
+      if (p === "transit") return {
+        status: "free", summary: "No visa needed if your transit is under 7 hours. Longer transits need a visitor visa.",
+        checklist: [common.passport(passport), common.ticket(), dac]
+      };
+      if (PG_VOA.has(nat)) return {
+        status: "voa", stay: PG_VOA60.has(nat) ? "Up to 60 days" : "30 or 60 days, as granted",
+        summary: "You can get a visa on arrival (Easy Visitor Permit) at Jacksons International Airport, Port Moresby. There's no migration fee. You can also apply online in advance.",
+        checklist: lightChecklist({ purpose: p, passport, extra: [dac] })
+      };
+      return {
+        status: "evisa", stay: "Up to 60 days (extendable)",
+        auth: { name: p === "business" ? "Short-term business visa (eVisa)" : "Visitor visa (eVisa)", fee: "US$50 online lodgement fee (migration fee often nil)", time: "Up to 10 working days", url: PG_EV },
+        summary: "Apply online for an eVisa before you travel. Use only the official ica.gov.pg portal: fake eVisa sites exist."
+          + (nat === "US" || nat === "NZ" || nat === "FR" ? " Your nationality is specifically excluded from visa on arrival." : "")
+          + (nat === "CN" ? " Chinese ordinary passports can get a free 30-day visa on arrival only as part of an organised tour with a PNG-registered operator." : ""),
+        checklist: lightChecklist({ purpose: p, passport, auth: item("eVisa grant", "", PG_EV), extra: [dac, item("Request letter and financial guarantee", "Part of the online application.")] })
+      };
+    }
+  };
+
+  // =====================================================================
+  // PARAGUAY
+  // Sources (checked 2026-12-06):
+  //  https://migraciones.gov.py/informacion-sobre-visas/ (Dirección Nacional de Migraciones, modified 9 Jan 2026: visa-suppression
+  //    table by country and stay)
+  //  https://www.mre.gov.py/congralpar-buenos-aires/index.php/tramites-y-servicios/visas (consular fees US$65/100; countries needing
+  //    prior MRE authorisation under Resolución 210 of 15 Mar 2023)
+  //  https://www.mre.gov.py/visasenlinea (online visa application, then consular interview)
+  //  https://www.mre.gov.py/wp-content/uploads/2026/01/DECRETO-5219-2025-FILIPINAS.pdf ; .../DECRETO-5220-2025-MALASIA.pdf ;
+  //    .../DECRETO-N°-5287-SINGAPUR.pdf (PH, MY, SG 30 days)
+  //  https://www.mre.gov.py/wp-content/uploads/documentacion-visas/d10033.pdf (Decreto 10033/2012: airside transit needs no visa)
+  //  https://www.bacn.gov.py/leyes-paraguayas/10973/ley-n-6984-de-migraciones (Ley 6984: 90 days extendable once; residence)
+  //  https://www.mre.gov.py/embapar-canada/index.php/consular-services/Requerimientos-Migratorios-de-Ingreso-y-Salida-del-Paraguay
+  //    (MERCOSUR national ID accepted) ; https://www.ip.gov.py/ip/?p=580020 (residence fees, 4 May 2026)
+  //  https://www.gov.uk/foreign-travel-advice/paraguay/entry-requirements (FCDO, 3 Nov 2026) ; https://travel.gc.ca/en/destinations/paraguay
+  // Venezuela appears with conflicting entries, and nationalities missing from the DNM table (e.g. AD, XK, HK, MO, FJ) return "check".
+  // =====================================================================
+  const PY_MERCOSUR = S("AR BO BR CL CO EC PE UY");
+  const PY_90 = union(PY_MERCOSUR, EEA_CH, S("US CA CR SV GT HN MX BS NI PA KN TT MC GB RU UA TW AE GE IL JP TR ZA AU NZ"));
+  const PY_30 = S("KR MN SG PH MY");
+  const PY_AUTH = S("AF SA BH BD IN KP IQ IR KW PS PK SY LK YE CN VN JO LB OM QA AO DZ BJ BW BF BI CV CM TD KM CI ER ET GA GM GH GN GW GQ KE LS LR LY MG MW ML MA MU MR MZ NA NE NG CG CD RW SN SC SL SO SD TZ TG TN UG ZM ZW ST SZ EG DJ CF");
+  const PY_VISA = S("AG BB BZ CU DM GD GY HT JM VC LC SR AL AZ BY BA MK MD ME RS SM VA AM MM BN BT KH ID KZ KG LA MV NP TH TJ TL TM UZ SS");
+  const PY_DNM = "https://migraciones.gov.py/informacion-sobre-visas/";
+  const PY_ONLINE = "https://www.mre.gov.py/visasenlinea";
+
+  const PY = {
+    id: "PY", name: "Paraguay", flag: "🇵🇾", verified: "2026-12-06",
+    links: [
+      ["Visa information (Dirección Nacional de Migraciones)", PY_DNM],
+      ["Online visa application (Ministry of Foreign Affairs)", PY_ONLINE]
+    ],
+    evaluate(nat, ctx) {
+      const p = ctx.purpose;
+      const passport = "Valid at least 6 months (Canada's advice and the consular rule for visas).";
+      const yf = "A yellow fever certificate is needed if you arrive from, or transited through, a country with yellow fever risk (e.g. Brazil, Bolivia, Peru, Venezuela).";
+      if (nat === "PY") return { status: "citizen", summary: "Enter on your Paraguayan passport or ID card." };
+      if (p === "transit") return {
+        status: "free", summary: "No visa needed if you stay in the international transit area.",
+        checklist: [common.passport(passport), item("Onward boarding pass", "")]
+      };
+      if (p === "work" || p === "study") return {
+        status: "permit",
+        summary: (PY_MERCOSUR.has(nat) ? "As a MERCOSUR national you can apply for 2-year MERCOSUR residence at the Dirección Nacional de Migraciones." : "You need temporary residence (up to 2 years, renewable) from the Dirección Nacional de Migraciones.")
+          + ((PY_AUTH.has(nat) || PY_VISA.has(nat)) ? " Your nationality first needs a consular visa." : " You can apply in person after entering."),
+        auth: { name: PY_MERCOSUR.has(nat) ? "MERCOSUR residence" : "Temporary residence", fee: PY_MERCOSUR.has(nat) ? "Gs. 2,230,040" : "Gs. 2,787,550", time: "Varies", url: "https://www2.mre.gov.py/la/index.php/e/procedures-and-services/residence-foreign-nationals-paraguay" },
+        checklist: studyWork(p, passport, [item("Apostilled criminal record certificate", ""), item("Birth certificate", "")])
+      };
+      if (PY_90.has(nat) || PY_30.has(nat) || nat === "DO") return {
+        status: "free", stay: PY_30.has(nat) ? "Up to 30 days" : nat === "DO" ? "Up to 60 days" : "Up to 90 days (extendable once)",
+        summary: "No visa needed." + (PY_MERCOSUR.has(nat) ? " You can enter with your national ID card." : ""),
+        checklist: lightChecklist({ purpose: p, passport: PY_MERCOSUR.has(nat) ? "Passport or national ID card." : passport }),
+        notes: [yf, ...(S("US CA AU NZ").has(nat) ? ["Visa-free entry for your nationality is set by law until 13 August 2027."] : [])]
+      };
+      if (!PY_AUTH.has(nat) && !PY_VISA.has(nat)) return {
+        status: "check",
+        summary: nat === "VE" ? "Paraguay's official visa table shows conflicting entries for Venezuela. Ask a Paraguayan consulate." : "Your nationality isn't in Paraguay's official visa table. Ask a Paraguayan consulate.",
+        checklist: [common.passport(passport)], links: [["Visa information (DNM)", PY_DNM]]
+      };
+      const auth = PY_AUTH.has(nat);
+      return {
+        status: "visa", stay: "Up to 90 days, as on your visa",
+        auth: { name: "Consular visa (non-resident)", fee: "US$65 single entry, US$100 multiple entry", time: auth ? "About a month (needs Foreign Ministry approval)" : "Apply at least 30 days ahead", url: PY_ONLINE },
+        summary: "You need a visa before you travel. Apply online, then attend an interview at a Paraguayan consulate." + (auth ? " Your nationality also needs prior approval from the Foreign Ministry, which takes about a month." : ""),
+        checklist: visitorChecklist({ purpose: p, passport }), notes: [yf, "Paraguay doesn't exempt holders of US, Schengen or other visas."]
+      };
+    }
+  };
+
   const DESTINATIONS = [US, CA, GB, FR, DE, IT, ES, NL, PT, GR, CH, AU, JP, AE, MX, BH, IN, TH, IE, NZ, TR, SG, KR, CN, SA,
     BR, AT, BE, CZ, PL, HU, HR, DK, SE, NO,
     FI, IS, MT, LU, SI, SK, EE, LV, LT, RO,
@@ -8281,7 +8962,8 @@
     SZ, ET, FJ, GA, GM, GH, GD, GT, GN, GW,
     GY, HT, VA, HN, IR, IQ, KI, XK, KG, LA,
     LB, LS, LR, LY, MG, MW, ML, MH, MR, MU,
-    FM, MD, MC, MN, ME, MZ, MM, NA, NR, NI];
+    FM, MD, MC, MN, ME, MZ, MM, NA, NR, NI,
+    NE, NG, KP, MK, PK, PW, PS, PA, PG, PY];
 
   function evaluateTrip({ nationalities, destination, purpose, docs }) {
     const dest = DESTINATIONS.find((d) => d.id === destination);
