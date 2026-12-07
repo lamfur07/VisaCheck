@@ -201,16 +201,16 @@ When a country is verified and merged, tick it and add the date. The 15 already 
 
 ## Batch 16
 
-- [ ] RU Russia
-- [ ] RW Rwanda
-- [ ] KN Saint Kitts and Nevis
-- [ ] LC Saint Lucia
-- [ ] VC Saint Vincent and the Grenadines
-- [ ] WS Samoa
-- [ ] SM San Marino
-- [ ] ST São Tomé and Príncipe
-- [ ] SN Senegal
-- [ ] RS Serbia
+- [x] RU Russia (2026-12-07)
+- [x] RW Rwanda (2026-12-07)
+- [x] KN Saint Kitts and Nevis (2026-12-07)
+- [x] LC Saint Lucia (2026-12-07)
+- [x] VC Saint Vincent and the Grenadines (2026-12-07)
+- [x] WS Samoa (2026-12-07)
+- [x] SM San Marino (2026-12-07)
+- [x] ST São Tomé and Príncipe (2026-12-07)
+- [x] SN Senegal (2026-12-07)
+- [x] RS Serbia (2026-12-07)
 
 ## Batch 17
 
