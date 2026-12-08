@@ -214,16 +214,16 @@ When a country is verified and merged, tick it and add the date. The 15 already 
 
 ## Batch 17
 
-- [ ] SC Seychelles
-- [ ] SL Sierra Leone
-- [ ] SB Solomon Islands
-- [ ] SO Somalia
-- [ ] SS South Sudan
-- [ ] SD Sudan
-- [ ] SR Suriname
-- [ ] SY Syria
-- [ ] TJ Tajikistan
-- [ ] TL Timor-Leste
+- [x] SC Seychelles (2026-12-08)
+- [x] SL Sierra Leone (2026-12-08)
+- [x] SB Solomon Islands (2026-12-08)
+- [x] SO Somalia (2026-12-08)
+- [x] SS South Sudan (2026-12-08)
+- [x] SD Sudan (2026-12-08)
+- [x] SR Suriname (2026-12-08)
+- [x] SY Syria (2026-12-08)
+- [x] TJ Tajikistan (2026-12-08)
+- [x] TL Timor-Leste (2026-12-08)
 
 ## Batch 18
 
