@@ -188,16 +188,16 @@ When a country is verified and merged, tick it and add the date. The 15 already 
 
 ## Batch 15
 
-- [ ] NE Niger
-- [ ] NG Nigeria
-- [ ] KP North Korea
-- [ ] MK North Macedonia
-- [ ] PK Pakistan
-- [ ] PW Palau
-- [ ] PS Palestine
-- [ ] PA Panama
-- [ ] PG Papua New Guinea
-- [ ] PY Paraguay
+- [x] NE Niger (2026-12-06)
+- [x] NG Nigeria (2026-12-06)
+- [x] KP North Korea (2026-12-06)
+- [x] MK North Macedonia (2026-12-06)
+- [x] PK Pakistan (2026-12-06)
+- [x] PW Palau (2026-12-06)
+- [x] PS Palestine (2026-12-06)
+- [x] PA Panama (2026-12-06)
+- [x] PG Papua New Guinea (2026-12-06)
+- [x] PY Paraguay (2026-12-06)
 
 ## Batch 16
 
