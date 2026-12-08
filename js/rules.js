@@ -9523,6 +9523,586 @@
     }
   };
 
+  // =====================================================================
+  // SEYCHELLES
+  // Sources (checked 2026-12-08):
+  //  https://ics.gov.sc/visa-and-travel/visiting-seychelles (Immigration and Civil Status: no visa needed for any passport;
+  //    Visitor's Permit on arrival; return ticket, confirmed accommodation, funds of at least US$150 a day)
+  //  https://www.ics.gov.sc/permits/visitors-permit (up to 3 months, extendable by 3 months to 12; SCR 5,000 per extension;
+  //    travel authorisation mandatory for all travellers at seychelles.govtas.com or the e-Border app)
+  //  https://tourism.gov.sc/?p=7643 (7 Feb 2024: authorisation fee €10, beware lookalike sites) ; https://tourism.gov.sc/?p=8181 (sea arrivals)
+  //  https://ics.gov.sc/permits/student-permit (SCR 1,000 processing + SCR 1,500 a year) ; https://ics.gov.sc/about/department/work-permit-section (GOP)
+  //  https://www.gov.uk/foreign-travel-advice/seychelles/entry-requirements (26 Nov 2026: DR Congo Ebola rule, apply up to 30 days ahead)
+  //  https://travel.gc.ca/destinations/seychelles (9 Jun 2026: up to 90 days)
+  // News reports a €12.06 total fee in 2026; not on an official page, so we show the official €10.
+  // =====================================================================
+  const SC_TA = "https://seychelles.govtas.com";
+
+  const SC = {
+    id: "SC", name: "Seychelles", flag: "🇸🇨", verified: "2026-12-08",
+    links: [
+      ["Travel authorisation (official portal)", SC_TA],
+      ["Visitor's Permit (Immigration and Civil Status)", "https://www.ics.gov.sc/permits/visitors-permit"],
+      ["Visiting Seychelles (ICS)", "https://ics.gov.sc/visa-and-travel/visiting-seychelles"]
+    ],
+    evaluate(nat, ctx) {
+      const p = ctx.purpose;
+      const passport = "Valid for your whole stay.";
+      const yf = item("Yellow fever certificate", "Only if you arrive from a country with yellow fever risk.");
+      const ebola = "Anyone who has been in or transited through DR Congo in the last 21 days may be refused entry (Ebola rule, late 2026).";
+      if (nat === "SC") return { status: "citizen", summary: "Enter on your Seychelles passport." };
+      if (p === "work" || p === "study") return {
+        status: "permit",
+        summary: p === "work" ? "You need a Gainful Occupation Permit (GOP) from Immigration and Civil Status before you start any work, paid or unpaid." : "You need a Student's Permit from Immigration and Civil Status. It does not allow you to work.",
+        auth: { name: p === "work" ? "Gainful Occupation Permit (GOP)" : "Student's Permit", fee: p === "work" ? "Set by ICS" : "SCR 1,000 processing + SCR 1,500 a year", time: "Varies", url: p === "work" ? "https://ics.gov.sc/about/department/work-permit-section" : "https://ics.gov.sc/permits/student-permit" },
+        checklist: studyWork(p, passport, [yf])
+      };
+      if (p === "transit") return {
+        status: "check",
+        summary: "No visa is needed, but we couldn't confirm from an official page whether transit passengers also need the travel authorisation. Check before you fly.",
+        checklist: [common.passport(passport), item("Onward ticket", "")],
+        links: [["Travel authorisation (official portal)", SC_TA]]
+      };
+      return {
+        status: "eta", stay: "Up to 3 months (extendable to 12)",
+        auth: { name: "Seychelles Travel Authorisation", fee: "€10 (express option costs more)", time: "Apply up to 30 days before you travel", url: SC_TA },
+        summary: "No visa is needed for any nationality. You get a free Visitor's Permit on arrival, but you must get a travel authorisation online before you fly.",
+        checklist: lightChecklist({ purpose: p, passport, auth: item("Approved travel authorisation", "Use only the official portal or the Seychelles e-Border app.", SC_TA), extra: [item("Proof of funds", "At least US$150 per day of your stay."), yf] }),
+        notes: ["Extensions cost SCR 5,000 per 3 months, applied for at permits.ics.gov.sc.", "Cruise and yacht arrivals need a Maritime Travel Authorisation."],
+        warn: [ebola]
+      };
+    }
+  };
+
+  // =====================================================================
+  // SIERRA LEONE
+  // Sources (checked 2026-12-08):
+  //  https://slid.gov.sl/ (Immigration Department: names https://www.evisa.sl as the official eVisa portal; links the unified permit portal)
+  //  https://ecowas.int/wp-content/uploads/2024/08/PROTOCOL-RELATING-TO-FREE-MOVEMENT-OF-PERSONS.pdf (ECOWAS citizens: no visa, 90 days)
+  //  https://www.ecowas.int/wp-content/uploads/2025/01/FINAL_Press-Statement-_-ECOWAS-_-Withdrawal-BURKINA_MALI_NIGER.pdf (29 Jan 2025)
+  //  https://www.gov.uk/foreign-travel-advice/sierra-leone/entry-requirements (26 Nov 2026: visa on arrival US$80 cash for visits/business;
+  //    eVisa single entry 90 days / multiple 365 days, 30 days per visit; passport 6 months; yellow fever; health declaration)
+  //  https://travel.gc.ca/destinations/sierra-leone (1 Dec 2026: eVisa or visa on arrival for tourism/business; yellow fever all countries)
+  //  https://www.smartraveller.gov.au/destinations/sierra-leone (US$25 airport security fee)
+  // eVisa fees, transit, permit fees, and BF/ML/NE after leaving ECOWAS couldn't be confirmed: those return "check" or say so.
+  // =====================================================================
+  const SL_AES = S("BF ML NE");
+  const SL_EVISA = "https://www.evisa.sl";
+  const SL_HEALTH = "https://poep.npha.gov.sl/";
+
+  const SL = {
+    id: "SL", name: "Sierra Leone", flag: "🇸🇱", verified: "2026-12-08",
+    links: [
+      ["Official eVisa portal", SL_EVISA],
+      ["Sierra Leone Immigration Department", "https://slid.gov.sl/"],
+      ["Health travel declaration (NPHA)", SL_HEALTH]
+    ],
+    evaluate(nat, ctx) {
+      const p = ctx.purpose;
+      const passport = "Valid at least 6 months.";
+      const yf = item("Yellow fever certificate", "Required for all travellers.");
+      const decl = item("Health travel declaration", "Fill in within 72 hours before travel and keep the QR code.", SL_HEALTH);
+      const fee = "A US$25 airport security fee applies on arrival and departure.";
+      if (nat === "SL") return { status: "citizen", summary: "Enter on your Sierra Leone passport." };
+      if (p === "work" || p === "study") return {
+        status: "permit",
+        summary: "You need a work or residence permit through the government's Unified Permit portal. Fees and steps couldn't be read from an official page, so confirm them there." + (ECOWAS.has(nat) ? " ECOWAS citizens enter without a visa but still need a permit to work." : ""),
+        auth: { name: p === "work" ? "Work permit" : "Residence / non-citizen registration", fee: "Set by the Work Permit (Fees) Regulations 2024", time: "Varies", url: "https://unifiedpermit.gov.sl" },
+        checklist: studyWork(p, passport, [yf, decl])
+      };
+      if (ECOWAS.has(nat)) return {
+        status: "free", stay: "Up to 90 days",
+        summary: "As an ECOWAS citizen you don't need a visa.",
+        checklist: lightChecklist({ purpose: p, passport, extra: [yf, decl] }), notes: [fee]
+      };
+      if (SL_AES.has(nat)) return {
+        status: "check",
+        summary: "Your country left ECOWAS in January 2025. ECOWAS asked members to keep free movement for now, but we couldn't confirm how Sierra Leone applies this. Check with the Immigration Department.",
+        checklist: [common.passport(passport), yf, decl], links: [["Sierra Leone Immigration Department", "https://slid.gov.sl/"]]
+      };
+      if (p === "transit") return {
+        status: "check",
+        summary: "We couldn't find an official transit rule. Check with the Immigration Department or apply for an eVisa to be safe.",
+        checklist: [common.passport(passport), yf, decl], links: [["Official eVisa portal", SL_EVISA]]
+      };
+      return {
+        status: "evisa", stay: "Up to 30 days per visit",
+        auth: { name: "eVisa (single or multiple entry)", fee: "Shown on the portal", time: "Apply before you travel", url: SL_EVISA },
+        summary: "You need a visa. Apply online at the official eVisa portal (evisa.sl). Tourists and business visitors can instead get a visa on arrival for US$80 in cash.",
+        checklist: lightChecklist({ purpose: p, passport, auth: item("Approved eVisa", "Single entry is valid 90 days, multiple entry 365 days.", SL_EVISA), extra: [yf, decl] }),
+        notes: [fee, "Other purposes and multiple-entry visas must be arranged before arrival."],
+        warn: ["Only use evisa.sl. The Immigration Department has warned about fake visa websites."]
+      };
+    }
+  };
+
+  // =====================================================================
+  // SOLOMON ISLANDS
+  // Sources (checked 2026-12-08):
+  //  https://solomons.gov.sb/?p=70302 (6 Sep 2026: Electronic Visa System; anyone needing a visa applies online before travel)
+  //  https://immigration.gov.sb/visas/ (Immigration Division: eVisa portal, transit under 24 h without visa, student US$150,
+  //    short-term employment US$300, long-term US$450; "Mutual Visa" for China and EU passports)
+  //  https://solomons.gov.sb/?p=903 and https://commerce.gov.sb/short-term-visa/ (tourist US$100, conflicting on a US$50 online fee;
+  //    Melanesian Spearhead Group visa for FJ, PG, VU, 60 days, no visa fee)
+  //  https://solomons.gov.sb/?p=68575 (Hong Kong visa-free 30 days from 26 Aug 2026)
+  //  https://pacliirms.austlii.edu.au/sb/legis/sub_leg/ia2012noceacl1282025655.pdf (LN 128/2025 concessional entry countries)
+  //  https://travel.state.gov/content/passports/en/country/solomon-islands.html (15 Oct 2026: all visitors apply online)
+  //  https://www.gov.uk/foreign-travel-advice/solomon-islands/entry-requirements (12 Oct 2026: UK needs the US$100 tourist visa)
+  //  https://travel.gc.ca/destinations/solomon-islands (15 Oct 2026: tourist visa required; no business visa up to 30 days)
+  //  https://www.smartraveller.gov.au/destinations/pacific/solomon-islands (still describes a 30-day border visa on arrival)
+  // Concessional-list countries other than US, GB, CA conflict (border visa vs eVisa), so they return "check".
+  // =====================================================================
+  const SB_CONCESSION = S("AU FM FJ KI MH NR NZ PW PG WS TO TV VU BN IL JP KW MY MV CN SG KR TH " +
+    "AD AT BE BG HR CY CZ DK EE FI FR DE GR HU IS IE IT LV LI LT LU MT MC NL NO PL PT RO SM SK SI ES SE CH GB " +
+    "AG BS BB DM DO GD KN LC VC TT AR BR BZ CA US");
+  const SB_MSG = S("FJ PG VU");
+  const SB_MUTUAL = union(EU, S("CN IN ID AE"));
+  const SB_EVISA = "https://immigration.sig.gov.sb/evisa/account/login";
+
+  const SB = {
+    id: "SB", name: "Solomon Islands", flag: "🇸🇧", verified: "2026-12-08",
+    links: [
+      ["Official eVisa portal", SB_EVISA],
+      ["Visas (Immigration Division)", "https://immigration.gov.sb/visas/"],
+      ["Short-term visas and fees (MCILI)", "https://commerce.gov.sb/short-term-visa/"]
+    ],
+    evaluate(nat, ctx) {
+      const p = ctx.purpose;
+      const passport = "Valid at least 6 months, with 2 blank pages.";
+      const yf = item("Yellow fever certificate", "Only if you arrive from a country with yellow fever risk.");
+      if (nat === "SB") return { status: "citizen", summary: "Enter on your Solomon Islands passport." };
+      if (p === "transit") return {
+        status: "free", stay: "Under 24 hours",
+        summary: "No visa is needed to transit on a commercial flight in under 24 hours, but you pass through immigration before your connecting flight.",
+        checklist: [common.passport(passport), item("Onward ticket", "Departing within 24 hours.")]
+      };
+      if (p === "work" || p === "study") return {
+        status: "permit",
+        summary: p === "work" ? "You need an employment visa from the Immigration Division. Long-term jobs also need a work permit from the Commissioner of Labour." : "You need a student visa from the Immigration Division.",
+        auth: { name: p === "work" ? "Employment visa (+ work permit)" : "Student visa", fee: p === "work" ? "US$300 (short term) / US$450 (long term)" : "US$150", time: "Allow 30 working days", url: SB_EVISA },
+        checklist: studyWork(p, passport, [yf])
+      };
+      if (nat === "HK") return {
+        status: "free", stay: "Up to 30 days",
+        summary: "Hong Kong SAR passport holders don't need a visa for up to 30 days (since 26 August 2026).",
+        checklist: lightChecklist({ purpose: p, passport, extra: [yf] })
+      };
+      if (nat === "CA" && p === "business") return {
+        status: "free", stay: "Up to 30 days",
+        summary: "Canada's official advice says Canadians don't need a business visa for stays up to 30 days.",
+        checklist: lightChecklist({ purpose: p, passport, extra: [yf] })
+      };
+      if (SB_MSG.has(nat)) return {
+        status: "check",
+        summary: "As a Melanesian Spearhead Group country you can get an MSG visa (60 days, no visa fee). We couldn't confirm whether it must be applied for online first.",
+        checklist: [common.passport(passport), yf], links: [["Short-term visas (MCILI)", "https://commerce.gov.sb/short-term-visa/"]]
+      };
+      if (SB_MUTUAL.has(nat)) return {
+        status: "check",
+        summary: "Your country has a visa exemption or 'Mutual Visa' arrangement (up to 90 days), but official pages disagree on whether it covers ordinary passports and whether you must apply first.",
+        checklist: [common.passport(passport), yf], links: [["Visas (Immigration Division)", "https://immigration.gov.sb/visas/"]]
+      };
+      if (SB_CONCESSION.has(nat) && !["US", "GB", "CA"].includes(nat)) return {
+        status: "check",
+        summary: "Since the eVisa launched in September 2026, official sources disagree for your passport: some say you can get a 30-day visa on arrival, others say you must apply online. Apply online to be safe.",
+        checklist: [common.passport(passport), yf], links: [["Official eVisa portal", SB_EVISA]]
+      };
+      return {
+        status: "evisa", stay: "Usually up to 90 days",
+        auth: { name: p === "business" ? "Business visa" : "Tourist visa", fee: p === "business" ? "US$450 (plus a US$50 online fee on some official pages)" : "US$100 (some official pages add a US$50 online fee)", time: "Apply well ahead: follow-ups after 30 working days", url: SB_EVISA },
+        summary: "Apply and pay online for a visa before you travel through the official Solomon Islands eVisa portal.",
+        checklist: visitorChecklist({ purpose: p, passport, photo: false, extra: [item("Cover letter and itinerary", "Uploaded with your application."), yf] }),
+        notes: ["Some arrivals must show measles vaccination proof, depending on where they come from."],
+        warn: nat === "US" || nat === "GB" ? ["A visa on arrival may still be possible but is not guaranteed. Get the eVisa first."] : []
+      };
+    }
+  };
+
+  // =====================================================================
+  // SOMALIA (Federal Republic)
+  // Sources (checked 2026-12-08):
+  //  https://immigration.gov.so/news/somalia-launches-e-visa-etas-system (Immigration and Citizenship Agency, 1 Sep 2025: eTAS for all foreigners)
+  //  https://aip.scaa.gov.so/eAIP/HC-GEN-1.3-en-GB.html (AIP GEN 1.3, 27 Nov 2025: eTA for all arrivals, online only, no visa on arrival;
+  //    no visa when staying on the same flight or transferring at the same airport; passport 6 months)
+  //  https://mzv.gov.cz/jnp/cz/encyklopedie_statu/afrika/somalsko/cestovani/visa.html (Czech MFA: US$64, 30 days, ~7 days)
+  //  https://www.gov.uk/foreign-travel-advice/somalia/entry-requirements (4 Jun 2026: data breach warning, invitation letter)
+  //  https://travel.gc.ca/destinations/somalia (15 Oct 2026) ; https://www.govsomaliland.org/uploads/files/2025/09/2025-09-13-07-37-55-1195-1757749075.pdf (Somaliland)
+  // etas.gov.so itself couldn't be read, so the fee comes from the Czech Foreign Ministry only. Work and study permits: no official detail.
+  // =====================================================================
+  const SO_ETAS = "https://etas.gov.so";
+
+  const SO = {
+    id: "SO", name: "Somalia", flag: "🇸🇴", verified: "2026-12-08",
+    links: [
+      ["Official eTAS portal", SO_ETAS],
+      ["Immigration and Citizenship Agency", "https://immigration.gov.so"],
+      ["Entry rules (Somali AIP GEN 1.3)", "https://aip.scaa.gov.so/eAIP/HC-GEN-1.3-en-GB.html"]
+    ],
+    evaluate(nat, ctx) {
+      const p = ctx.purpose;
+      const passport = "Valid at least 6 months.";
+      const warn = ["Most governments advise against all travel to Somalia.", "The eVisa system had a data breach in 2026 that exposed applicants' data."];
+      const land = "Somaliland (Hargeisa, Berbera) runs its own visa on arrival and does not accept the Somali eTAS. Puntland may not recognise it either.";
+      if (nat === "SO") return { status: "citizen", summary: "Enter on your Somali passport." };
+      if (p === "transit") return {
+        status: "free",
+        summary: "No visa is needed if you stay on the same flight or transfer at the same airport without entering Somalia.",
+        checklist: [common.passport(passport), item("Onward ticket", "")], warn
+      };
+      if (p === "work" || p === "study") return {
+        status: "check",
+        summary: "Work and residence permits are issued by the Immigration and Citizenship Agency, but we couldn't find official details. You still need an eTAS to enter.",
+        checklist: studyWork(p, passport), links: [["Immigration and Citizenship Agency", "https://immigration.gov.so"]], warn
+      };
+      return {
+        status: "evisa", stay: "Up to 30 days",
+        auth: { name: "eTAS (electronic travel authorisation / eVisa)", fee: "About US$64 (confirm on the portal)", time: "About 7 days", url: SO_ETAS },
+        summary: "Every foreign national needs an eTAS from the official portal before travel. Visa on arrival has ended.",
+        checklist: lightChecklist({ purpose: p, passport, auth: item("Approved eTAS", "Use only etas.gov.so.", SO_ETAS), extra: [item("Letter of invitation", "From your host or sponsor in Somalia. You may be refused entry without one.")] }),
+        notes: [land], warn
+      };
+    }
+  };
+
+  // =====================================================================
+  // SOUTH SUDAN
+  // Sources (checked 2026-12-08):
+  //  https://evisa.gov.ss and https://evisa.gov.ss/eligibility (official eVisa portal; PDF within 72 hours; no fees shown)
+  //  https://ssembassydc.org/visa-services (Embassy in Washington: fee bands, EAC and Egypt no fee; says e-visa "temporarily suspended", undated)
+  //  https://www.gov.uk/foreign-travel-advice/south-sudan/entry-requirements (26 Nov 2026: visa to enter or transit; 6 months; 2 blank pages;
+  //    yellow fever; police registration after 5 days; work permit from the Ministry of Labour)
+  //  https://travel.gc.ca/destinations/south-sudan (27 Nov 2026: e-visa for tourist, business, student and transit; yellow fever all countries)
+  //  https://www.smartraveller.gov.au/destinations/africa/south-sudan (no visa on arrival; photography permit)
+  // EAC visa-free entry is reported only in news, so EAC nationals return "check". No official permit fees found.
+  // =====================================================================
+  const SS_EAC = S("KE UG TZ RW BI CD SO");
+  const SS_EVISA = "https://evisa.gov.ss";
+
+  const SS = {
+    id: "SS", name: "South Sudan", flag: "🇸🇸", verified: "2026-12-08",
+    links: [
+      ["Official eVisa portal", SS_EVISA],
+      ["Visa services (Embassy in Washington)", "https://ssembassydc.org/visa-services"]
+    ],
+    evaluate(nat, ctx) {
+      const p = ctx.purpose;
+      const passport = "Valid at least 6 months on arrival, with 2 blank pages.";
+      const yf = item("Yellow fever certificate", "Required for all travellers.");
+      const warn = ["Most governments advise against all travel to South Sudan. Ebola screening is in place at Juba airport."];
+      const notes = ["Register at a local police station if you stay 5 days or more.", "Taking photos (even with a phone) needs a permit from the Ministry of Information."];
+      if (nat === "SS") return { status: "citizen", summary: "Enter on your South Sudanese passport or Origin Card." };
+      if (SS_EAC.has(nat)) return {
+        status: "check",
+        summary: "East African Community citizens are reported to enter without a visa, but we couldn't confirm this on an official South Sudan page. Check with the embassy or apply for an eVisa.",
+        checklist: [common.passport(passport), yf], links: [["Official eVisa portal", SS_EVISA]], warn
+      };
+      const work = p === "work" || p === "study";
+      return {
+        status: "evisa",
+        auth: { name: work ? (p === "work" ? "Visa + work permit (Ministry of Labour)" : "Student visa") : p === "transit" ? "Transit visa" : "eVisa", fee: nat === "EG" ? "No visa fee for Egyptian passports (embassy rate)" : "Not published on the portal", time: "Usually within 72 hours", url: SS_EVISA },
+        summary: (work ? (p === "work" ? "Get a visa online before you travel, then a work permit from the Ministry of Labour." : "Get a student visa online before you travel.") : p === "transit" ? "You need a visa even to transit. Apply online before you travel." : "You need a visa before you travel. Apply online at the official eVisa portal. There is no visa on arrival."),
+        checklist: work ? studyWork(p, passport, [yf]) : lightChecklist({ purpose: p, passport, auth: item("Approved eVisa (printed)", "", SS_EVISA), extra: [yf] }),
+        notes, warn
+      };
+    }
+  };
+
+  // =====================================================================
+  // SUDAN
+  // Sources (checked 2026-12-08):
+  //  https://sudanembassy.org/entry-visa/ (Embassy in Washington, modified Mar 2026: business/work/humanitarian visas, US$154,
+  //    up to 10 working days, sponsor letter from Sudan; no tourist category listed)
+  //  https://www.gov.uk/foreign-travel-advice/sudan (still current 6 Dec 2026: against all travel; aliens registration within 3 days;
+  //    exit visa; Israeli stamps refused; yellow fever "required")
+  //  https://travel.gc.ca/destinations/sudan (13 Oct 2026: apply 2 months ahead; transit visa required; Port Sudan main airport)
+  //  https://www.smartraveller.gov.au/destinations/africa/sudan
+  //  https://www.mofa.gov.ae/en/mediahub/news/2019/2016/8/18/1882016-sudan (UAE MFA, 2016: UAE citizens exempt; not confirmed by Sudan)
+  // No Sudanese eVisa portal exists (only lookalike commercial sites). AE, EG and IL return "check".
+  // =====================================================================
+  const SD_EMB = "https://sudanembassy.org/entry-visa/";
+
+  const SD = {
+    id: "SD", name: "Sudan", flag: "🇸🇩", verified: "2026-12-08",
+    links: [
+      ["Entry visa (Embassy of Sudan, Washington)", SD_EMB],
+      ["UK travel advice for Sudan", "https://www.gov.uk/foreign-travel-advice/sudan/entry-requirements"]
+    ],
+    evaluate(nat, ctx) {
+      const p = ctx.purpose;
+      const passport = "Valid at least 6 months.";
+      const warn = ["Sudan is at war. All governments we checked advise against all travel. Airports at Port Sudan and Khartoum can close without notice."];
+      const notes = ["Register with the Aliens Department of the Ministry of Interior within 3 days of arrival.", "Single-entry visa holders may need an exit visa.", "Yellow fever: official sources disagree, so carry a certificate if you have one."];
+      if (nat === "SD") return { status: "citizen", summary: "Enter on your Sudanese passport." };
+      if (nat === "AE" || nat === "EG" || nat === "IL") return {
+        status: "check",
+        summary: nat === "AE" ? "The UAE announced in 2016 that its citizens are exempt from Sudan's prior visa, but we couldn't confirm this on a Sudanese source." : nat === "EG" ? "Egyptians have had special entry arrangements, but we couldn't confirm what applies now from an official source." : "Anyone with Israeli stamps or visas is refused entry. We couldn't confirm the rule for Israeli citizens.",
+        checklist: [common.passport(passport)], links: [["Entry visa (Embassy of Sudan)", SD_EMB]], warn
+      };
+      const kind = p === "work" ? "Work visa" : p === "study" ? "Student visa" : p === "transit" ? "Transit visa" : p === "business" ? "Business visa" : "Entry visa";
+      return {
+        status: p === "work" || p === "study" ? "permit" : "visa",
+        auth: { name: kind + " (from a Sudanese embassy)", fee: "US$154 at the Washington embassy; other embassies set their own", time: "At least 10 working days; apply 2 months ahead", url: SD_EMB },
+        summary: "You need a visa from a Sudanese embassy before you travel. There is no eVisa and no visa on arrival." + (p === "tourism" ? " Tourist visas may not be issued at the moment." : ""),
+        checklist: visitorChecklist({ purpose: p, passport, form: item("Visa application form", "From the embassy.", SD_EMB), extra: [item("Sponsor letter from Sudan", "From the company or organisation inviting you.")] }),
+        notes, warn: [...warn, "Israeli stamps or visas in your passport mean refused entry."]
+      };
+    }
+  };
+
+  // =====================================================================
+  // SURINAME
+  // Sources (checked 2026-12-08):
+  //  https://icf.sr/icf-requirements/ (2 Jun 2025: e-Visa for 21 nationalities; Entry Fee for all others; no fee for CARICOM and Vatican passports)
+  //  https://gov.sr/wp-content/uploads/2025/04/Bekendmaking-2023.05.01.pdf (21 countries also need an invitation letter and paid hotel;
+  //    passport 6 months; funds; yellow fever from risk areas)
+  //  https://gov.sr/wp-content/uploads/2023/12/2023.12.27-ANNOUNCEMENT-Entry-Fee.pdf (Entry Fee prepaid since 15 Jan 2024, checked at check-in)
+  //  https://gov.sr/wp-content/uploads/2024/12/2024.03.27-Announcement-Entry-Fee-Adjustment.pdf (USD/EUR 50 from 15 May 2024)
+  //  https://gov.sr/wp-content/uploads/2025/06/Guide-For-Immigrants.pdf (3 months; 6 months for CARICOM; FR/BR multiple-entry fee; permits)
+  //  https://www.gov.uk/foreign-travel-advice/suriname/entry-requirements (10 Dec 2025: 90 days, fee quoted as US$54)
+  //  https://travel.gc.ca/destinations/Suriname (13 Nov 2026: tourist card single entry, 90 days) ; https://www.nederlandwereldwijd.nl/reisadvies/suriname
+  // Haiti (CARICOM, but reportedly refused) and transit return "check".
+  // =====================================================================
+  const SR_CARICOM = S("AG BS BB BZ DM GD GY JM KN LC VC TT");
+  const SR_EVISA = S("AF AO BD CU DO EG ER GH IN CM KE NP NG PK SO LK SY TN VE ZM ZA");
+  const SR_VFS = "https://suriname.vfsevisa.com/suriname/online/home/index";
+
+  const SR = {
+    id: "SR", name: "Suriname", flag: "🇸🇷", verified: "2026-12-08",
+    links: [
+      ["Entry Fee and e-Visa (official VFS portal)", SR_VFS],
+      ["Entry requirements (ICF)", "https://icf.sr/icf-requirements/"],
+      ["Guide for immigrants (Government of Suriname)", "https://gov.sr/wp-content/uploads/2025/06/Guide-For-Immigrants.pdf"]
+    ],
+    evaluate(nat, ctx) {
+      const p = ctx.purpose;
+      const passport = "Valid at least 6 months.";
+      const yf = item("Yellow fever certificate", "If you arrive within 6 days of being in or transiting a risk country.");
+      const icf = item("Immigration & Customs Form (ICF)", "Fill in online before arrival and before departure (adults).", "https://icf.sr/icf-requirements/");
+      if (nat === "SR") return { status: "citizen", summary: "Enter on your Surinamese passport." };
+      if (nat === "HT") return {
+        status: "check",
+        summary: "Haiti is a CARICOM member, but Haitian nationals have reportedly been refused entry. We couldn't confirm the rule from an official source.",
+        checklist: [common.passport(passport), icf], links: [["Entry requirements (ICF)", "https://icf.sr/icf-requirements/"]]
+      };
+      if (p === "work" || p === "study") return {
+        status: "permit",
+        summary: p === "work" ? "You need a residence permit and a work permit (tewerkstellingsvergunning), which your employer applies for." + (SR_CARICOM.has(nat) ? " Skilled CARICOM nationals are exempt from the work permit." : "") : "You need a residence permit for study. Stays over 3 months need an MKV (temporary stay authorisation) from a Surinamese embassy before you travel.",
+        auth: { name: p === "work" ? "Residence + work permit" : "Residence permit (study)", fee: "Not published", time: "Varies", url: "https://gov.sr/wp-content/uploads/2025/06/Guide-For-Immigrants.pdf" },
+        checklist: studyWork(p, passport, [icf, yf])
+      };
+      if (p === "transit") return {
+        status: "check",
+        summary: "We couldn't find an official transit rule for Suriname. Check with your airline or a Surinamese embassy.",
+        checklist: [common.passport(passport)], links: [["Entry requirements (ICF)", "https://icf.sr/icf-requirements/"]]
+      };
+      if (SR_CARICOM.has(nat) || nat === "VA") return {
+        status: "free", stay: SR_CARICOM.has(nat) ? "Up to 6 months" : "Up to 3 months",
+        summary: "No visa and no Entry Fee for your passport. You still fill in the online ICF form.",
+        checklist: lightChecklist({ purpose: p, passport, extra: [icf, yf] })
+      };
+      if (SR_EVISA.has(nat)) return {
+        status: "evisa",
+        auth: { name: "e-Visa", fee: "Shown on the portal", time: "Apply before you travel", url: SR_VFS },
+        summary: "You need an e-Visa before you travel. You also need an invitation letter from a registered company or a person in Suriname, and a paid hotel booking for your whole stay.",
+        checklist: visitorChecklist({ purpose: p, passport, extra: [item("Invitation or guarantee letter", "From a company registered with the Chamber of Commerce or a person in Suriname."), item("Paid hotel reservation", "For your whole stay."), icf, yf] })
+      };
+      return {
+        status: "eta", stay: "Up to 90 days",
+        auth: { name: "Entry Fee (e-tourist card)", fee: "US$50 / €50", time: "Pay online before you fly; checked at check-in", url: SR_VFS },
+        summary: "No visa needed, but you must pay the Entry Fee online before travel. Airlines check the voucher at check-in.",
+        checklist: lightChecklist({ purpose: p, passport, auth: item("Entry Fee voucher", "Paid on the official VFS portal or the VFS SurinameEvisa app.", SR_VFS), extra: [icf, yf] }),
+        notes: (nat === "FR" || nat === "BR" ? ["French and Brazilian citizens can pay a multiple-entry fee valid for 6 months."] : []).concat(["The UK government quotes US$54, which may include a service charge."])
+      };
+    }
+  };
+
+  // =====================================================================
+  // SYRIA
+  // Sources (checked 2026-12-08):
+  //  https://www.gov.uk/foreign-travel-advice/syria/entry-requirements (18 Nov 2026: visa required, eVisa at evisa.sy, 5-7 days;
+  //    Israeli and Iranian citizens cannot enter; Israeli travel evidence may mean refusal)
+  //  https://travel.state.gov/en/international-travel/travel-advisories/syria.html (7 Aug 2026: Level 4; US tourist visa on arrival US$200, 30 days)
+  //  https://travel.gc.ca/destinations/syria (23 Jul 2026: non-Arab nationals can't get a visa at the border; register within 14 days)
+  //  https://www.smartraveller.gov.au/destinations/middle-east/syria ; https://mofaex.gov.sy/brussels-embassy/en/pages906/Condition-of-visa (2024)
+  //  https://sana.sy/en/syria/2313146/ (27 Apr 2026: entry rules issued only via Interior Ministry channels)
+  // Official sources disagree for most nationalities (eVisa vs visa on arrival vs embassy), so only GB (eVisa, per its own government)
+  // and IL/IR (no entry) are definite. Everyone else returns "check". Nov 2026 prior-approval rules were reported only in news.
+  // =====================================================================
+  const SY_BANNED = S("IL IR");
+  const SY_EVISA = "https://www.evisa.sy/home-content";
+
+  const SY = {
+    id: "SY", name: "Syria", flag: "🇸🇾", verified: "2026-12-08",
+    links: [
+      ["Syrian eVisa portal", SY_EVISA],
+      ["UK travel advice: entry requirements", "https://www.gov.uk/foreign-travel-advice/syria/entry-requirements"],
+      ["US travel advisory for Syria", "https://travel.state.gov/en/international-travel/travel-advisories/syria.html"]
+    ],
+    evaluate(nat, ctx) {
+      const p = ctx.purpose;
+      const passport = "Valid at least 6 months, with a blank page.";
+      const warn = ["Most governments advise against all travel to Syria.", "Evidence of travel to Israel can mean refused entry."];
+      const notes = ["Register with the Immigration and Passports Office within 14 days of arrival."];
+      if (nat === "SY") return { status: "citizen", summary: "Enter on your Syrian passport or ID." };
+      if (SY_BANNED.has(nat)) return {
+        status: "banned",
+        summary: "Citizens of this country cannot enter Syria.",
+        notes: ["If you hold another nationality, check results for that passport."], links: [["UK travel advice: entry requirements", "https://www.gov.uk/foreign-travel-advice/syria/entry-requirements"]]
+      };
+      if (nat === "GB" && (p === "tourism" || p === "business")) return {
+        status: "evisa", stay: "Set by the visa",
+        auth: { name: "Syrian eVisa", fee: "Shown on the portal", time: "About 5 to 7 days", url: SY_EVISA },
+        summary: "You need a visa. The UK government says to apply online through the Syrian eVisa portal before you travel.",
+        checklist: lightChecklist({ purpose: p, passport, auth: item("Approved eVisa", "", SY_EVISA) }), notes, warn
+      };
+      return {
+        status: "check",
+        summary: nat === "US" && p === "tourism" ? "The US government says US citizens can get a 30-day tourist visa on arrival (about US$200), but Canada says non-Arab nationals can't get a visa at the border and the UK points to the eVisa. Check before you travel." : "Syria's visa rules have changed several times since 2024 and official sources disagree. Check the eVisa portal or a Syrian embassy before you travel.",
+        checklist: [common.passport(passport)], links: [["Syrian eVisa portal", SY_EVISA]], notes, warn
+      };
+    }
+  };
+
+  // =====================================================================
+  // TAJIKISTAN
+  // Sources (checked 2026-12-08):
+  //  https://consular.tj/en/pages/entry-rules/ (MFA Consular Department: visa-free table by passport type, unilateral regime since 2022)
+  //  https://www.mfa.tj/en/paris/view/9124/tajikistan-introduces-visa-free-regime-for-52-nations-across-the-globe (17 Nov 2021, 30 days)
+  //  https://consular.tj/en/pages/e-visa/ and https://consular.tj/en/consular-fees/ (eVisa US$30 single / US$50 multiple, 60 days,
+  //    valid 90 days; GBAO permit US$20; Resolution No. 476 of 8 Sep 2025)
+  //  https://consular.tj/en/pages/visa-on-arrival/ (Dushanbe airport only, conditional) ; https://consular.tj/en/pages/visa/ (visa types)
+  //  https://consular.tj/en/pages/registration-procedure/ (register within 10 working days; eVisa holders exempt)
+  //  https://mfa.tj/en/berlin/consular-issues/consular-services/standard-visa (26 Dec 2019: eVisa eligible countries, 112 listed)
+  //  https://www.gov.uk/foreign-travel-advice/tajikistan/entry-requirements (19 Aug 2026) ; https://travel.gc.ca/destinations/tajikistan (14 Oct 2026)
+  // The current eVisa list (126 countries) couldn't be read: nationalities not on the 2019 list return "check".
+  // The "visa free up to 14 days (over 55 y.o.)" countries and Türkiye (sources conflict) return "check".
+  // =====================================================================
+  const TJ_UNLIMITED = S("BY GE KZ KP KG MD RU UA");
+  const TJ_90 = S("AM AZ GD SR");
+  const TJ_30 = S("AD AT BA BE BG CH CY CZ DE DK EE ES FI FR GR HR HU IE IS IT LI LT LU LV MC ME MT NL NO PL PT RO RS SE SI SK SM VA " +
+    "AG AR BR BS CA CL CR CU DO EC JM KN LC MX US VC AE AU BH BN FM ID IR JO JP KR KW LK MH MN MV MY NZ OM PH QA SA SB SG TH UZ");
+  const TJ_55 = S("AL BB CN DM DZ FJ LA LB MA MG MK NI TN VN VU");
+  const TJ_EVISA = S("ZA GB VE GY GT EG IL IN MU PK PY PG PE SC SN TT TM UY CO SV");
+  const TJ_PORTAL = "https://www.evisa.tj";
+
+  const TJ = {
+    id: "TJ", name: "Tajikistan", flag: "🇹🇯", verified: "2026-12-08",
+    links: [
+      ["Entry rules (MFA Consular Department)", "https://consular.tj/en/pages/entry-rules/"],
+      ["Official eVisa portal", TJ_PORTAL],
+      ["eVisa rules (MFA Consular Department)", "https://consular.tj/en/pages/e-visa/"]
+    ],
+    evaluate(nat, ctx) {
+      const p = ctx.purpose;
+      const passport = "Valid at least 6 months, with 2 blank pages.";
+      const reg = "Register with the internal affairs authorities within 10 working days of arrival, unless you leave sooner or hold an eVisa.";
+      const gbao = "Travel to the Gorno-Badakhshan region (GBAO, Pamir Highway) needs a separate permit (US$20, chosen on the eVisa form). It is sometimes suspended for tourists.";
+      if (nat === "TJ") return { status: "citizen", summary: "Enter on your Tajik passport." };
+      if (p === "work" || p === "study") return {
+        status: "permit",
+        summary: p === "work" ? "You need a work visa (type M) and permission to work. We couldn't confirm which body issues work permits or the fees, so ask a Tajik embassy." : "You need a study visa (type O1 or O2) from a Tajik embassy or the MFA.",
+        auth: { name: p === "work" ? "Work visa (M)" : "Study visa (O1/O2)", fee: "Set by the consular fee schedule", time: "Varies", url: "https://consular.tj/en/pages/visa/" },
+        checklist: studyWork(p, passport), notes: [reg]
+      };
+      if (p === "transit" && !TJ_UNLIMITED.has(nat) && !TJ_90.has(nat) && !TJ_30.has(nat)) return {
+        status: "check",
+        summary: "A 3-day transit visa (US$15) exists, but we couldn't confirm an official rule for airside transit without a visa.",
+        checklist: [common.passport(passport), item("Onward ticket", "")], links: [["Visa types (MFA Consular Department)", "https://consular.tj/en/pages/visa/"]]
+      };
+      const freeStay = TJ_UNLIMITED.has(nat) ? "No fixed limit" : TJ_90.has(nat) ? "Up to 90 days" : TJ_30.has(nat) ? (nat === "PA" ? "Up to 14 days" : "Up to 30 days") : nat === "PA" ? "Up to 14 days" : null;
+      if (freeStay) return {
+        status: "free", stay: freeStay,
+        summary: "No visa needed for your passport." + (TJ_30.has(nat) ? " Tajikistan opened 30-day visa-free entry for your country under its unilateral regime." : ""),
+        checklist: lightChecklist({ purpose: p, passport }),
+        notes: [reg, gbao]
+      };
+      if (TJ_55.has(nat) || nat === "TR") return {
+        status: "check",
+        summary: nat === "TR" ? "Official sources disagree on whether Turkish ordinary passports are visa-free. Check before you travel; the eVisa is an option." : "The official table lists your country as 'visa free up to 14 days (over 55 y.o.)' without explaining it. If you don't meet that condition, apply for an eVisa.",
+        checklist: [common.passport(passport)], links: [["Entry rules (MFA Consular Department)", "https://consular.tj/en/pages/entry-rules/"], ["Official eVisa portal", TJ_PORTAL]]
+      };
+      if (TJ_EVISA.has(nat)) return {
+        status: "evisa", stay: "Up to 60 days",
+        auth: { name: "eVisa", fee: "US$30 single entry / US$50 multiple entry (+US$20 for the GBAO permit)", time: "Allow at least 2 weeks", url: TJ_PORTAL },
+        summary: "You need a visa. Apply online for an eVisa: it is valid 90 days and allows stays up to 60 days. eVisa holders don't need to register.",
+        checklist: lightChecklist({ purpose: p, passport, auth: item("Printed eVisa", "Can't be extended.", TJ_PORTAL) }),
+        notes: [gbao]
+      };
+      return {
+        status: "check",
+        summary: "You need a visa, but we couldn't confirm whether your country is on the current eVisa list. Try the eVisa portal, or apply at a Tajik embassy.",
+        checklist: [common.passport(passport)], links: [["Official eVisa portal", TJ_PORTAL], ["Visa on arrival rules (MFA)", "https://consular.tj/en/pages/visa-on-arrival/"]]
+      };
+    }
+  };
+
+  // =====================================================================
+  // TIMOR-LESTE
+  // Sources (checked 2026-12-08):
+  //  https://migracao.gov.tl/wp/visa-exemptions/ (Migration Service, 10 Jun 2026: Schengen list 90/180 days, excludes GB and IE;
+  //    ID MY SG TH 30 days, tourism only)
+  //  https://migracao.gov.tl/wp/tourist-visa/ (13 Nov 2026: visa on arrival US$30 cash, 30 days, single entry; extension US$40;
+  //    funds US$100 + US$50 a day; passport 6 months)
+  //  https://migracao.gov.tl/wp/transit-visa/ (US$20, 72 h) ; https://migracao.gov.tl/wp/business-visa/ (not on arrival)
+  //  https://migracao.gov.tl/wp/working-visa/ (US$100, SEFOPE) ; https://migracao.gov.tl/wp/temporary-stay-visa/ (study, US$50)
+  //  https://www.gov.uk/foreign-travel-advice/timor-leste/entry-requirements (26 Nov 2026) ; https://www.smartraveller.gov.au/destinations/asia/timor-leste
+  // The exemption page lists Cyprus and omits Bulgaria; we follow it as written.
+  // =====================================================================
+  const TL_SCHENGEN = S("AT BE HR CY CZ DK EE FI FR DE GR HU IT LV LT LU MT NL PL PT RO SK SI ES SE IS LI NO CH");
+  const TL_ASEAN = S("ID MY SG TH");
+  const TL_MIG = "https://migracao.gov.tl/wp/visas-permits/";
+
+  const TL = {
+    id: "TL", name: "Timor-Leste", flag: "🇹🇱", verified: "2026-12-08",
+    links: [
+      ["Visas and permits (Migration Service)", TL_MIG],
+      ["Visa exemptions (Migration Service)", "https://migracao.gov.tl/wp/visa-exemptions/"],
+      ["Tourist visa on arrival (Migration Service)", "https://migracao.gov.tl/wp/tourist-visa/"]
+    ],
+    evaluate(nat, ctx) {
+      const p = ctx.purpose;
+      const passport = "Valid at least 6 months on arrival.";
+      const funds = item("Proof of funds", "US$100 per entry plus US$50 per day, or a sponsorship undertaking.");
+      const land = "Arriving overland from West Timor: Australia's advice says you need a visa in advance, so check before using a land border.";
+      if (nat === "TL") return { status: "citizen", summary: "Enter on your Timor-Leste passport." };
+      if (p === "work" || p === "study") return {
+        status: "permit",
+        summary: p === "work" ? "You need a Working Visa. SEFOPE certifies the job first, then the Migration Service issues the visa. Apply in Dili or at an embassy." : "You need a Temporary Stay Visa for study from the Migration Service or an embassy.",
+        auth: { name: p === "work" ? "Working Visa" : "Temporary Stay Visa (study)", fee: p === "work" ? "US$100" : "US$50", time: p === "work" ? "Up to 30 working days" : "Varies", url: p === "work" ? "https://migracao.gov.tl/wp/working-visa/" : "https://migracao.gov.tl/wp/temporary-stay-visa/" },
+        checklist: studyWork(p, passport, p === "study" ? [item("Medical certificate and criminal record", "")] : [])
+      };
+      if (TL_SCHENGEN.has(nat)) return {
+        status: "free", stay: "90 days in any 180",
+        summary: "No visa needed for Schengen-country citizens. Paid work is not allowed.",
+        checklist: lightChecklist({ purpose: p, passport })
+      };
+      if (TL_ASEAN.has(nat) && (p === "tourism" || p === "transit")) return {
+        status: "free", stay: "Up to 30 days",
+        summary: "No visa needed for tourism.",
+        checklist: lightChecklist({ purpose: p, passport })
+      };
+      if (p === "transit") return {
+        status: "voa", stay: "Up to 72 hours",
+        auth: { name: "Transit visa", fee: "US$20 (cash)", time: "On arrival", url: "https://migracao.gov.tl/wp/transit-visa/" },
+        summary: "Get a 72-hour transit visa on arrival.",
+        checklist: [common.passport(passport), item("Onward ticket", ""), funds]
+      };
+      if (p === "business") return {
+        status: "visa",
+        auth: { name: "Business Visa (Class 1)", fee: "US$100 (up to 60 days)", time: "Apply in advance", url: "https://migracao.gov.tl/wp/business-visa/" },
+        summary: "Business visas are not issued on arrival. Apply in advance at a Timor-Leste embassy or the Migration Service in Dili.",
+        checklist: visitorChecklist({ purpose: p, passport })
+      };
+      return {
+        status: "voa", stay: "30 days (extendable once by 30 days)",
+        auth: { name: "Tourist visa on arrival", fee: "US$30, cash in US dollars", time: "On arrival", url: "https://migracao.gov.tl/wp/tourist-visa/" },
+        summary: "Get a 30-day tourist visa on arrival at Dili airport or seaport. Bring US dollars in cash.",
+        checklist: lightChecklist({ purpose: p, passport, extra: [funds] }),
+        notes: ["You can extend once for 30 days (US$40) at the Migration Service in Dili.", "People previously refused or removed must get a visa in advance.", land]
+      };
+    }
+  };
+
   const DESTINATIONS = [US, CA, GB, FR, DE, IT, ES, NL, PT, GR, CH, AU, JP, AE, MX, BH, IN, TH, IE, NZ, TR, SG, KR, CN, SA,
     BR, AT, BE, CZ, PL, HU, HR, DK, SE, NO,
     FI, IS, MT, LU, SI, SK, EE, LV, LT, RO,
@@ -9538,7 +10118,8 @@
     LB, LS, LR, LY, MG, MW, ML, MH, MR, MU,
     FM, MD, MC, MN, ME, MZ, MM, NA, NR, NI,
     NE, NG, KP, MK, PK, PW, PS, PA, PG, PY,
-    RU, RW, KN, LC, VC, WS, SM, ST, SN, RS];
+    RU, RW, KN, LC, VC, WS, SM, ST, SN, RS,
+    SC, SL, SB, SO, SS, SD, SR, SY, TJ, TL];
 
   function evaluateTrip({ nationalities, destination, purpose, docs }) {
     const dest = DESTINATIONS.find((d) => d.id === destination);
