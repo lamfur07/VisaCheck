@@ -227,16 +227,16 @@ When a country is verified and merged, tick it and add the date. The 15 already 
 
 ## Batch 18
 
-- [ ] TG Togo
-- [ ] TO Tonga
-- [ ] TT Trinidad and Tobago
-- [ ] TN Tunisia
-- [ ] TM Turkmenistan
-- [ ] TV Tuvalu
-- [ ] UG Uganda
-- [ ] UA Ukraine
-- [ ] UY Uruguay
-- [ ] VU Vanuatu
+- [x] TG Togo (2026-12-09)
+- [x] TO Tonga (2026-12-09)
+- [x] TT Trinidad and Tobago (2026-12-09)
+- [x] TN Tunisia (2026-12-09)
+- [x] TM Turkmenistan (2026-12-09)
+- [x] TV Tuvalu (2026-12-09)
+- [x] UG Uganda (2026-12-09)
+- [x] UA Ukraine (2026-12-09)
+- [x] UY Uruguay (2026-12-09)
+- [x] VU Vanuatu (2026-12-09)
 
 ## Batch 19
 

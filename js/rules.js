@@ -10103,6 +10103,643 @@
     }
   };
 
+  // =====================================================================
+  // TOGO
+  // Sources (checked 2026-12-09):
+  //  https://voyage.gouv.tg/ (official eVisa and travel declaration portal, named by FCDO, France and the Togo High Commission London;
+  //    JavaScript only, content unreadable)
+  //  "About e-VISA of TOGO" (Togo Voyage, 2024, hosted by WHO): ECOWAS exempt list, eVisa fee table, immigration visa 31-90 days 65,000 XOF
+  //    https://espen.afro.who.int/sites/default/files/content/attachments/2025-04-06/About%20e%20VISA%20of%20TOGO.pdf
+  //  https://www.gov.uk/foreign-travel-advice/togo/entry-requirements (FCDO, 4 Nov 2026: no visa on arrival, transit needs a visa,
+  //    travel declaration before arrival and departure, yellow fever)
+  //  https://travel.state.gov/content/travel/en/international-travel/International-Travel-Country-Information-Pages/Togo.html (31 Jul 2025)
+  //  https://www.diplomatie.gouv.fr/fr/information-par-pays/togo/conseils-aux-voyageurs-entree-sejour (15 Sep 2026: 6-month passport)
+  //  https://travel.gc.ca/destinations/Togo.html (13 Oct 2026)
+  // The May 2026 visa exemption for all African Union nationals is reported only in news (KOACI, Togo First), so non-ECOWAS
+  // African nationals get "check".
+  // =====================================================================
+  const TG_ECOWAS = S("BJ BF CV GM GH GN GW CI LR ML NE NG SN SL");
+  const TG_AU_OTHER = S("DZ AO BW BI CM CF TD KM CG CD DJ EG GQ ER SZ ET GA KE LS LY MG MW MR MU MA MZ NA RW ST SC SO ZA SS SD TZ TN UG ZM ZW");
+  const TG_PORTAL = "https://voyage.gouv.tg/";
+
+  const TG = {
+    id: "TG", name: "Togo", flag: "🇹🇬", verified: "2026-12-09",
+    links: [
+      ["Official eVisa and travel declaration (Togo Voyage)", TG_PORTAL],
+      ["Entry requirements (UK FCDO)", "https://www.gov.uk/foreign-travel-advice/togo/entry-requirements"]
+    ],
+    evaluate(nat, ctx) {
+      const p = ctx.purpose;
+      const passport = "Valid at least 6 months after you leave (France and Canada; the UK and US say 3 months), with 2 blank pages.";
+      const yf = item("Yellow fever vaccination certificate", "Required for all travellers.");
+      const decl = item("Online travel declaration", "Fill it in on voyage.gouv.tg before arrival and again before departure.", TG_PORTAL);
+      if (nat === "TG") return { status: "citizen", summary: "Enter on your Togolese passport." };
+      if (p === "work" || p === "study") {
+        if (TG_ECOWAS.has(nat)) return {
+          status: "check",
+          summary: "ECOWAS citizens can enter without a visa, but we couldn't confirm the residence formalities for work or study. Ask the passport and foreigners service in Lomé.",
+          checklist: [common.passport(passport), yf, decl], links: [["Public services (residence permits)", "https://service-public.gouv.tg"]]
+        };
+        return {
+          status: "permit",
+          summary: "Apply online for an immigration visa (31 to 90 days, covers work, study and internships), then apply for a residence permit after you arrive.",
+          auth: { name: "Immigration visa", fee: "65,000 XOF", time: "Up to 5 working days", url: TG_PORTAL },
+          checklist: studyWork(p, passport, [yf, decl]),
+          notes: ["Residence permits: service-public.gouv.tg."]
+        };
+      }
+      if (TG_ECOWAS.has(nat)) return {
+        status: "free", stay: "Stay set at the border",
+        summary: "No visa needed for ECOWAS citizens. You still need the online travel declaration and a yellow fever certificate.",
+        checklist: [common.passport(passport), decl, yf, common.ticket()]
+      };
+      if (TG_AU_OTHER.has(nat)) return {
+        status: "check",
+        summary: "Togo announced visa-free entry for up to 30 days for all African Union nationals from 18 May 2026, with a travel declaration on voyage.gouv.tg at least 24 hours before arrival. We couldn't confirm it on an official page, so check before you travel.",
+        checklist: [common.passport(passport), decl, yf], links: [["Togo Voyage", TG_PORTAL]]
+      };
+      if (p === "transit") return {
+        status: "check",
+        summary: "The UK says transit through Togo needs a visa. We couldn't confirm an official rule for airside transit, so check with your airline.",
+        checklist: [common.passport(passport), yf], links: [["Togo Voyage", TG_PORTAL]]
+      };
+      return {
+        status: "evisa", stay: "15, 30 or 90 days, depending on the visa",
+        auth: { name: "eVisa", fee: "25,000 XOF (15 days, single entry); 35,000 / 45,000 / 65,000 XOF for longer multiple-entry visas", time: "Up to 5 working days; apply at least 6 days ahead", url: TG_PORTAL },
+        summary: "You need a visa. Apply online at voyage.gouv.tg before you travel. There is no visa on arrival.",
+        checklist: lightChecklist({ purpose: p, passport, auth: item("Printed eVisa", "", TG_PORTAL), extra: [decl, yf] }),
+        notes: ["Late applications cost more.", "Togolese-born travellers with a foreign passport don't need a visa if they show proof of Togolese origin."]
+      };
+    }
+  };
+
+  // =====================================================================
+  // TONGA
+  // Sources (checked 2026-12-09):
+  //  https://tongaembassycn.gov.to/en/going-to-tonga-en/visas-en (Tonga Embassy in China: visa waiver list, free visitor's visa
+  //    on arrival 31 days extendable to 6 months; Schengen countries 90 days; others need a letter of authority first)
+  //  EU-Tonga short-stay visa waiver agreement (Council Decision (EU) 2015/2226, OJ L 317, 3.12.2015): citizens of all EU states
+  //    except Ireland, 90 days in any 180 ; https://eur-lex.europa.eu/eli/dec/2015/2226/oj/eng/pdf
+  //  https://www.gov.uk/foreign-travel-advice/tonga/entry-requirements (FCDO, 2 Dec 2026: free visa on arrival, 30 days, 6-month passport)
+  //  https://travel.gc.ca/destinations/tonga (23 Nov 2026: student visas in advance)
+  //  https://paclii.org/to/legis/sub_leg/iair2010465 (Immigration (Amendment) Regulations 2010: employment permit TOP 200, business TOP 300)
+  // UAE 60-day exemption is reported only on Wikipedia: "check".
+  // =====================================================================
+  const TO_90 = new Set([...EU, "IS", "LI", "NO", "CH"].filter((c) => c !== "IE"));
+  const TO_WAIVER = S("AU BS BB BR BN CA CN CY DM FM FJ HK IE IL JP KI KR MO MY MH MC NR NZ PW PG PT RU WS SC SG SB KN LC VC TR TV UA GB US VU");
+  const TO_FCDO = "https://www.gov.uk/foreign-travel-advice/tonga/entry-requirements";
+  const TO_EMB = "https://tongaembassycn.gov.to/en/going-to-tonga-en/visas-en";
+
+  const TO = {
+    id: "TO", name: "Tonga", flag: "🇹🇴", verified: "2026-12-09",
+    links: [
+      ["Visas (Tonga Embassy)", TO_EMB],
+      ["Entry requirements (UK FCDO)", TO_FCDO]
+    ],
+    evaluate(nat, ctx) {
+      const p = ctx.purpose;
+      const passport = "Valid at least 6 months on arrival, with a blank page.";
+      if (nat === "TO") return { status: "citizen", summary: "Enter on your Tongan passport." };
+      if (p === "work" || p === "study") return {
+        status: "permit",
+        summary: p === "work" ? "You need an employment permit from the Immigration Division in Nuku'alofa before you start work." : "You need a student permit, arranged before you travel.",
+        auth: { name: p === "work" ? "Employment permit" : "Student permit", fee: p === "work" ? "TOP 200 a year" : "Set by the Immigration Regulations", time: "Varies", url: TO_FCDO },
+        checklist: studyWork(p, passport)
+      };
+      if (TO_90.has(nat)) return {
+        status: "free", stay: "90 days in any 180",
+        summary: "No visa needed under the EU (and Schengen) visa waiver with Tonga. Paid work is not allowed.",
+        checklist: lightChecklist({ purpose: p, passport })
+      };
+      if (TO_WAIVER.has(nat)) return {
+        status: "voa", stay: "31 days (UK advice says 30), extendable up to 6 months",
+        auth: { name: "Visitor's visa on arrival", fee: "Free", time: "On arrival", url: TO_EMB },
+        summary: "You get a free visitor's visa on arrival. Show a return or onward ticket.",
+        checklist: lightChecklist({ purpose: p, passport }),
+        notes: ["Extensions are handled by the Immigration Division in Nuku'alofa."]
+      };
+      if (nat === "AE" || p === "transit") return {
+        status: "check",
+        summary: nat === "AE" ? "UAE citizens are reported to be visa-free for 60 days, but we couldn't confirm it on an official page." : "We couldn't confirm an official transit rule for your nationality.",
+        checklist: [common.passport(passport)], links: [["Visas (Tonga Embassy)", TO_EMB]]
+      };
+      return {
+        status: "visa", stay: "31 days on arrival, once approved",
+        auth: { name: "Letter of authority (prior approval)", fee: "Ask the embassy", time: "Apply before travel", url: TO_EMB },
+        summary: "You need prior approval (a letter of authority) from a Tongan embassy or the Principal Immigration Officer before you travel. You then get the visitor's visa on arrival.",
+        checklist: visitorChecklist({ purpose: p, passport, photo: false })
+      };
+    }
+  };
+
+  // =====================================================================
+  // TRINIDAD AND TOBAGO
+  // Sources (checked 2026-12-09):
+  //  https://homelandsecurity.gov.tt/divisions/immigrationdivision/evisa-online/ (Immigration Division, eVisa portal link)
+  //  https://homelandsecurity.gov.tt/wp-content/uploads/2024/09/List-of-Countries-Whose-Citizens-Do-Not-Require-Entry-Visas-for-TT.pdf
+  //  https://tntairports.com/travel/before-you-fly/visa-requirements/ (Airports Authority, 9 Dec 2024: CARICOM except HT, EU 90/180
+  //    (list omits IE), IS LI NO CH, Commonwealth except AU CM FJ MZ NG NZ PG ZA LK TZ UG)
+  //  https://papers.ttparliament.org/wp-content/uploads/2026/01/The-Immigration-Amendment-No.-2-Regulations-2025.pdf
+  //    (LN 493, from 1 Jan 2026: visa / visa waiver TTD 800, extension TTD 200, student permit TTD 400, work permit fees)
+  //  https://foreign.gov.tt/documents/1854/Public_Advisory-_New_Online_Arrival_Departure_Card_Platform.pdf (online card from 17 Mar 2026)
+  //  https://www.gov.uk/foreign-travel-advice/trinidad-and-tobago/entry-requirements (FCDO, 2 Dec 2026: 90 days)
+  //  https://travel.gc.ca/destinations/trinidad-and-tobago (26 Nov 2026) ; https://www.smartraveller.gov.au/destinations/americas/trinidad-and-tobago
+  //  https://travel.state.gov/content/travel/en/international-travel/International-Travel-Country-Information-Pages/TrinidadandTobago.html (2018)
+  //  https://ttconnect.gov.tt/work-permit
+  // India (on India's MEA list, not on the T&T list), Ireland (missing from the EU list) and Commonwealth states not on the T&T
+  // list (GA, RW, TG) are "check".
+  // =====================================================================
+  const TT_LIST = S("AG BS BD BB BZ BW BN CA DM SZ GM GH GD GY HK JM KE KI LS MW MY MV MU NA NR PK KN LC VC WS SC SL SG SB SR TO TV GB VU ZM ZW");
+  const TT_FREE = union(TT_LIST, new Set([...EU].filter((c) => c !== "IE")), S("IS LI NO CH US"));
+  const TT_CHECK = S("IN IE GA RW TG");
+  const TT_EVISA = "https://evisa.ttservices.online/tt-evisa-entitlement-online-ui/";
+
+  const TT = {
+    id: "TT", name: "Trinidad and Tobago", flag: "🇹🇹", verified: "2026-12-09",
+    links: [
+      ["eVisa (Immigration Division)", "https://homelandsecurity.gov.tt/divisions/immigrationdivision/evisa-online/"],
+      ["Online arrival and departure card", "https://travel.gov.tt"],
+      ["Visa requirements (Airports Authority)", "https://tntairports.com/travel/before-you-fly/visa-requirements/"]
+    ],
+    evaluate(nat, ctx) {
+      const p = ctx.purpose;
+      const passport = "Valid at least 6 months on arrival.";
+      const card = item("Online arrival and departure card", "Mandatory since 17 March 2026. Submit at travel.gov.tt up to 72 hours before you arrive.", "https://travel.gov.tt");
+      if (nat === "TT") return { status: "citizen", summary: "Enter on your Trinidad and Tobago passport." };
+      if (p === "work") return {
+        status: "permit",
+        summary: "You need a work permit, applied for online through TTBizLink (usually by the employer). Stays of 30 days or less in 12 months don't need one.",
+        auth: { name: "Work permit", fee: "TTD 1,200 application + TTD 900 per month (minimum TTD 2,700)", time: "Varies", url: "https://ttconnect.gov.tt/work-permit" },
+        checklist: studyWork(p, passport, [card])
+      };
+      if (p === "study") return {
+        status: "permit",
+        summary: "You need a Student Permit from the Immigration Division, applied for on the eVisa portal.",
+        auth: { name: "Student Permit", fee: "TTD 400 (half for CARICOM nationals)", time: "Varies", url: TT_EVISA },
+        checklist: studyWork(p, "Valid at least 12 months.", [card])
+      };
+      if (TT_FREE.has(nat)) return {
+        status: "free", stay: "Usually up to 90 days",
+        summary: "No visa needed. The immigration officer sets your stay on arrival.",
+        checklist: lightChecklist({ purpose: p, passport, extra: [card] }),
+        notes: ["Extensions cost TTD 200: book at least 2 weeks before your stay ends."]
+      };
+      if (TT_CHECK.has(nat) || p === "transit") return {
+        status: "check",
+        summary: p === "transit" && !TT_CHECK.has(nat) ? "We couldn't confirm an official rule for airside transit. Cruise passengers in transit under 24 hours don't need a visa." : "Official sources disagree on whether your nationality needs a visa (it is not on the Immigration Division's list). Check with the Immigration Division before you travel.",
+        checklist: [common.passport(passport), card], links: [["eVisa (Immigration Division)", "https://homelandsecurity.gov.tt/divisions/immigrationdivision/evisa-online/"]]
+      };
+      if (nat === "AU") return {
+        status: "voa", stay: "Up to 90 days",
+        auth: { name: "Visa waiver", fee: "TTD 800, cash", time: "On arrival", url: "https://www.smartraveller.gov.au/destinations/americas/trinidad-and-tobago" },
+        summary: "Get a visa waiver at the airport on arrival (cash only).",
+        checklist: lightChecklist({ purpose: p, passport, extra: [card] })
+      };
+      return {
+        status: "evisa", stay: "Set on arrival",
+        auth: { name: "eVisa (multiple entry)", fee: "TTD 800", time: "Apply at least 10 working days ahead (4 weeks for some nationalities)", url: TT_EVISA },
+        summary: "You need a visa. Apply online for a multiple-entry eVisa before you travel. Holding a US or Canadian visa doesn't exempt you.",
+        checklist: visitorChecklist({ purpose: p, passport, form: card })
+      };
+    }
+  };
+
+  // =====================================================================
+  // TUNISIA
+  // Sources (checked 2026-12-09). The Foreign Ministry (diplomatie.gov.tn) could not be reached, so only nationalities confirmed
+  // by official sources are coded; everyone else gets "check".
+  //  https://www.gov.uk/foreign-travel-advice/tunisia/entry-requirements (FCDO, 26 Nov 2026: GB 90 days, hotel tax)
+  //  https://travel.gc.ca/destinations/Tunisia (26 May 2026: CA 90 days)
+  //  https://www.diplomatie.gouv.fr/fr/information-par-pays/tunisie/conseils-aux-voyageurs-entree-sejour (1 Dec 2026: FR 3 months)
+  //  https://travel.state.gov/content/travel/en/international-travel/International-Travel-Country-Information-Pages/Tunisia.html (US 90 days)
+  //  https://www.auswaertiges-amt.de/de/service/laender/tunesien-node/tunesiensicherheit-219024 (9 Dec 2026: DE 120 days)
+  //  https://www.viaggiaresicuri.it/schede_paese/pdf/TUN.pdf (29 Sep 2026: IT 90 days)
+  //  https://www.exteriores.gob.es/es/ServiciosAlCiudadano/Paginas/Detalle-recomendaciones-de-viaje.aspx?trc=Tunez (22 Apr 2026: ES 90 days)
+  //  https://www.anzen.mofa.go.jp/info/pcsafetymeasure_113.html (3 Aug 2026: JP 3 months)
+  //  https://www.mofa.gov.ae/Missions/Tunis/UAE-Relationships/Visit-Country (AE 3 months)
+  //  https://www.planalto.gov.br/ccivil_03/_ato2004-2006/2004/decreto/D5169.htm (BR 90 days) ; https://www.kdmid.ru/docs/tunisia/ (RU 90 days)
+  //  http://tn.china-embassy.gov.cn/lsfw/lsbhyxz/202310/t20231007_11157169.htm (CN visa-free with hotel voucher and return ticket)
+  //  https://mfa.gov.rs/en/citizens/travel-abroad/visas-and-states-travel-advisory/tunisia (RS visa required)
+  //  https://www.tunisianembassy.org/visa-services (Embassy Washington: US$90 single / US$180 multiple, up to 21 business days)
+  // =====================================================================
+  const TN_STAY = { GB: "Up to 90 days", CA: "Up to 90 days", US: "Up to 90 days", IT: "Up to 90 days", ES: "Up to 90 days", BR: "Up to 90 days",
+    RU: "Up to 90 days", FR: "Up to 3 months", JP: "Up to 3 months", AE: "Up to 3 months", DE: "Up to 120 days" };
+  const TN_MFA = "https://www.diplomatie.gov.tn/";
+
+  const TN = {
+    id: "TN", name: "Tunisia", flag: "🇹🇳", verified: "2026-12-09",
+    links: [
+      ["Ministry of Foreign Affairs", TN_MFA],
+      ["Entry requirements (UK FCDO)", "https://www.gov.uk/foreign-travel-advice/tunisia/entry-requirements"]
+    ],
+    evaluate(nat, ctx) {
+      const p = ctx.purpose;
+      const passport = "Valid for your whole stay; at least 6 months is safest (official advice ranges from 3 to 6 months).";
+      const notes = ["Hotels charge a tourist tax of 8 to 12 TND per night (up to 10 nights).", "Tunisian dinars can't be taken in or out of the country."];
+      if (nat === "TN") return { status: "citizen", summary: "Enter on your Tunisian passport. Dual nationals must use it." };
+      if (p === "work" || p === "study") return {
+        status: "permit",
+        summary: "Stays over 3 months need a visa from a Tunisian embassy and then a residence card (carte de séjour) from the Ministry of the Interior. Work also needs an approved employment contract.",
+        auth: { name: p === "work" ? "Visa + residence card (work)" : "Visa + residence card (study)", fee: "Ask the embassy", time: "Varies", url: TN_MFA },
+        checklist: studyWork(p, passport)
+      };
+      if (TN_STAY[nat]) return {
+        status: "free", stay: TN_STAY[nat],
+        summary: "No visa needed for your passport.",
+        checklist: lightChecklist({ purpose: p, passport }), notes
+      };
+      if (nat === "CN" && p !== "business") return {
+        status: "free", stay: "Not stated officially",
+        summary: "Chinese tourists don't need a visa if they hold a prepaid hotel booking and a return ticket matching the stay.",
+        checklist: lightChecklist({ purpose: p, passport, extra: [item("Prepaid hotel voucher", "Covering your whole stay.")] }), notes
+      };
+      if (nat === "RS") return {
+        status: "visa",
+        auth: { name: "Visa", fee: "Ask the embassy", time: "Apply in advance", url: "https://mfa.gov.rs/en/citizens/travel-abroad/visas-and-states-travel-advisory/tunisia" },
+        summary: "You need a visa from a Tunisian embassy. Organised tour groups with a prepaid hotel voucher can get a visa on arrival.",
+        checklist: visitorChecklist({ purpose: p, passport })
+      };
+      return {
+        status: "check",
+        summary: "We couldn't confirm Tunisia's rule for your nationality from an official source. Ask a Tunisian embassy. There is no official eVisa: ignore sites that offer one.",
+        checklist: [common.passport(passport)], links: [["Ministry of Foreign Affairs", TN_MFA]]
+      };
+    }
+  };
+
+  // =====================================================================
+  // TURKMENISTAN
+  // Sources (checked 2026-12-09):
+  //  https://www.gov.uk/foreign-travel-advice/turkmenistan/entry-requirements (FCDO, 26 Nov 2026: eVisa since 1 Oct 2026 for tourists and
+  //    government-backed events, applied for by a tour agency or organiser; LOI for other purposes; US$50 surcharge on arrival;
+  //    airside transit needs no visa; overland transit visa via State Migration Service; migration fee US$14; tourism tax US$2/day;
+  //    registration after 3 working days)
+  //  https://evisa.migration.gov.tm/web/ (official eVisa portal, State Migration Service; JavaScript only)
+  //  https://usa.tmembassy.gov.tm/en/visa (Embassy in the USA: LOI, visa fee table)
+  //  https://travel.gc.ca/destinations/turkmenistan (14 Oct 2026: migration card, HIV test for stays over 3 months, border zones)
+  // =====================================================================
+  const TM_MIG = "https://migration.gov.tm/";
+  const TM_FCDO = "https://www.gov.uk/foreign-travel-advice/turkmenistan/entry-requirements";
+
+  const TM = {
+    id: "TM", name: "Turkmenistan", flag: "🇹🇲", verified: "2026-12-09",
+    links: [
+      ["Official eVisa portal (State Migration Service)", "https://evisa.migration.gov.tm/web/"],
+      ["Visa information (Embassy in the USA)", "https://usa.tmembassy.gov.tm/en/visa"],
+      ["Entry requirements (UK FCDO)", TM_FCDO]
+    ],
+    evaluate(nat, ctx) {
+      const p = ctx.purpose;
+      const passport = "Valid at least 6 months after you leave.";
+      const notes = ["Pay a US$14 migration fee on arrival and a tourism tax of US$2 a day (usually through your hotel).",
+        "If you stay more than 3 working days, you must be registered with the State Migration Service within 3 days (your hotel or sponsor usually does it).",
+        "Border areas (including Dashoguz) need a separate permit."];
+      if (nat === "TM") return { status: "citizen", summary: "Enter on your Turkmen passport." };
+      if (p === "transit") return {
+        status: "free",
+        summary: "Airside transit doesn't need a visa. To cross Turkmenistan overland you need a transit visa (up to 5 days) on a letter of invitation from the State Migration Service, arranged before you travel.",
+        checklist: [common.passport(passport), item("Onward ticket", "")]
+      };
+      if (p === "work" || p === "study") return {
+        status: "permit",
+        summary: "You need a letter of invitation sponsored by your employer or university and approved by the State Migration Service, then a visa. We couldn't confirm the permit names and fees.",
+        auth: { name: p === "work" ? "Work visa (on an LOI)" : "Student visa (on an LOI)", fee: "Ask the embassy", time: "Up to a month", url: TM_MIG },
+        checklist: studyWork(p, passport, [item("HIV test certificate", "Required for stays over 3 months.")]), notes
+      };
+      if (p === "tourism") return {
+        status: "evisa", stay: "Set by your eVisa",
+        auth: { name: "eVisa (through a licensed tour agency)", fee: "Calculated in the portal and paid by the agency", time: "Allow several weeks", url: "https://evisa.migration.gov.tm/web/" },
+        summary: "You need a visa. Since 1 October 2026 tourists get an eVisa, but you can't apply yourself: a licensed Turkmen tour agency applies and pays as your sponsor.",
+        checklist: lightChecklist({ purpose: p, passport, auth: item("Approved eVisa", "Printed or on your phone.") }), notes
+      };
+      return {
+        status: "visa",
+        auth: { name: "Visa on a letter of invitation (LOI)", fee: "From US$35 (10 days); US$50 more if issued on arrival", time: "Up to a month for the LOI", url: "https://usa.tmembassy.gov.tm/en/visa" },
+        summary: "You need a letter of invitation from a host, approved by the State Migration Service. Then collect the visa at an embassy or on arrival at Ashgabat airport.",
+        checklist: visitorChecklist({ purpose: p, passport, form: item("Letter of invitation (LOI)", "Valid 3 months.") }), notes
+      };
+    }
+  };
+
+  // =====================================================================
+  // TUVALU
+  // Sources (checked 2026-12-09):
+  //  https://paclii.org/tv/legis/sub_leg/iair2014385 (Immigration Regulations 2014: Visitor Permit on arrival 30 days, $100 unless
+  //    Schedule 1; business endorsement $100; extension; work permit $600/$1,200; student permit $300)
+  //  https://eur-lex.europa.eu/eli/agree_internation/2016/1342/oj/eng (EU-Tuvalu visa waiver: EU except IE, 90 days in any 180)
+  //  https://www.mfa.gov.rs/en/citizens/travel-abroad/visas-and-states-travel-advisory/tuvalu (Serbia visa-free)
+  //  https://www.gov.uk/foreign-travel-advice/tuvalu/entry-requirements (FCDO, 2 Dec 2026) ; https://travel.gc.ca/destinations/tuvalu (13 Oct 2026)
+  //  https://dfa.ie/travel/travel-advice/a-z-list-of-countries/tuvalu/ (fee in AUD)
+  // China: Tuvalu has no relations with the PRC, so treatment of PRC passports is "check".
+  // =====================================================================
+  const TV_FREE = union(new Set([...EU].filter((c) => c !== "IE")), S("RS"));
+  const TV_SCHED1 = S("AG BS BZ FJ GM HK IS JM KE KI KR LS MW MY MV MU NR NO WS KN LC VC CH TZ TO TT UG GB VU ZM");
+  const TV_REG = "https://paclii.org/tv/legis/sub_leg/iair2014385";
+
+  const TV = {
+    id: "TV", name: "Tuvalu", flag: "🇹🇻", verified: "2026-12-09",
+    links: [
+      ["Immigration Regulations 2014 (PacLII)", TV_REG],
+      ["Entry requirements (UK FCDO)", "https://www.gov.uk/foreign-travel-advice/tuvalu/entry-requirements"]
+    ],
+    evaluate(nat, ctx) {
+      const p = ctx.purpose;
+      const passport = "Valid at least 6 months.";
+      const extra = [item("Proof of accommodation", "")];
+      if (nat === "TV") return { status: "citizen", summary: "Enter on your Tuvaluan passport." };
+      if (p === "work" || p === "study") return {
+        status: "permit",
+        summary: p === "work" ? "You need a work permit (Permit to Enter and Reside), sponsored by your employer, from the Department of Immigration in Funafuti." : "You need a student permit from the Department of Immigration in Funafuti.",
+        auth: { name: p === "work" ? "Work permit" : "Student permit", fee: p === "work" ? "AUD 600 if lodged outside Tuvalu (AUD 1,200 inside)" : "AUD 300", time: "Varies", url: TV_REG },
+        checklist: studyWork(p, passport)
+      };
+      if (TV_FREE.has(nat)) return {
+        status: "free", stay: "90 days in any 180",
+        summary: "No visa needed. Paid work is not allowed.",
+        checklist: lightChecklist({ purpose: p, passport, extra })
+      };
+      if (nat === "CN") return {
+        status: "check",
+        summary: "The regulations give everyone a Visitor Permit on arrival, but Tuvalu has no relations with the People's Republic of China, so check before you travel.",
+        checklist: [common.passport(passport)], links: [["Immigration Regulations 2014 (PacLII)", TV_REG]]
+      };
+      const free = TV_SCHED1.has(nat);
+      return {
+        status: "voa", stay: "Up to 30 days (extendable by 30 days)",
+        auth: { name: "Visitor Permit on arrival", fee: (free ? "Free" : "AUD 100") + (p === "business" ? ", plus AUD 100 for a business endorsement" : ""), time: "On arrival", url: TV_REG },
+        summary: "You get a Visitor Permit on arrival in Funafuti." + (free ? " It's free for your nationality." : ""),
+        checklist: lightChecklist({ purpose: p, passport, extra }),
+        notes: ["Extensions are granted by the Department of Immigration in Funafuti.", "Flights only connect through Fiji."]
+      };
+    }
+  };
+
+  // =====================================================================
+  // UGANDA
+  // Sources (checked 2026-12-09):
+  //  https://www.immigration.go.ug/node/194 (NCIC: visa-exempt countries)
+  //  https://immigration.go.ug/mandatory-online-visa-applications-all-visa-prone-travellers-uganda (14 Oct 2021: no visas on arrival)
+  //  https://www.immigration.go.ug/services/tourist-visa (US$50 single; multiple-entry US$100-200; 6-month passport)
+  //  https://immigration.go.ug/services/transit-visas (US$50, up to 7 days)
+  //  https://immigration.go.ug/index.php/node/63 (entry permits) ; https://www.immigration.go.ug/node/64 (student pass US$100)
+  //  https://immigration.go.ug/node/254 (2 Oct 2026: yellow fever no longer mandatory)
+  //  https://visas.immigration.go.ug/ (official portal, confirmed by https://washington.mofa.go.ug/node/18, also East Africa Tourist Visa)
+  //  https://www.gov.ls/government/uganda-announced-visa-free-entry-for-lesotho-citizens/ (13 Mar 2026: up to 3 months)
+  //  https://www.gov.uk/foreign-travel-advice/uganda/entry-requirements (FCDO, 26 Nov 2026: DRC border closed)
+  // =====================================================================
+  const UG_FREE = S("AG BS BB BZ BW BI KM CY CD ER FJ GM GH GD IE JM KE LS MG MW MY MT MU MZ RW SC SL SG SB SS VC SZ TO TT TZ AE VU ZM ZW HK");
+  const UG_PORTAL = "https://visas.immigration.go.ug/";
+
+  const UG = {
+    id: "UG", name: "Uganda", flag: "🇺🇬", verified: "2026-12-09",
+    links: [
+      ["Official eVisa portal", UG_PORTAL],
+      ["Visa-exempt countries (Immigration)", "https://www.immigration.go.ug/node/194"],
+      ["Tourist visa (Immigration)", "https://www.immigration.go.ug/services/tourist-visa"]
+    ],
+    evaluate(nat, ctx) {
+      const p = ctx.purpose;
+      const passport = "Valid at least 6 months, with a blank page.";
+      const notes = ["The land border with DR Congo has been closed since 27 May 2026 (Ebola), with limited exceptions."];
+      if (nat === "UG") return { status: "citizen", summary: "Enter on your Ugandan passport." };
+      if (p === "work") return {
+        status: "permit",
+        summary: "You need an entry permit (class G2 for employees; other classes for investors, volunteers and retirees), applied for online." + (nat === "KE" || nat === "RW" ? " Kenyan and Rwandan citizens pay no fee." : ""),
+        auth: { name: "Entry permit (work)", fee: "Shown on the portal", time: "Varies", url: UG_PORTAL },
+        checklist: studyWork(p, passport), notes
+      };
+      if (p === "study") return {
+        status: "permit",
+        summary: "You need a Student Pass, applied for online.",
+        auth: { name: "Student Pass", fee: "US$100 (East African nationals exempt)", time: "Varies", url: UG_PORTAL },
+        checklist: studyWork(p, passport), notes
+      };
+      if (UG_FREE.has(nat)) return {
+        status: "free", stay: "Up to 3 months (reported; the official list states none)",
+        summary: "No visa needed for your passport.",
+        checklist: lightChecklist({ purpose: p, passport }), notes
+      };
+      if (p === "transit") return {
+        status: "evisa", stay: "Up to 7 days",
+        auth: { name: "Transit visa", fee: "US$50", time: "Usually 2 to 3 days", url: UG_PORTAL },
+        summary: "Apply online for a transit visa if you will pass through Uganda. No visas are issued on arrival without online approval.",
+        checklist: [common.passport(passport), item("Letter explaining your transit", ""), item("Visa or permission for your next country", "")], notes
+      };
+      return {
+        status: "evisa", stay: "Up to 3 months",
+        auth: { name: "eVisa", fee: "US$50 single entry, or US$100 for the East Africa Tourist Visa (Kenya, Rwanda, Uganda)", time: "Usually 2 to 3 days; apply at least 10 days ahead", url: UG_PORTAL },
+        summary: "You need a visa. Apply online before travel: Uganda issues no visas on arrival without online approval. The approval is valid 90 days.",
+        checklist: lightChecklist({ purpose: p, passport, auth: item("eVisa approval letter", "Biometrics are taken on arrival.", UG_PORTAL) }),
+        notes: [...notes, "Yellow fever vaccination is no longer mandatory for entry (notice of 2 October 2026)."]
+      };
+    }
+  };
+
+  // =====================================================================
+  // UKRAINE
+  // Sources (checked 2026-12-09). mfa.gov.ua and evisa.mfa.gov.ua could not be reached, so only confirmed nationalities are coded.
+  //  https://www.gov.uk/foreign-travel-advice/ukraine/entry-requirements (FCDO, 3 Dec 2026: GB visa-free 90/180 until 30 Jan 2027;
+  //    borders with Russia and Belarus closed)
+  //  https://www.diplomatie.gouv.fr/fr/information-par-pays/ukraine/conseils-aux-voyageurs-entree-sejour (8 Dec 2026: EU nationals 90/180)
+  //  https://www.auswaertiges-amt.de/de/service/laender/ukraine-node/ukrainesicherheit-201946 (9 Dec 2026: DE 90/180, health insurance required)
+  //  https://dfa.ie/travel/travel-advice/a-z-list-of-countries/ukraine/ (IE 90 days)
+  //  https://travel.state.gov (Ukraine page, 28 Mar 2023: US 90/180, health insurance) ; https://travel.gc.ca/destinations/ukraine (26 May 2026)
+  //  https://www.smartraveller.gov.au/destinations/europe/ukraine (AU visa-free)
+  //  https://www.kmu.gov.ua/en/news/denis-shmigal-z-1-lipnya-rosiyani-ne-zmozhut-potrapiti-v-ukrayinu-bez-otrimannya-vizi (RU visa from 1 Jul 2022)
+  //  https://visa.vfsglobal.com/one-pager/Ukraine/India/english/ and /China/english/ (type C visa via VFS)
+  //  https://kyivcity.gov.ua/for_foreigners/work_permit/... (work permit) ; https://dmsu.gov.ua/en-home/services/documenting-foreigners/issuance-of-temporary-residence-permit.html
+  //  https://www.tourism.gov.ua/en/eng-blogs/life-and-health-insurance-for-foreign-tourists (says insurance not mandatory: conflict)
+  // =====================================================================
+  const UA_FREE = union(EU, S("US CA AU GB"));
+  const UA_MFA = "https://mfa.gov.ua/en/consular-affairs/entry-and-stay-foreigners-ukraine/entry-regime-ukraine-foreign-citizens";
+  const UA_WARN = ["Ukraine is under martial law and its airspace is closed. Enter overland from Poland, Slovakia, Hungary, Romania or Moldova. Many governments advise against all travel to parts of the country.",
+    "Entering via occupied territory (Crimea and parts of Donetsk, Luhansk, Kherson and Zaporizhzhia) is illegal."];
+
+  const UA = {
+    id: "UA", name: "Ukraine", flag: "🇺🇦", verified: "2026-12-09",
+    links: [
+      ["Entry regime for foreigners (MFA)", UA_MFA],
+      ["Official e-visa portal (MFA)", "https://evisa.mfa.gov.ua/"],
+      ["Entry requirements (UK FCDO)", "https://www.gov.uk/foreign-travel-advice/ukraine/entry-requirements"]
+    ],
+    evaluate(nat, ctx) {
+      const p = ctx.purpose;
+      const passport = "Valid for your whole stay; 6 months is safest (Canada asks for 6 months).";
+      const ins = item("Health insurance valid in Ukraine", "US and German advice say it's required; Ukraine's tourism agency says it isn't. Carry a policy that covers Ukraine.");
+      if (nat === "UA") return { status: "citizen", summary: "Enter on your Ukrainian passport. Men aged 18 to 60 may not be allowed to leave." };
+      if (nat === "RU") return {
+        status: "banned", warn: UA_WARN,
+        summary: "Russian citizens have needed a visa since 1 July 2022, the land border with Russia is closed, and entry is at the border guards' discretion.",
+        links: [["Entry regime for foreigners (MFA)", UA_MFA]]
+      };
+      if (p === "work" || p === "study") return {
+        status: "permit", warn: UA_WARN,
+        summary: p === "work" ? "Your employer gets a work permit from the State Employment Service. Then get a type D visa at a Ukrainian embassy and a temporary residence permit from the State Migration Service." : "Get a type D visa on your university's invitation, then a temporary residence permit from the State Migration Service.",
+        auth: { name: p === "work" ? "Work permit + type D visa" : "Type D visa (study)", fee: p === "work" ? "Work permit UAH 6,400; residence permit about UAH 1,140" : "Residence permit about UAH 1,140", time: p === "work" ? "Work permit decision within 7 working days" : "Varies", url: "https://dmsu.gov.ua/en-home/services/documenting-foreigners/issuance-of-temporary-residence-permit.html" },
+        checklist: studyWork(p, passport, [ins])
+      };
+      if (p === "transit") return {
+        status: "check", warn: UA_WARN,
+        summary: "Ukraine's airspace is closed, so there is no air transit. We couldn't confirm the overland transit rules.",
+        checklist: [common.passport(passport)], links: [["Entry regime for foreigners (MFA)", UA_MFA]]
+      };
+      if (UA_FREE.has(nat)) return {
+        status: "free", stay: "90 days in any 180", warn: UA_WARN,
+        summary: "No visa needed." + (nat === "GB" ? " British citizens' visa-free regime runs until 30 January 2027." : ""),
+        checklist: lightChecklist({ purpose: p, passport, extra: [ins] }),
+        notes: ["Border guards may ask for proof of funds and fingerprints."]
+      };
+      if (nat === "IN" || nat === "CN") return {
+        status: "visa", warn: UA_WARN, stay: "Up to 90 days (type C)",
+        auth: { name: "Type C visa (embassy, through VFS)", fee: "From US$65", time: nat === "IN" ? "10 working days (urgent 5)" : "14 working days", url: "https://visa.vfsglobal.com/one-pager/Ukraine/" + (nat === "IN" ? "India" : "China") + "/english/" },
+        summary: "You need a visa. Apply through the Ukrainian embassy's VFS centre. You may also be eligible for the 30-day e-visa: check the MFA portal.",
+        checklist: visitorChecklist({ purpose: p, passport, extra: [ins] })
+      };
+      return {
+        status: "check", warn: UA_WARN,
+        summary: "We couldn't confirm Ukraine's rule for your nationality because the Foreign Ministry's lists couldn't be read. Check the MFA visa-free list and the e-visa portal (30 days).",
+        checklist: [common.passport(passport), ins], links: [["Entry regime for foreigners (MFA)", UA_MFA], ["Official e-visa portal (MFA)", "https://evisa.mfa.gov.ua/"]]
+      };
+    }
+  };
+
+  // =====================================================================
+  // URUGUAY
+  // Sources (checked 2026-12-09):
+  //  https://www.gub.uy/ministerio-interior/comunicacion/publicaciones/regimen-visas-admision (Ministerio del Interior, 19 Aug 2025:
+  //    visa-free and visa-required lists, footnotes 2, 4, 6, 9, 10, 11, 12)
+  //  https://www.gub.uy/ministerio-relaciones-exteriores/embajada-republica-oriental-del-uruguay-peru/tramites-consulares/visa-turismo
+  //    (90 days + 90 extension; visa valid 180 days)
+  //  https://www.gub.uy/ministerio-relaciones-exteriores/comunicacion/publicaciones/regimen-de-visas-por-pais-1 (US$42, 2019)
+  //  https://www.gub.uy/ministerio-relaciones-exteriores/consulado-general-guangzhou/tramites-servicios/visas (US$54)
+  //  https://www.gub.uy/tramites/residencia-legal (DNM residency) ; https://www.gub.uy/tramites/prorroga-permanencia-temporaria (15 Jul 2026)
+  //  https://www.gov.uk/foreign-travel-advice/uruguay/entry-requirements ; https://travel.gc.ca/destinations/uruguay (13 Oct 2026)
+  // A June 2026 announcement of visa-free entry for Chinese citizens is not reflected in any official Uruguayan source found.
+  // =====================================================================
+  const UY_FREE = S("AD AR AM AU AT BS BB BE BZ BO BR BG CA CZ CL CY CO KR CR HR DK DM EC SV AE SK SI ES US EE FI FR GE GB GD GR GT GY HN HK HU IE IS IL IT " +
+    "JM JP LV LI LT LU MO MY MT MX MC MN ME NI NO NZ NL PA PY PE PL PT QA RO RU KN SM VC VA RS SG ZA SE CH TT TR UA VE");
+  const UY_TOURISM_ONLY = S("KR DM GY LV RU VC");
+  const UY_VISA = S("AF AL AO AG SA DZ AZ BH BD BY BJ BT BA BW BN BF BI CV KH CM CF TD CN KM CG CD KP CI DJ EG ER ET FJ PH GA GM GH GN GW GQ HT " +
+    "IN ID IQ IR JO KZ KE KI KW KG LA LS LB LR LY MK MG MW MV ML MA MH MU MR FM MD MZ MM NA NR NP NE NG OM PW PG PK DO " +
+    "RW SB WS LC ST SN SL SY SO LK SD SR SZ TW TJ TZ TH TG TO TN TM TV UG UZ VU VN YE ZM ZW PS");
+  const UY_REG = "https://www.gub.uy/ministerio-interior/comunicacion/publicaciones/regimen-visas-admision";
+
+  const UY = {
+    id: "UY", name: "Uruguay", flag: "🇺🇾", verified: "2026-12-09",
+    links: [
+      ["Visa regime (Ministerio del Interior)", UY_REG],
+      ["Visas to enter Uruguay (Foreign Ministry)", "https://www.gub.uy/ministerio-relaciones-exteriores/comunicacion/publicaciones/visas-para-ingresar-uruguay"]
+    ],
+    evaluate(nat, ctx) {
+      const p = ctx.purpose;
+      const passport = "Valid for your whole stay (the Foreign Ministry asks for 6 months).";
+      if (nat === "UY") return { status: "citizen", summary: "Enter on your Uruguayan passport or ID card." };
+      if (p === "work" || p === "study") return {
+        status: "permit",
+        summary: "Stays for work or study need legal residence from the Dirección Nacional de Migración (temporary residence, or Mercosur residence for Mercosur and associated states). " + (UY_FREE.has(nat) ? "You can enter visa-free and apply in Uruguay." : "You need a visa to enter first."),
+        auth: { name: "Residencia legal temporaria", fee: "Not published", time: "Varies", url: "https://www.gub.uy/tramites/residencia-legal" },
+        checklist: studyWork(p, passport),
+        notes: ["A provisional identity card lets you work for 180 days while the residence is processed."]
+      };
+      if (UY_FREE.has(nat) && !(UY_TOURISM_ONLY.has(nat) && p === "business")) return {
+        status: "free", stay: nat === "MY" ? "Up to 30 days" : "90 days, extendable by 90",
+        summary: "No visa needed." + (S("AR BR PY").has(nat) ? " You can also enter with your national ID card." : "") + (nat === "HK" ? " Only HKSAR passports qualify." : ""),
+        checklist: lightChecklist({ purpose: p, passport }),
+        notes: ["Extend your stay at the Dirección Nacional de Migración at least 15 days before it ends."]
+      };
+      const viaVisa = (nat === "CN" && has(ctx, "visa:US", "visa:CA", "visa:GB", "visa:SCHENGEN")) ||
+        (nat === "IN" && ["tourism", "business"].includes(p) && has(ctx, "visa:US", "visa:CA", "visa:GB", "visa:SCHENGEN")) ||
+        (nat === "DO" && has(ctx, "visa:US", "visa:GB"));
+      if (viaVisa) return {
+        status: "resident", stay: "90 days",
+        summary: "Your valid " + (nat === "DO" ? "US or UK" : "US, Canadian, UK or Schengen") + " visa exempts you from a Uruguayan visa." + (nat === "DO" ? " It must be valid at least 6 more months." : " Your first entry must be through Carrasco airport, Montevideo, Colonia or Laguna del Sauce."),
+        checklist: [common.passport(nat === "IN" ? "Chip-enabled (e-passport)." : passport), item("Your valid visa", ""), common.ticket(), common.funds()]
+      };
+      if (UY_VISA.has(nat) || UY_TOURISM_ONLY.has(nat)) return {
+        status: "visa", stay: "90 days, extendable by 90",
+        auth: { name: "Consular visa", fee: "US$42 to US$54 (official pages differ)", time: "Apply about 2 months ahead (DNM must authorise it)", url: "https://www.gub.uy/tramites/inicio-solicitud-visas" },
+        summary: UY_TOURISM_ONLY.has(nat) ? "Your visa exemption covers tourism only. For business, apply for a consular visa or ask the consulate." : "You need a visa from a Uruguayan consulate. The Dirección Nacional de Migración must authorise it first.",
+        checklist: visitorChecklist({ purpose: p, passport }),
+        notes: nat === "CN" ? ["Uruguay announced in June 2026 that it would drop visas for Chinese citizens, but the official list still requires one."] : nat === "PS" ? ["Visas are granted after prior consultation."] : []
+      };
+      return {
+        status: "check",
+        summary: "Your nationality isn't on Uruguay's official visa lists. Ask a Uruguayan consulate.",
+        checklist: [common.passport(passport)], links: [["Visa regime (Ministerio del Interior)", UY_REG]]
+      };
+    }
+  };
+
+  // =====================================================================
+  // VANUATU
+  // Sources (checked 2026-12-09):
+  //  https://immigration.gov.vu/visa-exempted-countries/ (DIPS: exempt list and visa-required list; BH MC TR RW appear on both,
+  //    IS and LY are unclear, so those are "check")
+  //  https://immigration.gov.vu/tourist-visa/ (tourist visa on arrival up to 120 days, tourism only, funds VT 60,000/month)
+  //  https://immigration.gov.vu/?p=5112 (fees: tourist visa VT 5,150; visitor visa VT 7,420; transit VT 1,855)
+  //  https://evisa.gov.vu (official eVisa portal) ; https://immigration.gov.vu/work/ ; https://immigration.gov.vu/student-visa/
+  //  https://dol.gov.vu/index.php/blog-dynamic/42-work-permit (Labour work permit)
+  //  https://vhc-au.gov.vu/index.php/consular-services/visa-categories (High Commission, 15 Jul 2024: A1 visa on arrival)
+  //  https://www.gov.uk/foreign-travel-advice/vanuatu/entry-requirements (19 Mar 2026) ; https://travel.gc.ca/destinations/vanuatu (13 Oct 2026: 30 days)
+  // =====================================================================
+  const VU_EXEMPT = S("AG AR BS BB BZ BR CA CL CU DM GD GY JM MX PE KN LC TT UY VC US MU CY MT GB AD AT BE DK FI FR DE GR IE IT LI LU NL NO PT RO ES SE CH VA " +
+    "BD BN CN IN IL JP KW MY MV OM PK PH QA SA SC SG KR LK TW TH TN AE HK AU FJ FM KI MH NR NZ PW PG WS SB TO TV " +
+    "AZ BY BW BG HR CZ EE GH HU KE LV LS LT MW NA MA NG PL RU SM RS SL SK SI ZA SZ TZ GM UG UA ZM ZW");
+  const VU_VISA = S("BO CO KM CR DO EC SV GT GW HT HN MR NI PA PY ST SR VE TL AF DZ BT KH EG ID IQ IR JO LA LB MG MM NP KP SY VN YE " +
+    "AL AO AM BJ BA BF BI CM CV CF TD CG CD CI DJ GQ ER ET GA GE GN KZ XK LR ML ME MZ NE SN SO SS SD TJ TG TM UZ");
+  const VU_PORTAL = "https://evisa.gov.vu";
+
+  const VU = {
+    id: "VU", name: "Vanuatu", flag: "🇻🇺", verified: "2026-12-09",
+    links: [
+      ["Visa-exempt countries (Immigration)", "https://immigration.gov.vu/visa-exempted-countries/"],
+      ["Official eVisa portal", VU_PORTAL],
+      ["Tourist visa (Immigration)", "https://immigration.gov.vu/tourist-visa/"]
+    ],
+    evaluate(nat, ctx) {
+      const p = ctx.purpose;
+      const passport = "Valid at least 6 months.";
+      const funds = item("Proof of funds", "VT 60,000 per month of stay, or support from family or friends in Vanuatu.");
+      if (nat === "VU") return { status: "citizen", summary: "Enter on your Vanuatu passport." };
+      if (p === "work") return {
+        status: "permit",
+        summary: "Your employer gets a work permit from the Department of Labour, then you apply for an employment visa from Immigration.",
+        auth: { name: "Work permit + employment visa", fee: "Employment visa VT 257,500 (12 months)", time: "Varies", url: "https://immigration.gov.vu/work/" },
+        checklist: studyWork(p, passport)
+      };
+      if (p === "study") return {
+        status: "permit",
+        summary: "Apply online for a student visa before you travel.",
+        auth: { name: "Student visa", fee: "VT 15,450 (VT 5,150 under 18)", time: "Varies", url: VU_PORTAL },
+        checklist: studyWork(p, passport, [item("Medical examination", "For applicants 18 and over.")])
+      };
+      if (VU_EXEMPT.has(nat) && p !== "business") return {
+        status: "voa", stay: "Up to 120 days (Canada's advice says 30)",
+        auth: { name: "Tourist visa on arrival", fee: "Free", time: "On arrival", url: "https://immigration.gov.vu/tourist-visa/" },
+        summary: "You get a tourist visa on arrival. It is for tourism and visits only, can't be extended and can't be changed to another visa.",
+        checklist: lightChecklist({ purpose: p, passport, extra: [funds] })
+      };
+      if (VU_EXEMPT.has(nat)) return {
+        status: "visa",
+        auth: { name: "Business visa", fee: "See the eVisa portal", time: "Apply before travel", url: VU_PORTAL },
+        summary: "The tourist visa on arrival doesn't allow business. Apply online for a business visa before you travel.",
+        checklist: visitorChecklist({ purpose: p, passport })
+      };
+      if (VU_VISA.has(nat)) return {
+        status: "evisa", stay: p === "transit" ? "Up to 24 hours airside" : "Up to 120 days (tourist) or 30 days (visitor)",
+        auth: p === "transit" ? { name: "Transit visa", fee: "VT 1,855", time: "Apply before travel", url: VU_PORTAL }
+          : { name: "Tourist or visitor visa", fee: "VT 5,150 (tourist) / VT 7,420 (visitor)", time: "Not published", url: VU_PORTAL },
+        summary: p === "transit" ? "You need a transit visa, valid 24 hours in the airport area. Leaving the airport needs another visa." : "You need a visa. Apply online before you travel.",
+        checklist: lightChecklist({ purpose: p, passport, auth: item("Approved eVisa", "", VU_PORTAL), extra: [funds] })
+      };
+      return {
+        status: "check",
+        summary: "Vanuatu's official list is unclear for your nationality (listed twice or not at all). Ask the Department of Immigration before you travel.",
+        checklist: [common.passport(passport)], links: [["Visa-exempt countries (Immigration)", "https://immigration.gov.vu/visa-exempted-countries/"]]
+      };
+    }
+  };
+
   const DESTINATIONS = [US, CA, GB, FR, DE, IT, ES, NL, PT, GR, CH, AU, JP, AE, MX, BH, IN, TH, IE, NZ, TR, SG, KR, CN, SA,
     BR, AT, BE, CZ, PL, HU, HR, DK, SE, NO,
     FI, IS, MT, LU, SI, SK, EE, LV, LT, RO,
@@ -10119,7 +10756,8 @@
     FM, MD, MC, MN, ME, MZ, MM, NA, NR, NI,
     NE, NG, KP, MK, PK, PW, PS, PA, PG, PY,
     RU, RW, KN, LC, VC, WS, SM, ST, SN, RS,
-    SC, SL, SB, SO, SS, SD, SR, SY, TJ, TL];
+    SC, SL, SB, SO, SS, SD, SR, SY, TJ, TL,
+    TG, TO, TT, TN, TM, TV, UG, UA, UY, VU];
 
   function evaluateTrip({ nationalities, destination, purpose, docs }) {
     const dest = DESTINATIONS.find((d) => d.id === destination);
