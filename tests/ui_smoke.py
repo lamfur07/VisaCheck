@@ -32,6 +32,12 @@ def with_proxy(page, mode):
         else: route.abort()
     page.route("https://proxy.test/**", api)
 
+def unverify(page, code="VE"):
+    """Every destination is verified now, so drop one from DESTINATIONS to test the unverified path."""
+    src = (ROOT / "js" / "rules.js").read_text(encoding="utf-8")
+    src += f'\n;(function(){{const D=window.VISA.DESTINATIONS;const i=D.findIndex(d=>d.id==="{code}");if(i>=0)D.splice(i,1);}})();\n'
+    page.route("**/js/rules.js", lambda r: r.fulfill(content_type="application/javascript", body=src))
+
 with sync_playwright() as p:
     b = p.chromium.launch(**({"executable_path": CHROME} if CHROME else {}))
     errors = []
@@ -80,13 +86,13 @@ with sync_playwright() as p:
     check("bad hash: no crash, nothing run", pg.locator(".verdict").count() == 0 and pg.locator(".chip").count() == 1)
 
     # 5. Unverified destination without proxy
-    pg = page()
+    pg = page(); unverify(pg)
     pg.route("**/js/config.js", lambda r: r.fulfill(content_type="application/javascript", body='window.VISACHECK_CONFIG={apiProxyUrl:""};'))
     pg.goto(BASE + "#n=US&d=VE&p=tourism"); pg.wait_for_selector(".verdict")
     check("no proxy: honest fallback", "don't have verified rules" in pg.inner_text(".verdict"))
 
     # 6. Unverified destination with mocked proxy, including XSS attempt
-    pg = page(); with_proxy(pg, "ok"); pg.goto(BASE + "#n=IN,GB&d=VE&p=tourism"); pg.wait_for_selector(".verdict")
+    pg = page(); unverify(pg); with_proxy(pg, "ok"); pg.goto(BASE + "#n=IN,GB&d=VE&p=tourism"); pg.wait_for_selector(".verdict")
     check("api: verdict rendered", "eVisa" in pg.inner_text(".verdict"))
     check("api: XSS not executed", pg.evaluate("window.__xss") is None)
     check("api: yellow fever item shown", "Yellow fever" in pg.inner_text("#checklistCard"))
@@ -111,9 +117,9 @@ with sync_playwright() as p:
     check("gap fill: API down keeps official 'check' result", "evisa.gov.bh" in pg.inner_text(".verdict"))
 
     # 7. API errors
-    pg = page(); with_proxy(pg, "500"); pg.goto(BASE + "#n=IN&d=VE&p=tourism"); pg.wait_for_selector(".verdict")
+    pg = page(); unverify(pg); with_proxy(pg, "500"); pg.goto(BASE + "#n=IN&d=VE&p=tourism"); pg.wait_for_selector(".verdict")
     check("api 500: friendly error + retry", pg.locator("#retryBtn").count() == 1)
-    pg = page(); with_proxy(pg, "down"); pg.goto(BASE + "#n=IN&d=VE&p=tourism"); pg.wait_for_selector(".verdict")
+    pg = page(); unverify(pg); with_proxy(pg, "down"); pg.goto(BASE + "#n=IN&d=VE&p=tourism"); pg.wait_for_selector(".verdict")
     check("api offline: friendly error", "couldn't load" in pg.inner_text(".verdict"))
 
     # 8. Citizen of destination

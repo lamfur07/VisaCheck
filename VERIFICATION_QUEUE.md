@@ -240,10 +240,10 @@ When a country is verified and merged, tick it and add the date. The 15 already 
 
 ## Batch 19
 
-- [ ] VE Venezuela
-- [ ] YE Yemen
-- [ ] ZM Zambia
-- [ ] ZW Zimbabwe
+- [x] VE Venezuela (2026-12-10)
+- [x] YE Yemen (2026-12-10)
+- [x] ZM Zambia (2026-12-10)
+- [x] ZW Zimbabwe (2026-12-10)
 
 ## Already verified (November 2026)
 

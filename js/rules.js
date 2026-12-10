@@ -10740,6 +10740,276 @@
     }
   };
 
+  // =====================================================================
+  // VENEZUELA
+  // Sources (checked 2026-12-10). mppre.gob.ve's visa pages and Cancillería Digital could not be read, so only nationalities
+  // confirmed by an official page are coded; everyone else gets "check".
+  //  https://mppre.gob.ve/archivos/cancilleria_digital/1780672073_MANUAL-VISA-DE-TURISTA.pdf (MPPRE, June 2026: tourist visa applied
+  //    for online through Cancillería Digital; passport valid 6 months; about 72 hours; no fee stated)
+  //  https://www.gov.uk/foreign-travel-advice/venezuela/entry-requirements (FCDO, 26 Nov 2026: GB tourist card on arrival by air, 90 days,
+  //    +90 at SAIME; overland may need a visa; passport 6 months; yellow fever if arriving from Brazil)
+  //  https://www.exteriores.gob.es/es/ServiciosAlCiudadano/Paginas/Detalle-recomendaciones-de-viaje.aspx?trc=venezuela (Spain, 17 Sep 2026: ES 90 days)
+  //  https://www.smartraveller.gov.au/destinations/venezuela (AU: "in most cases" no visa under 90 days)
+  //  https://travel.state.gov/en/international-travel/travel-advisories/venezuela.html (27 Jun 2026: US visa required via e-Visa, none on arrival; Level 3)
+  //  https://voyage.gc.ca/destinations/venezuela (13 Oct 2026: CA visa required, none on arrival; avoid all travel)
+  //  https://en.nia.gov.cn/n147418/n147463/c181470/content.html (China NIA: exemption covers diplomatic/service passports only)
+  //  https://venezuela.or.jp/en/transit_visa/ (Embassy in Japan, 2023: V-T transit visa 72 h, US$50) ; https://venezuela.or.jp/?p=516 (TR-E student visa US$60)
+  //  Gaceta Oficial Nº 5.427 Ext. (5 Jan 2000), Resolución Conjunta 364/165/0530: visa classes T, TR-N, TR-E, TR-L, V-T
+  // =====================================================================
+  const VE_FREE = S("GB ES AU");
+  const VE_VISA = S("US CA CN");
+  const VE_MANUAL = "https://mppre.gob.ve/archivos/cancilleria_digital/1780672073_MANUAL-VISA-DE-TURISTA.pdf";
+  const VE_WARN = ["Many governments advise against travel to all or parts of Venezuela (US Level 3 with Level 4 areas near the Colombian border and in several states; Canada and Australia say avoid all travel). Flights into Caracas may be disrupted after the June 2026 earthquakes."];
+
+  const VE = {
+    id: "VE", name: "Venezuela", flag: "🇻🇪", verified: "2026-12-10",
+    links: [
+      ["Tourist visa guide, Cancillería Digital (MPPRE)", VE_MANUAL],
+      ["Foreign Ministry (MPPRE)", "https://mppre.gob.ve/"],
+      ["Entry requirements (UK FCDO)", "https://www.gov.uk/foreign-travel-advice/venezuela/entry-requirements"]
+    ],
+    evaluate(nat, ctx) {
+      const p = ctx.purpose;
+      const passport = "Valid at least 6 months.";
+      const yf = item("Yellow fever certificate", "Only if you arrive from Brazil.");
+      if (nat === "VE") return { status: "citizen", summary: "Enter on your Venezuelan passport. Dual nationals must enter and leave on it." };
+      if (p === "work" || p === "study") return {
+        status: "permit", warn: VE_WARN,
+        summary: p === "work" ? "You need a work visa (TR-L) from the Foreign Ministry before you travel." : "You need a student visa (TR-E) from a Venezuelan consulate before you travel.",
+        auth: { name: p === "work" ? "Visa TR-L (work)" : "Visa TR-E (student)", fee: p === "study" ? "US$60 (Embassy in Japan)" : "Not published", time: "Varies", url: p === "study" ? "https://venezuela.or.jp/?p=516" : "https://mppre.gob.ve/" },
+        checklist: studyWork(p, passport, p === "study" ? [item("Health certificate and police record", "")] : [])
+      };
+      if (p === "transit") return {
+        status: "check", warn: VE_WARN,
+        summary: "We couldn't confirm Venezuela's airside transit rule. Leaving the airport for up to 72 hours needs a transit visa (V-T, US$50) if you aren't visa-free.",
+        checklist: [common.passport(passport)], links: [["Transit visa (Embassy in Japan)", "https://venezuela.or.jp/en/transit_visa/"]]
+      };
+      if (VE_FREE.has(nat) && p === "tourism") return {
+        status: "free", stay: "Up to 90 days, extendable by 90 at SAIME", warn: VE_WARN,
+        summary: "No visa needed if you arrive by air: you get a tourist card on arrival." + (nat === "GB" ? " Arriving overland or by sea, you may need a visa in advance." : "") + (nat === "AU" ? " Australia's advice says this applies \"in most cases\"." : ""),
+        checklist: lightChecklist({ purpose: p, passport, extra: [yf] })
+      };
+      if (VE_VISA.has(nat)) return {
+        status: "evisa", warn: VE_WARN, stay: "Set on your visa",
+        auth: { name: p === "business" ? "Visa TR-N (business)" : "Visa T (tourist)", fee: "Not published officially", time: "About 72 hours after a complete application", url: VE_MANUAL },
+        summary: "You need a visa before you travel. Apply online through the Foreign Ministry's Cancillería Digital system. Visas are not issued on arrival.",
+        checklist: visitorChecklist({ purpose: p, passport, form: item("Signed request letter", "Uploaded with the online application, with a photo on a white background."), extra: [yf] }),
+        notes: nat === "CN" ? ["China's visa waiver with Venezuela covers diplomatic and service passports only."] : []
+      };
+      return {
+        status: "check", warn: VE_WARN,
+        summary: "We couldn't confirm Venezuela's rule for your nationality because the Foreign Ministry's visa lists couldn't be read. Check with a Venezuelan consulate or Cancillería Digital.",
+        checklist: [common.passport(passport)], links: [["Tourist visa guide (MPPRE)", VE_MANUAL], ["Foreign Ministry (MPPRE)", "https://mppre.gob.ve/"]]
+      };
+    }
+  };
+
+  // =====================================================================
+  // YEMEN
+  // Sources (checked 2026-12-10):
+  //  https://www.yemenembassy.org/visa/ (Embassy in Washington, modified 29 Mar 2023: not issuing tourist visas; invitation from the
+  //    Immigration Department needed; US$65; medical certificate; listed nationalities need a visa, incl. BH KW OM QA SA)
+  //  https://yemenembassy.co.uk/visa (Embassy in London: visa approval must come from inside Yemen)
+  //  https://travel.state.gov/en/international-travel/travel-advisories/yemen.html (Level 4, 23 Oct 2026: visa from embassies abroad; 6-month passport)
+  //  https://travel.gc.ca/destinations/yemen (13 Oct 2026: no visas at ports of entry; register after 14 days; Israeli stamps may mean refusal)
+  //  https://www.gov.uk/foreign-travel-advice/yemen/entry-requirements (FCDO, 10 Dec 2026) ; https://www.smartraveller.gov.au/destinations/middle-east/yemen
+  //  https://www.auswaertiges-amt.de/de/reiseundsicherheit/jemensicherheit-202260 (4 Dec 2026: visa required, not a yellow fever area)
+  // A June 2025 eVisa launch is reported in news only; its portal could not be confirmed as official, so it is not linked.
+  // =====================================================================
+  const YE_VISA = union(EU, S("AD AU BH BN CA KW HK IS JP LI MC NZ NO OM QA RO SM SA SC SG KR CH GB VA US"));
+  const YE_EMB = "https://www.yemenembassy.org/visa/";
+  const YE_WARN = ["The US, UK, Canada, Australia and Germany all advise against all travel to Yemen, including Socotra. Foreigners, including dual nationals, have been detained in Houthi-controlled areas. Flights are few and often cancelled.",
+    "Entry may be refused if your passport shows an Israeli visa or stamp, or an Egyptian or Jordanian stamp from a crossing with Israel."];
+
+  const YE = {
+    id: "YE", name: "Yemen", flag: "🇾🇪", verified: "2026-12-10",
+    links: [
+      ["Visa requirements (Embassy in Washington)", YE_EMB],
+      ["Visa (Embassy in London)", "https://yemenembassy.co.uk/visa"],
+      ["Entry requirements (UK FCDO)", "https://www.gov.uk/foreign-travel-advice/yemen/entry-requirements"]
+    ],
+    evaluate(nat, ctx) {
+      const p = ctx.purpose;
+      const passport = "Valid at least 6 months (Canada says beyond your departure date).";
+      if (nat === "YE") return { status: "citizen", summary: "Enter on your Yemeni passport or ID. Yemen does not recognise dual citizenship." };
+      if (!YE_VISA.has(nat) || p === "transit" || p === "work") return {
+        status: "check", warn: YE_WARN,
+        summary: (p === "transit" || p === "work") && YE_VISA.has(nat)
+          ? "We couldn't find official " + (p === "work" ? "work" : "transit") + " rules for Yemen. Ask a Yemeni embassy. No visas are issued on arrival."
+          : "Yemen requires most foreigners to get a visa from an embassy, with no visa on arrival, but we couldn't confirm the rule for your nationality. Ask a Yemeni embassy.",
+        checklist: [common.passport(passport)], links: [["Visa requirements (Embassy in Washington)", YE_EMB]]
+      };
+      return {
+        status: "visa", warn: YE_WARN,
+        auth: { name: p === "study" ? "Student visa" : p === "business" ? "Business visa" : "Visit visa", fee: nat === "US" ? "US$65" : "Set by the embassy", time: "Needs prior approval from the Immigration Department in Yemen", url: YE_EMB },
+        summary: "You need a visa before you travel, from a Yemeni embassy, after approval from the Immigration Department in Yemen. No visas are issued on arrival." + (nat === "US" ? " The embassy in Washington is not issuing tourist visas at present." : ""),
+        checklist: visitorChecklist({ purpose: p, passport, photoSpec: "Two passport photos.", extra: [
+          item("Invitation or approval from the Immigration Department", "Arranged by your sponsor in Yemen."),
+          item("Medical certificate", "A doctor's letter saying you have no contagious disease."),
+          ...(p === "study" ? [item("Acceptance letter", "From a Yemeni institution.")] : [])] }),
+        notes: ["Register your passport with immigration if you stay more than 14 days.", "A Socotra visa sold by private companies abroad may not be valid: get it from the Yemeni government."]
+      };
+    }
+  };
+
+  // =====================================================================
+  // ZAMBIA
+  // Sources (checked 2026-12-10):
+  //  https://www.zambiaimmigration.gov.zm/nationals-who-dont-require-visa/ (visa-free list, incl. the 53 countries waived from 1 Jan 2025
+  //    under SI 78 of 2024; "Serbia and Montenegro" listed jointly, so RS and ME are "check")
+  //  https://www.zambiaimmigration.gov.zm/nationals-who-require-visa/ (visa on arrival, at missions or online)
+  //  https://www.zambiaimmigration.gov.zm/nationals-requiring-visa-prior-to-travel/ (approval letter before travel)
+  //  https://www.zambiaimmigration.gov.zm/for-visitors/ (90 free days in 12 months; 6-month passport; 3 blank pages)
+  //  https://www.zambiaimmigration.gov.zm/arriving-departing-zambia/ (direct air transit needs no clearance; overland transit visa up to 7 days)
+  //  SI No. 99 of 2025 (in force 1 Jan 2026): single US$50, double US$80, multiple US$80 (the immigration site still shows the 2024 fees)
+  //  https://www.zambiaimmigration.gov.zm/kaza-univisa/ (US$50, 30 days, Zambia + Zimbabwe)
+  //  https://www.zambiaimmigration.gov.zm/permit-types/ and the Aug 2024 Public Notice (permit fees)
+  //  https://www.gov.uk/foreign-travel-advice/zambia/entry-requirements (FCDO, 1 Jun 2026: business visitors 30 days)
+  // =====================================================================
+  const ZM_FREE = S("AL AD AO AG AR AU AT BS BH BB BE BZ BT BA BW BN BG CA CV CN KM CR HR CY CZ DK DM DO EE FJ FI FR DE GR GD GT GY HN HK HU " +
+    "IS IQ IE IL IT JM JP KE KI KW LA LV LS LR LI LT LU MK MG MW MY MV MT MH MU FM MD MC MA MZ NA NR NL NZ NO OM PW PA PG PL PT QA RO " +
+    "KN LC VC WS SM ST SA SC SG SK SI SB ZA KR ES SR SZ SE CH TZ TO TT TR TV UG UA AE GB US VU VA ZW");
+  const ZM_VOA = S("BY BO BR BI CL CO CD CG CU DJ EC SV ER GE GH HT KZ MX MN MM NI PY PE RU RW TH UY VE");
+  const ZM_PRIOR = S("AF DZ AM AZ BD BJ BF KH CM CF TD EG GQ ET GA GM GW GN IN ID IR CI JO KP KG LB LY MO ML MR NP NE NG PK PS PH " +
+    "SN SL SO SS LK SD SY TJ TL TG TN TM UZ VN YE");
+  const ZM_PORTAL = "https://eservices.zambiaimmigration.gov.zm";
+  const ZM_FEE = "Single US$50, double US$80, multiple US$80 (from 1 Jan 2026)";
+
+  const ZM = {
+    id: "ZM", name: "Zambia", flag: "🇿🇲", verified: "2026-12-10",
+    links: [
+      ["Official eServices portal (eVisa)", ZM_PORTAL],
+      ["Nationals who don't need a visa (Immigration)", "https://www.zambiaimmigration.gov.zm/nationals-who-dont-require-visa/"],
+      ["For visitors (Immigration)", "https://www.zambiaimmigration.gov.zm/for-visitors/"]
+    ],
+    evaluate(nat, ctx) {
+      const p = ctx.purpose;
+      const passport = "Valid at least 6 months from entry, with 3 blank pages.";
+      const kaza = "The KAZA UniVisa (US$50, 30 days) covers Zambia and Zimbabwe for eligible nationalities.";
+      if (nat === "ZM") return { status: "citizen", summary: "Enter on your Zambian passport." };
+      if (p === "work") return {
+        status: "permit",
+        summary: "You need an Employment Permit, applied for online by your employer or agent. You must stay outside Zambia until it is approved. Business visits over 30 days need a Temporary Employment Permit.",
+        auth: { name: "Employment Permit", fee: "ZMW 24,000 (private sector)", time: "Varies", url: "https://www.zambiaimmigration.gov.zm/permit-types/" },
+        checklist: studyWork(p, passport)
+      };
+      if (p === "study") return {
+        status: "permit",
+        summary: "You need a Study Permit, applied for online.",
+        auth: { name: "Study Permit", fee: "ZMW 9,000 (private) or ZMW 4,667 (government institution)", time: "Varies", url: "https://www.zambiaimmigration.gov.zm/permit-types/" },
+        checklist: studyWork(p, passport, [item("Medical report", "From a Zambian government health facility."), item("Sponsor's letter and proof of funds", "")])
+      };
+      if (p === "transit" && (ZM_FREE.has(nat) || ZM_VOA.has(nat) || ZM_PRIOR.has(nat))) return {
+        status: "free", stay: "Airside only",
+        summary: "Direct air transit inside the airport needs no immigration clearance." + (ZM_FREE.has(nat) ? "" : " Transit overland needs a transit visa (up to 7 days)."),
+        checklist: [common.passport(passport), item("Onward ticket", "")]
+      };
+      if (ZM_FREE.has(nat)) return {
+        status: "free", stay: p === "business" ? "30 days for business (UK advice)" : "90 days in any 12 months",
+        summary: "No visa needed.",
+        checklist: lightChecklist({ purpose: p, passport }),
+        notes: ["Arriving by air you need a return ticket; by land or water, enough funds for your stay."]
+      };
+      if (ZM_VOA.has(nat)) return {
+        status: "voa", stay: "Visa valid 90 days",
+        auth: { name: "Visa on arrival (or eVisa)", fee: ZM_FEE, time: "On arrival, or apply online ahead", url: ZM_PORTAL },
+        summary: "You can get a visa on arrival at any port of entry, or apply online in advance.",
+        checklist: lightChecklist({ purpose: p, passport, extra: [item("Host details and physical address in Zambia", "")] }),
+        notes: [kaza]
+      };
+      if (ZM_PRIOR.has(nat)) return {
+        status: "evisa", stay: "Visa valid 90 days",
+        auth: { name: "eVisa (prior approval)", fee: ZM_FEE, time: "Not published; apply well ahead", url: ZM_PORTAL },
+        summary: "You need a visa approved before you travel. Apply online; you'll get an approval letter by email, valid 90 days. Show it with your payment receipt on arrival.",
+        checklist: lightChecklist({ purpose: p, passport, auth: item("eVisa approval letter", "", ZM_PORTAL), extra: [item("Cover letter to the Director General of Immigration", "Signed, with your hotel booking and return ticket.")] })
+      };
+      return {
+        status: "check",
+        summary: "Your nationality isn't on Zambia's official visa lists" + (nat === "RS" || nat === "ME" ? " (it lists \"Serbia and Montenegro\" as visa-free)" : "") + ". Check with the Department of Immigration before you travel.",
+        checklist: [common.passport(passport)], links: [["Nationals who don't need a visa (Immigration)", "https://www.zambiaimmigration.gov.zm/nationals-who-dont-require-visa/"], ["Official eServices portal", ZM_PORTAL]]
+      };
+    }
+  };
+
+  // =====================================================================
+  // ZIMBABWE
+  // Sources (checked 2026-12-10):
+  //  https://www.zimimmigration.gov.zw/?p=7176 (Category A, no visa; modified 10 Jun 2025; no stay stated)
+  //  https://www.zimimmigration.gov.zw/?p=7186 (Category B, visa at port of entry or online; modified 10 Jun 2025)
+  //  https://www.zimimmigration.gov.zw/?p=7196&preview=true (Category C, visa online before travel; 10 Jun 2025)
+  //  Not on any list (so "check"): e.g. FR, FI, DM, LI, SL, SO, XK, TL.
+  //  https://www.zimimmigration.gov.zw/?page_id=6958 (fees: ordinary single US$30, multiple US$55, British single US$55 / double US$70,
+  //    Chinese single US$60; temporary employment permit US$500; students' permit US$200)
+  //  https://www.evisa.gov.zw/faq.html (about 7 working days; apply 3 weeks ahead; multiple entry on arrival for UK, US, Canada only)
+  //  https://zimembassydc.org/?p=168 (Embassy in Washington: single $30, double $45, multiple $55)
+  //  https://www.gov.uk/foreign-travel-advice/zimbabwe/entry-requirements (26 Nov 2026: KAZA US$50, 30 days; 6-month passport, 3 blank pages)
+  //  https://travel.gc.ca/destinations/zimbabwe (1 Dec 2026) ; https://www.smartraveller.gov.au/destinations/africa/zimbabwe (30 days, extendable to 90)
+  // =====================================================================
+  const ZW_A = S("AG AO BS BB BZ BW CD CY FJ GH GD HK JM KE KI LS MG MY MW MV MT MU MZ NA NR WS SC SG SB ZA KN LC VC SZ TZ TO TT TV UG VU ZM");
+  const ZW_B = S("AL DZ AD AR AM AU AT AZ BH BY BE BT BO BA BR GB BN BG BI CA CV CL CN KM CR HR CU CZ DK DO EC EG SV GQ EE ET GE DE GR GT GY HT HN " +
+    "HU IS IN ID IR IE IL IT JP KZ KW KG LV LT LU MO MK MH MX FM MD MC NL NZ NI NO PW PS PA PG PY PE PL PT RO RU RW SM ST SN RS SK SI KR SS ES SR SE " +
+    "CH TJ TR TM AE UA UY US UZ VA VE");
+  const ZW_C = S("AF BD BJ BF KH CM CF TD DJ ER GA GM GN GW LA LR MR CO CG ME CI IQ JO KP LB LY PK ML MN LK MA MM NP NE NG OM SA PH QA SD SY TW TH TG TN VN YE");
+  const ZW_PORTAL = "https://www.evisa.gov.zw/";
+  const ZW_FEES = "https://www.zimimmigration.gov.zw/?page_id=6958";
+
+  const ZW = {
+    id: "ZW", name: "Zimbabwe", flag: "🇿🇼", verified: "2026-12-10",
+    links: [
+      ["Official eVisa portal", ZW_PORTAL],
+      ["Visa categories and fees (Immigration)", ZW_FEES],
+      ["Category A: no visa (Immigration)", "https://www.zimimmigration.gov.zw/?p=7176"]
+    ],
+    evaluate(nat, ctx) {
+      const p = ctx.purpose;
+      const passport = "Valid at least 6 months, with 3 blank pages (some advice says 2).";
+      const kaza = "The KAZA UniVisa (US$50, 30 days) covers Zimbabwe and Zambia, with day trips to Botswana, at Harare, Bulawayo and Victoria Falls airports and the Victoria Falls and Kazungula borders.";
+      const fee = nat === "GB" ? "US$55 single, US$70 double (British rate)" : nat === "CN" ? "US$60 single (Chinese rate)" : nat === "CA" || nat === "IE" ? "Not published for your nationality; ask at the border or on the portal" : "US$30 single, US$55 multiple";
+      if (nat === "ZW") return { status: "citizen", summary: "Enter on your Zimbabwean passport." };
+      if (p === "work") return {
+        status: "permit",
+        summary: "You need a Temporary Employment Permit, applied for through the immigration e-permits system. Volunteer and missionary work also needs a permit.",
+        auth: { name: "Temporary Employment Permit", fee: "US$500", time: "Varies; hard to arrange after arrival", url: ZW_FEES },
+        checklist: studyWork(p, passport)
+      };
+      if (p === "study") return {
+        status: "permit",
+        summary: "You need a Students' Permit (form IF5), ideally applied for before travel.",
+        auth: { name: "Students' Permit", fee: "US$200", time: "Varies", url: ZW_FEES },
+        checklist: studyWork(p, passport)
+      };
+      if (p === "transit" && !ZW_A.has(nat)) return {
+        status: "check",
+        summary: "We couldn't find Zimbabwe's official transit rules. Check the eVisa portal or ask an embassy.",
+        checklist: [common.passport(passport)], links: [["Official eVisa portal", ZW_PORTAL]]
+      };
+      if (ZW_A.has(nat)) return {
+        status: "free", stay: "Not stated on the official list (usually set on arrival)",
+        summary: "No visa needed for your passport (Category A).",
+        checklist: lightChecklist({ purpose: p, passport }),
+        notes: ["Fill in the Zimbabwe Entry Declaration Form before you travel."]
+      };
+      if (ZW_B.has(nat)) return {
+        status: "voa", stay: "30 days per entry, extendable to 90",
+        auth: { name: "Visa on arrival (or eVisa)", fee, time: "On arrival, or about 7 working days online", url: ZW_PORTAL },
+        summary: "You need a visa, but you can get it on arrival (Category B) or apply online ahead." + (S("GB US CA").has(nat) ? " Multiple-entry visas are available on arrival for your nationality." : ""),
+        checklist: lightChecklist({ purpose: p, passport, extra: [item("Visa fee in US dollars", "Cash is safest.")] }),
+        notes: [kaza, "Leaving with more than US$2,000 in cash is illegal unless you declared it on arrival."]
+      };
+      if (ZW_C.has(nat)) return {
+        status: "evisa", stay: "30 days per entry, extendable to 90",
+        auth: { name: "eVisa (before travel)", fee: "From US$30 single (the exact cost is in your approval)", time: "About 7 working days; apply 3 weeks ahead", url: ZW_PORTAL },
+        summary: "You must apply and pay online and get your visa before you travel (Category C).",
+        checklist: lightChecklist({ purpose: p, passport, auth: item("Approved eVisa", "", ZW_PORTAL) })
+      };
+      return {
+        status: "check",
+        summary: "Your nationality isn't on Zimbabwe's official visa category lists. Check with the Department of Immigration or an embassy before you travel.",
+        checklist: [common.passport(passport)], links: [["Visa categories and fees (Immigration)", ZW_FEES], ["Official eVisa portal", ZW_PORTAL]]
+      };
+    }
+  };
+
   const DESTINATIONS = [US, CA, GB, FR, DE, IT, ES, NL, PT, GR, CH, AU, JP, AE, MX, BH, IN, TH, IE, NZ, TR, SG, KR, CN, SA,
     BR, AT, BE, CZ, PL, HU, HR, DK, SE, NO,
     FI, IS, MT, LU, SI, SK, EE, LV, LT, RO,
@@ -10757,7 +11027,8 @@
     NE, NG, KP, MK, PK, PW, PS, PA, PG, PY,
     RU, RW, KN, LC, VC, WS, SM, ST, SN, RS,
     SC, SL, SB, SO, SS, SD, SR, SY, TJ, TL,
-    TG, TO, TT, TN, TM, TV, UG, UA, UY, VU];
+    TG, TO, TT, TN, TM, TV, UG, UA, UY, VU,
+    VE, YE, ZM, ZW];
 
   function evaluateTrip({ nationalities, destination, purpose, docs }) {
     const dest = DESTINATIONS.find((d) => d.id === destination);

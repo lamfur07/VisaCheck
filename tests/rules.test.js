@@ -898,7 +898,26 @@ const cases = [
   [["IN"], "VU", "tourism", [], "voa", "India visa on arrival Vanuatu"],
   [["VN"], "VU", "tourism", [], "evisa", "Vietnam eVisa Vanuatu"],
   [["TR"], "VU", "tourism", [], "check", "Turkey on both lists Vanuatu"],
-  [["US"], "VU", "business", [], "visa", "Vanuatu business visa in advance"]
+  [["US"], "VU", "business", [], "visa", "Vanuatu business visa in advance"],
+  [["GB"], "VE", "tourism", [], "free", "UK tourist card Venezuela"],
+  [["US"], "VE", "tourism", [], "evisa", "US eVisa Venezuela"],
+  [["IN"], "VE", "tourism", [], "check", "India unconfirmed Venezuela"],
+  [["US"], "VE", "study", [], "permit", "Venezuela TR-E student visa"],
+  [["DE"], "YE", "tourism", [], "visa", "Germany visa Yemen"],
+  [["SA"], "YE", "tourism", [], "visa", "Saudi visa per embassy list Yemen"],
+  [["IN"], "YE", "tourism", [], "check", "India unconfirmed Yemen"],
+  [["GB"], "YE", "transit", [], "check", "Yemen transit unconfirmed"],
+  [["US"], "ZM", "tourism", [], "free", "US visa-free Zambia"],
+  [["BR"], "ZM", "tourism", [], "voa", "Brazil visa on arrival Zambia"],
+  [["IN"], "ZM", "tourism", [], "evisa", "India prior approval Zambia"],
+  [["IN"], "ZM", "transit", [], "free", "Zambia airside transit"],
+  [["TW"], "ZM", "tourism", [], "check", "Taiwan not listed Zambia"],
+  [["ZM"], "ZW", "tourism", [], "free", "Zambia Category A Zimbabwe"],
+  [["GB"], "ZW", "tourism", [], "voa", "UK Category B Zimbabwe"],
+  [["NG"], "ZW", "tourism", [], "evisa", "Nigeria Category C Zimbabwe"],
+  [["NG", "KE"], "ZW", "tourism", [], "free", "Dual Nigeria/Kenya best is visa-free Zimbabwe"],
+  [["FR"], "ZW", "tourism", [], "check", "France missing from Zimbabwe lists"],
+  [["US"], "ZW", "work", [], "permit", "Zimbabwe temporary employment permit"]
 ];
 
 let fail = 0;
