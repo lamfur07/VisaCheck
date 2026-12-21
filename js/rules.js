@@ -90,6 +90,13 @@
 
   // =====================================================================
   // UNITED STATES
+  // Re-checked 2026-12-21:
+  //  https://travel.state.gov/content/travel/en/us-visas/tourism-visit/visa-waiver-program.html (VWP list, ESTA ineligibility)
+  //  https://public-inspection.federalregister.gov/2026-20185.pdf (DHS FY2027 fee notice: ESTA fee $40.62)
+  //  https://travel.state.gov/content/travel/en/News/visas-news/suspension-of-visa-issuance-to-foreign-nationals-to-protect-the-security-of-the-united-states.html (Proclamation 10998 lists, updated 2 Feb 2026)
+  //  https://www.whitehouse.gov/presidential-actions/2025/12/restricting-and-limiting-the-entry-of-foreign-nationals-to-protect-the-security-of-the-united-states/ (Sec. 3 vs Sec. 5 validity rule)
+  //  https://travel.state.gov/content/travel/en/us-visas/visa-information-resources/fees/fees-visa-services.html (MRV $185)
+  //  https://www.ice.gov/sevis/i901 (SEVIS F/M $350)
   // =====================================================================
   const US_VWP = S("AD AU AT BE BN CL HR CZ DK EE FI FR DE GR HU IS IE IL IT JP LV LI LT LU MT MC NL NZ NO PL PT QA SM SG SK SI KR ES SE CH TW GB");
   const US_FULL_BAN = S("AF BF MM TD GQ ER HT IR LA LY ML NE CG SL SO SS SD SY YE PS");
@@ -97,7 +104,7 @@
   // Turkmenistan: only immigrant visas suspended, so visitors follow normal rules.
 
   const US = {
-    id: "US", name: "United States", flag: "🇺🇸", verified: "2026-11-20",
+    id: "US", name: "United States", flag: "🇺🇸", verified: "2026-12-21",
     links: [
       ["Do I need a visa? (travel.state.gov)", "https://travel.state.gov/content/travel/en/us-visas.html"],
       ["Official ESTA application", "https://esta.cbp.dhs.gov/"],
@@ -126,7 +133,7 @@
       if (US_PARTIAL_BAN.has(nat) && ["tourism", "business", "study"].includes(p)) return {
         status: "banned",
         summary: "Visitor (B1/B2), student (F, M) and exchange (J) visas are suspended for this nationality under the proclamation in force since 1 January 2026.",
-        warn: ["Visas issued before 1 January 2026 remain valid. Work visas are not suspended but may be issued with shorter validity."],
+        warn: ["Visas issued before 1 January 2026 remain valid. Other visas (e.g. work) are not suspended, though for most of these countries they may be issued with shorter validity."],
         notes: ["If you hold another nationality, check results for that passport."],
         links: [["Visa news and proclamations", "https://travel.state.gov/content/travel/en/News/visas-news.html"]]
       };
@@ -135,10 +142,10 @@
       if (US_VWP.has(nat)) return {
         status: "eta",
         stay: "Up to 90 days per visit",
-        auth: { name: "ESTA", fee: "US$40", time: "Apply at least 72 hours before travel", url: "https://esta.cbp.dhs.gov/" },
+        auth: { name: "ESTA", fee: "US$40.62", time: "Apply at least 72 hours before travel", url: "https://esta.cbp.dhs.gov/" },
         summary: p === "transit" ? "Your passport is in the Visa Waiver Program. You need an approved ESTA even to transit, as the US has no airside transit." : "Your passport is in the Visa Waiver Program. Apply for an ESTA online before you fly.",
         checklist: lightChecklist({ purpose: p, passport: "Electronic passport (chip) from your VWP country.",
-          auth: item("Approved ESTA", "US$40, valid 2 years or until your passport expires.", "https://esta.cbp.dhs.gov/") }),
+          auth: item("Approved ESTA", "US$40.62, valid 2 years or until your passport expires.", "https://esta.cbp.dhs.gov/") }),
         warn: ["You can't use ESTA if you've been to Iran, Iraq, Libya, North Korea, Somalia, Sudan, Syria or Yemen since March 2011 (or Cuba since January 2021), if you're also a Cuban, Iranian, Iraqi, North Korean, Sudanese or Syrian national, or after a US overstay. Apply for a visa instead."],
         notes: ["Use only esta.cbp.dhs.gov. Other sites charge extra."]
       };
@@ -194,12 +201,18 @@
 
   // =====================================================================
   // CANADA
+  // Re-checked 2026-12-21:
+  //  https://www.canada.ca/en/immigration-refugees-citizenship/services/visit-canada/entry-requirements-country.html (eTA list, modified 2026-12-07)
+  //  https://www.canada.ca/en/immigration-refugees-citizenship/services/visit-canada/eta/eligibility/eta-x.html (expanded eTA, modified 2026-12-02)
+  //  https://www.canada.ca/en/immigration-refugees-citizenship/services/visit-canada/eta/facts.html (validity, US LPR exemption)
+  //  https://ircc.canada.ca/english/information/fees/fees.asp (fees, modified 2026-12-16)
+  //  https://www.canada.ca/en/immigration-refugees-citizenship/services/study-canada/study-permit/get-documents/provincial-attestation-letter.html (PAL/TAL exemptions)
   // =====================================================================
   const CA_ETA = S("AD AU AT BS BB BE GB BN BG CL HR CY CZ DK EE FI FR DE GR HK HU IS IE IL IT JP LV LI LT LU MT MC NL NZ NO PG PL PT QA KR RO SM SG SK SI SB ES SE CH TW AE VA WS");
   const CA_ETA_X = S("AG AR BR CR ID MY MX MA PA PH KN LC VC SC TH TT UY");
 
   const CA = {
-    id: "CA", name: "Canada", flag: "🇨🇦", verified: "2026-11-20",
+    id: "CA", name: "Canada", flag: "🇨🇦", verified: "2026-12-21",
     links: [
       ["Find out if you need a visa (IRCC)", "https://www.canada.ca/en/immigration-refugees-citizenship/services/visit-canada/entry-requirements-country.html"],
       ["Official eTA application", "https://www.canada.ca/en/immigration-refugees-citizenship/services/visit-canada/eta.html"],
@@ -215,13 +228,13 @@
       if (has(ctx, "pr:US")) return { status: "resident", stay: "Usually up to 6 months", summary: "US green card holders don't need an eTA or visa (any travel mode) since April 2022.", checklist: [common.passport("Valid passport of your nationality."), item("Valid Green Card", "Or other proof of US permanent residence."), common.ticket(), common.funds()] };
       if (has(ctx, "visa:CA")) return { status: "resident", stay: "As granted", summary: "If your Canadian visitor visa is still valid, use it. If it expired, see the result without it.", checklist: [item("Valid Canadian visa in your passport", "Check the expiry date and number of entries.")] };
       const eta = { name: "eTA", fee: "CA$7", time: "Most approved within minutes", url: "https://www.canada.ca/en/immigration-refugees-citizenship/services/visit-canada/eta/apply.html" };
-      const etaItem = item("Approved eTA (flying only)", "CA$7, valid 5 years or until passport expiry. Not needed by land or sea.", eta.url);
+      const etaItem = item("Approved eTA (flying only)", "CA$7, valid up to 5 years or until passport expiry. Not needed by land or sea.", eta.url);
       if (CA_ETA.has(nat)) {
         const note = nat === "RO" ? ["Romanian citizens need an electronic (chip) passport to use the eTA."] : nat === "IL" ? ["Israeli citizens need a national Israeli passport."] : nat === "TW" ? ["Taiwan passport must include your personal ID number."] : [];
         return { status: "eta", stay: "Usually up to 6 months", auth: eta, summary: p === "transit" ? "You need an eTA to transit through a Canadian airport." : "Visa exempt. You need an eTA to fly to Canada.", checklist: lightChecklist({ purpose: p, auth: etaItem }), notes: ["Only apply on canada.ca. Other sites charge more.", ...note] };
       }
       if (CA_ETA_X.has(nat)) {
-        if (has(ctx, "visa:US")) return { status: "eta", stay: "Usually up to 6 months", auth: eta, summary: "Your nationality can use an eTA instead of a visa when flying, because you hold a valid US nonimmigrant visa.", checklist: lightChecklist({ purpose: p, auth: etaItem, extra: [item("Valid US nonimmigrant visa", "Must be valid when you apply.")] }), warn: ["Only for air travel. By land or sea you still need a visitor visa."] };
+        if (has(ctx, "visa:US")) return { status: "eta", stay: "Usually up to 6 months", auth: eta, summary: "Your nationality can use an eTA instead of a visa when flying, because you hold a valid US nonimmigrant visa.", checklist: lightChecklist({ purpose: p, auth: etaItem, extra: [item("Valid US nonimmigrant visa", "Must be valid when you apply for the eTA (not needed on the travel date).")] }), warn: ["Only for air travel. By land or sea you still need a visitor visa."] };
         return { ...caVisa(p), notes: ["Your nationality could use a CA$7 eTA instead if you hold a valid US nonimmigrant visa or had a Canadian visa in the last 10 years (air travel only)."] };
       }
       return caVisa(p);
@@ -245,7 +258,7 @@
       auth: { name: "Study permit", fee: "CA$150 (+ CA$85 biometrics)", time: "Check IRCC processing times", url: "https://www.canada.ca/en/immigration-refugees-citizenship/services/study-canada/study-permit.html" },
       checklist: [
         item("Letter of acceptance", "From a Designated Learning Institution (DLI)."),
-        item("Provincial or territorial attestation letter (PAL/TAL)", "Required for most college and university applicants."),
+        item("Provincial or territorial attestation letter (PAL/TAL)", "Required for most applicants. Not needed for master's or PhD programs at a public DLI (since 1 January 2026), K-12, or same-level extensions."),
         item("Proof of funds", "Tuition plus IRCC's current living cost minimum."),
         common.passport(), item("Biometrics", "If your nationality requires them."),
         item("Medical exam", "Only if requested for your country or program.")
@@ -268,11 +281,17 @@
 
   // =====================================================================
   // UNITED KINGDOM
+  // Re-checked 2026-12-21:
+  //  https://www.gov.uk/guidance/immigration-rules/immigration-rules-appendix-eta-national-list (ETANL 1.1, updated 10 Dec 2026: 83 entries incl. Panama)
+  //  https://www.gov.uk/eta/apply (£20, 2 years, decision usually within a day, up to 3 working days)
+  //  https://www.gov.uk/government/publications/visa-regulations-revised-table/home-office-immigration-and-nationality-fees-8-october-2026 (fees)
+  //  https://assets.publishing.service.gov.uk/media/6b180d928265074ba5ae2562/Electronic_Travel_Authorisation_Guidance.pdf (v10.0, 1 Dec 2026: airside transit exempt from ETA)
+  //  https://www.gov.uk/government/publications/statement-of-changes-to-the-immigration-rules-hc-791-10-december-2026/statement-of-changes-to-the-immigration-rules-hc-791-10-december-2026-accessible (V 4.1A1: no visit visas for Eritrean nationals from 10 Dec 2026)
   // =====================================================================
-  const UK_ETA = S("QA BH KW OM AE SA AG AR AU BB BZ BR BN CA CL CR GD GT GY HK IL JP KI MO MY MV MH MU MX FM NZ PW PG PY PE KN VC WS SC SG SB KR TW BS TO TV US UY AD AT BE BG HR CY CZ DK EE FI FR DE GR HU IS IT LV LI LT LU MT MC NL NO PL PT RO SM SK SI ES SE CH VA");
+  const UK_ETA = S("QA BH KW OM AE SA AG AR AU BB BZ BR BN CA CL CR GD GT GY HK IL JP KI MO MY MV MH MU MX FM NZ PW PA PG PY PE KN VC WS SC SG SB KR TW BS TO TV US UY AD AT BE BG HR CY CZ DK EE FI FR DE GR HU IS IT LV LI LT LU MT MC NL NO PL PT RO SM SK SI ES SE CH VA");
 
   const GB = {
-    id: "GB", name: "United Kingdom", flag: "🇬🇧", verified: "2026-11-20",
+    id: "GB", name: "United Kingdom", flag: "🇬🇧", verified: "2026-12-21",
     links: [
       ["Check if you need a UK visa", "https://www.gov.uk/check-uk-visa"],
       ["Official UK ETA application", "https://www.gov.uk/eta/apply"],
@@ -290,17 +309,23 @@
         const etaUrl = "https://www.gov.uk/eta/apply";
         return {
           status: "eta", stay: "Up to 6 months per visit",
-          auth: { name: "UK ETA", fee: "£20", time: "Usually 3 working days", url: etaUrl },
-          summary: p === "transit" ? "You need an ETA if you pass through UK border control. Airside-only transit rules vary by airport: check before you fly." : "Visa free, but you must get an ETA before you travel. Airlines check it at boarding.",
+          auth: { name: "UK ETA", fee: "£20", time: "Usually within 1 day (up to 3 working days)", url: etaUrl },
+          summary: p === "transit" ? "You need an ETA if you pass through UK border control. If you stay airside, you currently don't need an ETA." : "Visa free, but you must get an ETA before you travel. Airlines check it at boarding.",
           checklist: lightChecklist({ purpose: p, auth: item("Approved ETA", "£20, valid 2 years or until your passport expires. Use the same passport you applied with.", etaUrl) }),
           notes: ["Every traveller needs their own ETA, including children.", "Use the UK ETA app or gov.uk only."],
           ...(nat === "TW" ? { warn: ["Taiwan passport must include your ID card number."] } : {})
         };
       }
+      if (nat === "ER" && (p === "tourism" || p === "business")) return {
+        status: "banned",
+        summary: "Since 10 December 2026 the UK is not issuing visit visas to Eritrean nationals, except in limited circumstances (Immigration Rules V 4.1A1).",
+        notes: ["If you hold another nationality, check results for that passport."],
+        links: [["Statement of changes HC 791", "https://www.gov.uk/government/publications/statement-of-changes-to-the-immigration-rules-hc-791-10-december-2026/statement-of-changes-to-the-immigration-rules-hc-791-10-december-2026-accessible"]]
+      };
       return {
         status: "visa", stay: "Up to 6 months",
         auth: { name: p === "transit" ? "Transit or Standard Visitor visa" : "Standard Visitor visa", fee: "£135 (6 months)", time: "Usually about 3 weeks", url: "https://www.gov.uk/standard-visitor/apply-standard-visitor-visa" },
-        summary: p === "transit" ? "Your nationality may need a Direct Airside Transit Visa even without leaving the airport, unless you hold certain visas (e.g. a valid US, Canada or Australia visa). Check gov.uk." : "You need a Standard Visitor visa before you travel.",
+        summary: p === "transit" ? "Your nationality may need a Direct Airside Transit Visa even without leaving the airport, unless you hold certain visas (e.g. a valid US, Canada, Australia or New Zealand visa). Check gov.uk." : "You need a Standard Visitor visa before you travel.",
         checklist: visitorChecklist({ purpose: p,
           form: item("Online application", "Apply on gov.uk, then book biometrics at a visa centre.", "https://www.gov.uk/standard-visitor/apply-standard-visitor-visa"),
           extra: [item("Tuberculosis test", "Only if you're staying over 6 months and from a listed country.", "https://www.gov.uk/tb-test-visa")] }),
@@ -327,7 +352,7 @@
     return {
       status: "permit",
       summary: "Most work needs a sponsored visa, usually the Skilled Worker visa. Youth Mobility and Global Talent are alternatives for some.",
-      auth: { name: "Skilled Worker visa", fee: "From £819 + Immigration Health Surcharge", time: "Usually about 3 weeks from outside the UK", url: "https://www.gov.uk/skilled-worker-visa" },
+      auth: { name: "Skilled Worker visa", fee: "£819 (up to 3 years) or £1,618 (over 3 years) + Immigration Health Surcharge; lower for Health and Care and Immigration Salary List jobs", time: "Usually about 3 weeks from outside the UK", url: "https://www.gov.uk/skilled-worker-visa" },
       checklist: [
         item("Certificate of Sponsorship", "From a UK employer with a sponsor licence."),
         item("Job meets salary and skill rules", "Check the current thresholds on gov.uk."),
@@ -341,13 +366,19 @@
   // =====================================================================
   // SCHENGEN AREA (one rule set, country-specific portals)
   // =====================================================================
+  // Shared rules re-checked 2026-12-21:
+  //  https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX%3A02018R1806-20251230 (Annex II, consolidated 30.12.2025: Nauru exempt; Kosovo biometric only)
+  //  https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:02009R0810-20240628 (Visa Code Annex IV ATV list; Art. 16 fee €90 / €45)
+  //  https://home-affairs.ec.europa.eu/policies/schengen/smart-borders/european-travel-information-authorisation-system_en (ETIAS not in operation)
+  //  https://www.eulisa.europa.eu/news-and-events/news/entryexit-system-fully-deployed-across-eu (EES)
   const SCHENGEN_STATES = S("AT BE BG HR CZ DK EE FI FR DE GR HU IS IT LV LI LT LU MT NL NO PL PT RO SK SI ES SE CH");
-  const SCH_EXEMPT = S("AL AD AG AR AU BS BB BA BR BN CA CL CO CR DM SV MK GE GD GT VA HN IL JP KI MY MH MU MX FM MD MC ME NZ NI PW PA PY PE WS SM RS SC SG SB KR KN LC VC TL TO TT TV UA AE US GB UY VE XK HK MO TW");
-  const SCH_BIOMETRIC = S("AL BA MK GE MD ME RS UA");
+  const SCH_EXEMPT = S("AL AD AG AR AU BS BB BA BR BN CA CL CO CR DM SV MK GE GD GT VA HN IL JP KI MY MH MU MX FM MD MC ME NR NZ NI PW PA PY PE WS SM RS SC SG SB KR KN LC VC TL TO TT TV UA AE US GB UY VE XK HK MO TW");
+  const SCH_BIOMETRIC = S("AL BA MK GE MD ME RS UA XK");
   const SCH_ATV = S("AF BD CD ER ET GH IR IQ NG PK SO LK");
 
   // opts (batch 3 additions): natRule(nat, ctx) returns a full result overriding the default for tourism/business
   // (used for national entry restrictions), natWarn(nat, purpose) returns extra warnings for visit results.
+  // opts (batch 20): transitWarn(nat) returns warnings for airside-transit "free" results.
   // opts (added in batch 2): verified date, atvExtra (Set of extra national airport-transit-visa
   // nationalities, or null when the national list couldn't be confirmed), atvNotes, reg (arrival registration note).
   function schengen(id, name, flag, portal, longStay, opts = {}) {
@@ -407,7 +438,8 @@
             checklist: [common.passport(), item("Onward boarding pass", "Stay in the international transit area.")],
             links: [["EU airport transit visa lists (Annex 7B)", "https://home-affairs.ec.europa.eu/policies/schengen/visa-policy_en"], [`${name}: official visa site`, portal]]
           };
-          return { status: "free", summary: "You can change planes airside without a Schengen visa. Leaving the airport needs a short-stay visa.", checklist: [common.passport(), item("Onward boarding pass", "Stay in the international transit area.")], notes: ["Some Schengen states require airport transit visas for extra nationalities. Check the transit country's site."] };
+          const tWarn = opts.transitWarn ? opts.transitWarn(nat) || [] : []; // batch 20: conditional national transit rules (France/Russia)
+          return { status: "free", summary: "You can change planes airside without a Schengen visa. Leaving the airport needs a short-stay visa.", checklist: [common.passport(), item("Onward boarding pass", "Stay in the international transit area.")], ...(tWarn.length ? { warn: tWarn } : {}), notes: ["Some Schengen states require airport transit visas for extra nationalities. Check the transit country's site."] };
         }
         return {
           status: "visa", stay: "Up to 90 days in any 180",
@@ -440,8 +472,29 @@
     };
   }
 
-  const FR = schengen("FR", "France", "🇫🇷", "https://france-visas.gouv.fr/");
-  const DE = schengen("DE", "Germany", "🇩🇪", "https://www.auswaertiges-amt.de/en/visa-service", "https://www.make-it-in-germany.com/en/visa-residence");
+  // France national ATV list, checked 2026-12-21: Arrêté du 10 mai 2010, Annexe D (in force since 10 April 2026)
+  //  https://www.legifrance.gouv.fr/loda/id/JORFTEXT000022235577/ and https://france-visas.gouv.fr/visa-de-transit-aeroportuaire
+  //  Russia left out of the set: it applies only when arriving from certain airports (see note).
+  const FR = schengen("FR", "France", "🇫🇷", "https://france-visas.gouv.fr/", undefined, {
+    verified: "2026-12-21",
+    atvExtra: S("AO BO CM CF CG CI CU DO GN HT ML MR NP PH SN SL SD SS SY TD TG TR UZ"),
+    atvNotes: [
+      "France's national list applies to ordinary passports only (Guinea: ordinary and service passports). Filipino seafarers with an ILO seafarer's ID are exempt.",
+      "Also exempt: holders of a valid visa for an EU/EEA country, or a residence permit from the UK, Monaco, Andorra or San Marino.",
+      "Applies only when changing planes at an airport in metropolitan France."
+    ],
+    transitWarn: (nat) => (nat === "RU" ? ["France requires an airport transit visa from Russian ordinary passport holders arriving from an airport in Armenia, Azerbaijan, Georgia, Ukraine, Belarus, Moldova, Turkey or Egypt."] : [])
+  });
+  // Germany national ATV list, checked 2026-12-21: §26(2) AufenthV, Anlage C (India removed June 2026)
+  //  https://www.gesetze-im-internet.de/aufenthv/anlage_c.html
+  const DE = schengen("DE", "Germany", "🇩🇪", "https://www.auswaertiges-amt.de/en/visa-service", "https://www.make-it-in-germany.com/en/visa-residence", {
+    verified: "2026-12-21",
+    atvExtra: S("JO CU LB ML SD SS SY TR"),
+    atvNotes: [
+      "Jordanian nationals are exempt if they hold a valid visa for Australia, Israel or New Zealand and are flying there, or are returning to Jordan from a permitted stay there, with the onward flight leaving the same airport within 12 hours.",
+      "Turkish holders of service, ministerial or other official-duty passports are exempt."
+    ]
+  });
   const IT = schengen("IT", "Italy", "🇮🇹", "https://vistoperitalia.esteri.it/");
   const ES = schengen("ES", "Spain", "🇪🇸", "https://www.exteriores.gob.es/en/ServiciosAlCiudadano/Paginas/Visados-Schengen.aspx");
   const NL = schengen("NL", "Netherlands", "🇳🇱", "https://www.netherlandsworldwide.nl/visa-the-netherlands", "https://ind.nl/en");
