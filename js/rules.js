@@ -379,6 +379,7 @@
   // opts (batch 3 additions): natRule(nat, ctx) returns a full result overriding the default for tourism/business
   // (used for national entry restrictions), natWarn(nat, purpose) returns extra warnings for visit results.
   // opts (batch 20): transitWarn(nat) returns warnings for airside-transit "free" results.
+  // opts (batch 21): atvCheck (Set of nationalities returning "check" for transit because official national pages disagree).
   // opts (added in batch 2): verified date, atvExtra (Set of extra national airport-transit-visa
   // nationalities, or null when the national list couldn't be confirmed), atvNotes, reg (arrival registration note).
   function schengen(id, name, flag, portal, longStay, opts = {}) {
@@ -432,9 +433,12 @@
             checklist: [common.passport(), item("Onward ticket and visa for final destination", ""), common.photo()],
             notes: ["Some Schengen states add extra nationalities to this list. Check the airport's country.", ...(opts.atvNotes || [])]
           };
-          if (atvExtra === null && !atvExempt) return {
+          const atvCheck = opts.atvCheck && opts.atvCheck.has(nat) && !SCH_ATV.has(nat); // batch 21: official national pages disagree for this nationality
+          if ((atvExtra === null || atvCheck) && !atvExempt) return {
             status: "check",
-            summary: `You don't need an airport transit visa under the EU-wide list, but we couldn't confirm ${name}'s own extra airport transit visa list on an official page. Check before you fly. Leaving the airport needs a short-stay visa.`,
+            summary: atvCheck
+              ? `You don't need an airport transit visa under the EU-wide list, but ${name}'s official pages disagree on whether your nationality needs one at its airports. Check with ${name} before you fly. Leaving the airport needs a short-stay visa.`
+              : `You don't need an airport transit visa under the EU-wide list, but we couldn't confirm ${name}'s own extra airport transit visa list on an official page. Check before you fly. Leaving the airport needs a short-stay visa.`,
             checklist: [common.passport(), item("Onward boarding pass", "Stay in the international transit area.")],
             links: [["EU airport transit visa lists (Annex 7B)", "https://home-affairs.ec.europa.eu/policies/schengen/visa-policy_en"], [`${name}: official visa site`, portal]]
           };
@@ -495,11 +499,38 @@
       "Turkish holders of service, ministerial or other official-duty passports are exempt."
     ]
   });
-  const IT = schengen("IT", "Italy", "🇮🇹", "https://vistoperitalia.esteri.it/");
-  const ES = schengen("ES", "Spain", "🇪🇸", "https://www.exteriores.gob.es/en/ServiciosAlCiudadano/Paginas/Visados-Schengen.aspx");
-  const NL = schengen("NL", "Netherlands", "🇳🇱", "https://www.netherlandsworldwide.nl/visa-the-netherlands", "https://ind.nl/en");
-  const PT = schengen("PT", "Portugal", "🇵🇹", "https://vistos.mne.gov.pt/en/");
-  const GR = schengen("GR", "Greece", "🇬🇷", "https://www.mfa.gr/en/visas/");
+  // Italy national ATV list, checked 2026-12-22 (EU common list + Senegal, Syria, Tajikistan, Uzbekistan):
+  //  https://www.esteri.it/en/servizi-opportunita/ingressosoggiornoinitalia/visto_ingresso/paesi_soggetti_visto_transito_aeroportuale/
+  const IT = schengen("IT", "Italy", "🇮🇹", "https://vistoperitalia.esteri.it/", undefined, {
+    verified: "2026-12-22",
+    atvExtra: S("SN SY TJ UZ"),
+    atvNotes: ["Italy also exempts holders of a visa for a non-Schengen EU country, Canada, Japan or the USA when flying to or returning from that country, and family members of EU citizens."]
+  });
+  // Spain national ATV list, checked 2026-12-22:
+  //  https://exteriores.gob.es/Consulados/washington/en/ServiciosConsulares/Paginas/Consular/Visado-de-transito-aeroportuario.aspx
+  //  https://exteriores.gob.es/Embajadas/nuevadelhi/en/ServiciosConsulares/Paginas/Consular/Visado-de-transito-aeroportuario.aspx
+  //  India removed from 4 Mar 2026: https://exteriores.gob.es/Embajadas/nuevadelhi/es/Comunicacion/Noticias/Paginas/Articulos/19022026_NOT.aspx
+  //  Russia is on the Washington list but not the New Delhi list -> "check".
+  const ES = schengen("ES", "Spain", "🇪🇸", "https://www.exteriores.gob.es/en/ServiciosAlCiudadano/Paginas/Visados-Schengen.aspx", undefined, {
+    verified: "2026-12-22",
+    atvExtra: S("BF CM CF CG CI TD CU DJ EG GM GN GW HT KE LR ML MR NP PS SN SL SD SY TJ TG TR UZ YE"),
+    atvCheck: S("RU"),
+    atvNotes: [
+      "Spain's national list does not apply to holders of service or special passports. Haiti: ordinary passports issued from 1 September 2021.",
+      "Spain also exempts residence cards from Andorra, San Marino and the Dutch Caribbean, and family members of EU/EEA citizens."
+    ]
+  });
+  // Netherlands, Portugal, Greece checked 2026-12-22: no official page states a national ATV list
+  //  (netherlandsworldwide.nl uses a questionnaire; gov.pt and mfa.gr list none) -> transit "check".
+  //  https://www.netherlandsworldwide.nl/visa-the-netherlands/airport-transit-visa
+  //  https://www.gov.pt/servicos/pedir-um-visto-schengen-para-escala-aeroportuaria
+  //  https://www.mfa.gr/en/services/visas-for-foreigners-traveling-to-greece/countries-requiring-or-not-requiring-a-visa/
+  const NL = schengen("NL", "Netherlands", "🇳🇱", "https://www.netherlandsworldwide.nl/visa-the-netherlands", "https://ind.nl/en",
+    { verified: "2026-12-22", atvExtra: null });
+  const PT = schengen("PT", "Portugal", "🇵🇹", "https://vistos.mne.gov.pt/en/", undefined,
+    { verified: "2026-12-22", atvExtra: null });
+  const GR = schengen("GR", "Greece", "🇬🇷", "https://www.mfa.gr/en/services/visas-for-foreigners-traveling-to-greece/", undefined,
+    { verified: "2026-12-22", atvExtra: null });
   const CH = schengen("CH", "Switzerland", "🇨🇭", "https://www.sem.admin.ch/sem/en/home/themen/einreise.html");
 
   // ---------- Batch 2 Schengen states (checked 2026-11-22) ----------
