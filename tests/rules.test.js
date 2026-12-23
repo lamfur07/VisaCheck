@@ -41,7 +41,8 @@ const cases = [
   [["IN"], "JP", "tourism", [], "visa", "India to Japan visa"],
   [["IN"], "AE", "tourism", [], "evisa", "India to UAE eVisa"],
   [["IN"], "AE", "tourism", ["visa:US"], "voa", "India with US visa VOA"],
-  [["PH"], "AE", "tourism", ["visa:US"], "evisa", "Philippines needs residence, not visa"],
+  [["PH"], "AE", "tourism", ["visa:US"], "voa", "Philippines with US visa VOA (ICP, re-checked 2026-12-23)"],
+  [["PH"], "AE", "tourism", ["visa:JP"], "evisa", "Philippines Japan visa alone not enough"],
   [["PH"], "AE", "tourism", ["pr:CA"], "voa", "Philippines with Canada PR"],
   [["GB"], "AE", "tourism", [], "free", "UK to UAE free"],
   [["IN"], "MX", "tourism", [], "visa", "India to Mexico visa"],
@@ -952,7 +953,30 @@ const cases = [
   [["NG"], "ZW", "tourism", [], "evisa", "Nigeria Category C Zimbabwe"],
   [["NG", "KE"], "ZW", "tourism", [], "free", "Dual Nigeria/Kenya best is visa-free Zimbabwe"],
   [["FR"], "ZW", "tourism", [], "check", "France missing from Zimbabwe lists"],
-  [["US"], "ZW", "work", [], "permit", "Zimbabwe temporary employment permit"]
+  [["US"], "ZW", "work", [], "permit", "Zimbabwe temporary employment permit"],
+  // Batch 22 re-checks (2026-12-23)
+  [["TR"], "CH", "transit", [], "visa", "Switzerland national ATV for Türkiye"],
+  [["TR"], "CH", "transit", ["pr:GB"], "free", "Swiss ATV waived with UK residence permit"],
+  [["CU"], "CH", "transit", ["visa:US"], "free", "Swiss ATV waived with US visa"],
+  [["US"], "CH", "tourism", [], "free", "US to Switzerland visa free"],
+  [["TR"], "IT", "transit", [], "free", "Türkiye ATV not on Italy list"],
+  [["IN"], "AU", "transit", [], "visa", "India needs Australian transit visa 771"],
+  [["PH"], "AU", "transit", [], "free", "Philippines transit without visa Australia"],
+  [["FJ"], "AU", "transit", [], "free", "Fiji transit without visa Australia"],
+  [["CN"], "AU", "transit", [], "visa", "China not on Australia TWOV list"],
+  [["IN"], "AU", "study", [], "permit", "Australia student visa 500"],
+  [["MX"], "JP", "tourism", [], "free", "Mexico to Japan visa free"],
+  [["CO"], "JP", "tourism", [], "visa", "Colombia not exempt Japan"],
+  [["CN"], "JP", "tourism", [], "visa", "China still needs Japan visa"],
+  [["MX"], "AE", "tourism", [], "free", "Mexico now visa free UAE (MOFA)"],
+  [["MD"], "AE", "tourism", [], "check", "Moldova conflicting UAE sources"],
+  [["VN"], "AE", "tourism", ["visa:GB"], "voa", "Vietnam with UK visa VOA"],
+  [["IN"], "AE", "tourism", ["visa:AU"], "evisa", "India Australia visa alone not enough"],
+  [["PE"], "MX", "tourism", [], "visa", "Peru visa required Mexico since 2024"],
+  [["PE"], "MX", "tourism", ["visa:SCHENGEN"], "resident", "Peru with Schengen visa to Mexico"],
+  [["JM"], "MX", "tourism", [], "free", "Jamaica visa exempt Mexico"],
+  [["BS"], "MX", "tourism", [], "free", "Bahamas visa exempt Mexico"],
+  [["BR"], "MX", "tourism", [], "visa", "Brazil visa (or electronic authorization) Mexico"]
 ];
 
 let fail = 0;
