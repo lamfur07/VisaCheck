@@ -424,7 +424,7 @@
           notes: reg
         };
         if (p === "transit") {
-          const atvExempt = has(ctx, "visa:US", "visa:CA", "visa:JP", "pr:US", "pr:CA", "pr:JP", "pr:EU");
+          const atvExempt = has(ctx, "visa:US", "visa:CA", "visa:JP", "pr:US", "pr:CA", "pr:JP", "pr:EU", ...(opts.atvExemptDocs || [])); // batch 22: atvExemptDocs = extra national exemptions
           const national = atvExtra && atvExtra.has(nat) && !SCH_ATV.has(nat);
           if ((SCH_ATV.has(nat) || national) && !atvExempt) return {
             status: "visa",
@@ -531,7 +531,17 @@
     { verified: "2026-12-22", atvExtra: null });
   const GR = schengen("GR", "Greece", "🇬🇷", "https://www.mfa.gr/en/services/visas-for-foreigners-traveling-to-greece/", undefined,
     { verified: "2026-12-22", atvExtra: null });
-  const CH = schengen("CH", "Switzerland", "🇨🇭", "https://www.sem.admin.ch/sem/en/home/themen/einreise.html");
+  // Switzerland re-checked 2026-12-23 (batch 22).
+  //  National ATV list (EU list + Syria, Türkiye, Cuba) and exemptions: SEM Anhang CH-1 Liste 2, section 2.1.2/2.1.3
+  //   https://www.sem.admin.ch/dam/de/sd-web/7NZ28Ysdu5a2/sem-anh01-liste2.pdf
+  //  Fee €90 / €45 and ETIAS not live: https://www.sem.admin.ch/sem/de/home/themen/einreise/faq.html
+  //  Stays over 90 days: https://www.sem.admin.ch/de/aufenthalt-ueber-90-tage
+  const CH = schengen("CH", "Switzerland", "🇨🇭", "https://www.sem.admin.ch/sem/en/home/themen/einreise.html", "https://www.sem.admin.ch/de/aufenthalt-ueber-90-tage", {
+    verified: "2026-12-23",
+    atvExtra: S("SY TR CU"),
+    atvExemptDocs: ["pr:GB"],
+    atvNotes: ["Switzerland also exempts residence permits from Ireland, Cyprus, Andorra, San Marino and the UK, and family members of EU/EFTA citizens. A UK visa alone does not exempt you."]
+  });
 
   // ---------- Batch 2 Schengen states (checked 2026-11-22) ----------
   // Shared EU rules re-confirmed 2026-11-22:
@@ -698,9 +708,17 @@
   // =====================================================================
   const AU_ETA = S("US CA JP SG MY KR BN HK TW AD AT BE DK FI FR DE GR IS IE IT LI LU MT MC NO PT SM ES SE CH NL VA GB");
   const AU_EVISITOR = S("BG HR CY CZ EE HU LV LT PL RO SK SI AD AT BE DK FI FR DE GR IS IE IT LI LU MT MC NO PT SM ES SE CH NL VA GB");
+  // Re-checked 2026-12-23 (batch 22):
+  //  ETA passports: IMMI 18/084 https://www.legislation.gov.au/F2018L01110/2022-02-20/2022-02-20/text/original/pdf
+  //  eVisitor passports: LIN 23/064 https://www.legislation.gov.au/F2023L01264/asmade/2023-09-18/text/original/epub/OEBPS/document_1/document_1.html
+  //  Transit without visa (8 hours, airside): https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/transit-771/travellers-eligible-to-transit-without-visa
+  //  Student visa charge A$2,500 from 1 Jul 2026: https://www.legislation.gov.au/F2026L00874/asmade/2026-06-30/es/original/pdf
+  //  A$1,500 onshore charge from 28 Nov 2026: https://www.legislation.gov.au/F2026L01607/asmade/2026-11-27/es/original/pdf
+  //  The ETA app service fee amount could not be read on an official page, so no amount is shown.
+  const AU_TWOV = S("AD AR AT BE BN BG CA CL HR CY CZ DK EE FM FJ FI FR DE GR HU IS ID IE IT JP KI LV LI LT LU MY MT MH MX MC NR NL NZ NO OM PW PG PH PL PT QA RO WS SM SG SK SI SB ZA KR ES SE CH TH TO TV AE GB US UY VU VA HK TW");
 
   const AU = {
-    id: "AU", name: "Australia", flag: "🇦🇺", verified: "2026-11-20",
+    id: "AU", name: "Australia", flag: "🇦🇺", verified: "2026-12-23",
     links: [
       ["Visa Finder (Home Affairs)", "https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-finder"],
       ["ETA (subclass 601)", "https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/electronic-travel-authority-601"],
@@ -712,26 +730,26 @@
       if (nat === "NZ") return { status: "free", summary: "New Zealand citizens get a Special Category visa on arrival and can live, study and work in Australia.", checklist: [common.passport("Valid New Zealand passport.")] };
       if (has(ctx, "pr:AU")) return { status: "resident", summary: "If you hold a current Australian visa with travel rights, you can return on it.", checklist: [item("Valid visa with travel facility", "Check in VEVO."), common.passport()] };
       if (p === "study") return { status: "permit", summary: "Courses over 3 months need a Student visa (subclass 500).",
-        auth: { name: "Student visa (500)", fee: "See Home Affairs pricing", time: "Varies", url: "https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/student-500" },
+        auth: { name: "Student visa (500)", fee: "A$2,500 base charge (plus A$1,500 if you apply from inside Australia, some exemptions)", time: "Varies", url: "https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/student-500" },
         checklist: [item("Confirmation of Enrolment (CoE)", "From a CRICOS-registered provider."), item("Overseas Student Health Cover (OSHC)", "For your whole stay."), item("Genuine Student statement", "Why this course and why Australia."), item("English test results", "If required."), item("Proof of funds", "To Home Affairs' current minimum."), common.passport()] };
       if (p === "work") return { status: "permit", summary: "Work needs a work visa: employer sponsored (Skills in Demand, subclass 482) or a Working Holiday visa (417/462) if eligible.",
         auth: { name: "Work visa", fee: "Varies by visa", time: "Varies", url: "https://immi.homeaffairs.gov.au/visas/working-in-australia" },
         checklist: [item("Sponsoring employer nomination", "For employer-sponsored visas."), item("Skills assessment", "If your occupation needs one."), item("English test", ""), item("Health and character checks", ""), common.passport()] };
       if (p === "transit") {
-        if (AU_ETA.has(nat) || AU_EVISITOR.has(nat)) return { status: "free", summary: "You can usually transit without a visa if you stay airside and leave within 8 hours. Longer, or leaving the airport, needs an ETA or eVisitor.", checklist: [common.passport(), item("Onward ticket", "Departing within 8 hours.")] };
-        return { status: "visa", auth: { name: "Transit visa (subclass 771)", fee: "No fee", time: "Apply well ahead", url: "https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/transit-771" }, summary: "You likely need a free Transit visa (771) unless you qualify for transit without visa.", checklist: [common.passport(), item("Onward ticket and visa for next country", "")] };
+        if (AU_TWOV.has(nat)) return { status: "free", summary: "You can transit without a visa if you arrive by air, stay in the airport transit lounge and fly on to another country within 8 hours. Collecting bags, leaving the airport or a longer stay needs a visa.", checklist: [common.passport(), item("Confirmed onward flight", "Departing within 8 hours of arrival."), item("Documents for your next country", "")] };
+        return { status: "visa", auth: { name: "Transit visa (subclass 771)", fee: "See Home Affairs pricing", time: "Apply well ahead", url: "https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/transit-771" }, stay: "Up to 72 hours", summary: "Your nationality can't transit without a visa, so you need a Transit visa (subclass 771), even to change planes.", checklist: [common.passport(), item("Onward ticket and visa for next country", "")] };
       }
       const etaUrl = "https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/electronic-travel-authority-601";
       const evUrl = "https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/evisitor-651";
       if (AU_EVISITOR.has(nat)) return {
         status: "eta", stay: "Up to 3 months per visit, within 12 months",
-        auth: { name: AU_ETA.has(nat) ? "eVisitor (free) or ETA" : "eVisitor (subclass 651)", fee: AU_ETA.has(nat) ? "eVisitor free; ETA A$20 via app" : "Free", time: "Often within days", url: evUrl },
+        auth: { name: AU_ETA.has(nat) ? "eVisitor (free) or ETA" : "eVisitor (subclass 651)", fee: AU_ETA.has(nat) ? "eVisitor free; ETA has an app service fee" : "Free", time: "Often within days", url: evUrl },
         summary: AU_ETA.has(nat) ? "You can apply for a free eVisitor online or an ETA in the Australian ETA app." : "Apply for a free eVisitor online before you travel.",
         checklist: lightChecklist({ purpose: p, auth: item("Approved eVisitor or ETA", "Linked to your passport. eVisitor via ImmiAccount.", evUrl) })
       };
       if (AU_ETA.has(nat)) return {
         status: "eta", stay: "Up to 3 months per visit, within 12 months",
-        auth: { name: "ETA (subclass 601)", fee: "A$20 service fee", time: "Often within hours", url: etaUrl },
+        auth: { name: "ETA (subclass 601)", fee: "Service fee shown in the app", time: "Often within hours", url: etaUrl },
         summary: "Apply for an ETA in the official Australian ETA app before you travel.",
         checklist: lightChecklist({ purpose: p, auth: item("Approved ETA", "Apply only in the Australian ETA app (needs a live face photo).", etaUrl) })
       };
@@ -759,15 +777,18 @@
     QA: "ePassport holders must register with a Japanese mission first.",
     TH: "ePassport holders only.", BR: "ePassport holders only.", PA: "ePassport holders only.", PY: "ePassport holders only.", PE: "ePassport holders only.",
     AE: "ePassport holders only.", ME: "ePassport holders only.", RS: "ePassport holders only.",
-    MY: "ICAO ePassport strongly advised; others should get a visa.",
+    MY: "ICAO ePassport holders only. Others should get a visa.", MO: "Macao SAR passport only.",
     UY: "New passports issued after 16 April 2025 (no place of birth on the data page) are not accepted for the exemption.",
     TW: "Passport must include your personal ID number.", HK: "HKSAR or BN(O) passport with Hong Kong right of abode.",
     BB: "Machine-readable passport required.", TR: "Machine-readable passport required.", LS: "Machine-readable passport required."
   };
-  const JP_SIX_MONTH = S("AT DE IE LI CH GB");
+  // Re-checked 2026-12-23 (batch 22) against MOFA's exemption table (74 countries/regions, notes 1 to 11):
+  //  https://www.mofa.go.jp/mofaj/toko/visa/tanki/novisa.html (note 8: Mexico also allowed up to 6 months)
+  //  JAPAN eVISA: https://www.mofa.go.jp/j_info/visit/visa/visaonline.html ; JESTA not before a cabinet-order date: https://www.moj.go.jp/isa/01_00643.html
+  const JP_SIX_MONTH = S("AT DE IE LI MX CH GB");
 
   const JP = {
-    id: "JP", name: "Japan", flag: "🇯🇵", verified: "2026-11-20",
+    id: "JP", name: "Japan", flag: "🇯🇵", verified: "2026-12-23",
     links: [
       ["Visa exemption list (MOFA)", "https://www.mofa.go.jp/j_info/visit/visa/short/novisa.html"],
       ["JAPAN eVISA", "https://www.evisa.mofa.go.jp/"],
@@ -809,10 +830,18 @@
   const AE_90 = S("AL AR AM AU AT AZ BS BB BY BE BA BR BG CA CL CN CO CR HR CY CZ DK EC SV EE FJ FI FR GE DE GR HN HU IS IL IT JP KI XK LV LI LT LU MK MV MT MD ME NR NL NZ NO PY PE PL PT GY RO RU VC SM RS SC SG SK SI SB KR ES SE CH GB US UY");
   const AE_30 = S("AD BN HK KZ MO MY MU MC MN IE UA UZ VA");
   const AE_CONDITIONAL = S("IN ID KE PH ZA TH VN");
-  const AE_QUAL = ["US", "EU", "SCHENGEN", "GB", "SG", "JP", "KR", "AU", "NZ", "CA"];
+  const AE_QUAL = ["US", "EU", "GB", "SG", "JP", "KR", "AU", "NZ", "CA"]; // residence permits
+  const AE_QUAL_VISA = ["US", "SCHENGEN", "GB"]; // batch 22: a US, EU or UK visa also qualifies (ICP service page)
+  // Re-checked 2026-12-23 (batch 22):
+  //  Visa on arrival: https://icp.gov.ae/en/services-details/?serviceid=68e3532c5ae59b0011738404
+  //   and https://www.mofa.gov.ae/en/mediahub/news/2026/6/25/uae-grants-visa-on-arrival (14 days AED 100 extendable once; 60 days AED 250)
+  //  Exemptions: https://www.mofa.gov.ae/en/visa-exemptions-for-non-citizen (Mexico now "Visa Free"; page shows no day counts)
+  //  Moldova, North Macedonia, Macao and Barbados read as "Visa Required" or unclear there, against our earlier lists -> "check".
+  //  Tourist visa routes: https://u.ae/en/information-and-services/visa-and-emirates-id/residence-visas/tourist-visa
+  const AE_CONFLICT = S("MD MK MO BB");
 
   const AE = {
-    id: "AE", name: "United Arab Emirates", flag: "🇦🇪", verified: "2026-11-20",
+    id: "AE", name: "United Arab Emirates", flag: "🇦🇪", verified: "2026-12-23",
     links: [
       ["ICP smart services (visas)", "https://smartservices.icp.gov.ae/"],
       ["GDRFA Dubai", "https://gdrfad.gov.ae/en"],
@@ -830,19 +859,20 @@
         auth: { name: `${p === "work" ? "Employment" : "Student"} residence visa`, fee: "Paid by sponsor or set by ICP/GDRFA", time: "A few weeks", url: "https://u.ae/en/information-and-services/visa-and-emirates-id" },
         checklist: [item(p === "work" ? "Signed job offer / MoHRE contract" : "University admission letter", ""), item("Attested degree (for many jobs)", ""), item("Medical fitness test", "After arrival."), item("Emirates ID biometrics", ""), common.passport(passport), common.photo()]
       };
+      if (AE_CONFLICT.has(nat)) return { status: "check", summary: "Official UAE sources disagree on whether your nationality needs a visa in advance. Check the MOFA exemption list or with your airline before you fly.", checklist: [common.passport(passport)], links: [["UAE visa exemptions (MOFA)", "https://www.mofa.gov.ae/en/visa-exemptions-for-non-citizen"]] };
       if (AE_90.has(nat)) return { status: "free", stay: "90 days within 180", summary: "No visa needed in advance. Your entry is stamped on arrival.", checklist: lightChecklist({ purpose: p, passport }) };
       if (AE_30.has(nat)) return { status: "free", stay: "30 days (extension usually possible)", summary: "No visa needed in advance. Your entry is stamped on arrival.", checklist: lightChecklist({ purpose: p, passport }) };
       if (AE_CONDITIONAL.has(nat)) {
-        const qualifying = AE_QUAL.some((c) => has(ctx, `pr:${c}`) || (nat === "IN" && has(ctx, `visa:${c}`)));
+        const qualifying = AE_QUAL.some((c) => has(ctx, `pr:${c}`)) || AE_QUAL_VISA.some((c) => has(ctx, `visa:${c}`));
         if (qualifying) return {
-          status: "voa", stay: "14 days (extendable) or 60 days, depending on option",
-          auth: { name: "Visa on arrival (conditional)", fee: "Paid on arrival or pre-approved online", time: "On arrival", url: "https://gdrfad.gov.ae/en" },
-          summary: "You can get a visa on arrival because you hold a qualifying visa or residence permit (US, EU, UK, Canada, Australia, NZ, Japan, Singapore or South Korea).",
+          status: "voa", stay: "14 days (extendable once) or 60 days (not extendable)",
+          auth: { name: "Visa on arrival (conditional)", fee: "14 days: AED 100 plus service fee; 60 days: AED 250", time: "On arrival", url: "https://icp.gov.ae/en/services-details/?serviceid=68e3532c5ae59b0011738404" },
+          summary: "You can get a visa on arrival because you hold a valid US, EU or UK visa or residence permit, or a residence permit from Canada, Australia, NZ, Japan, Singapore or South Korea.",
           checklist: lightChecklist({ purpose: p, passport, extra: [item("Qualifying visa / residence permit", "Valid at least 6 months from arrival.")] }),
-          warn: nat === "IN" ? ["The UAE has announced that a UK residence visa alone will stop qualifying for Indian nationals. Confirm with ICP before you fly."] : ["Rules for this route changed in 2026. Confirm with ICP or your airline before flying."]
+          warn: ["A visa from Canada, Australia, NZ, Japan, Singapore or South Korea is not enough: it must be a residence permit."]
         };
       }
-      if (nat === "MX") return { status: "check", summary: "Mexican citizens have had visa-free entry, but the official list was being updated. Confirm with the UAE MOFA page or your airline.", checklist: [common.passport(passport)] };
+      if (nat === "MX") return { status: "free", stay: "As stamped on arrival", summary: "No visa needed in advance. Your entry is stamped on arrival.", checklist: lightChecklist({ purpose: p, passport }), notes: ["MOFA lists Mexico as visa free but doesn't state the number of days."] };
       if (p === "transit") return { status: "free", summary: "Airside transit at UAE airports needs no visa. Leaving the airport needs a visa (a 48 or 96 hour transit visa may be available through your airline).", checklist: [common.passport(passport), item("Onward ticket", "")] };
       return {
         status: "evisa", stay: "30 or 60 days (single or multiple entry)",
@@ -856,13 +886,21 @@
   // =====================================================================
   // MEXICO
   // =====================================================================
-  const MX_EXEMPT = S("AD AR AU AT BB BE BZ BO BG CA CL CO CR HR CY CZ DK EE FI FR DE GR HU IS IE IL IT JP LV LI LT LU MY MT MC NL NZ NO PA PY PL PT RO SM SG SK SI KR ES SE CH GB US UY");
-  const MX_REQUIRED = S("IN CN PK NG PH VN BD BR EC VE CU HT EG IR ID LK NP GH KE JM AF IQ SY YE SO ET");
+  // Re-checked 2026-12-23 (batch 22):
+  //  Exempt list: Embassy in Canada, updated 9 Dec 2024 (adds BS HK MO JM TT MH FM PW; Jamaica moved from required):
+  //   https://embamex.sre.gob.mx/canada/index.php/en/sconeng/11352-visitorsnovisarequired
+  //  Peru visa required since 2024: https://consulmex.sre.gob.mx/milan/es/comunicados/191-visas-peru
+  //  Venezuela visa required: https://embamex.sre.gob.mx/venezuela/visas ; Bolivia exempt: https://embamex.sre.gob.mx/bolivia/index.php/visas
+  //  Brazil electronic authorization (air only): https://embamex.sre.gob.mx/brasil/index.php/avisos/444-REQUISITOS%20PARA%20CIDAD%C3%83OS%20BRASILEIROS
+  //  Visa/residence substitution: https://www.inm.gob.mx/gobmx/word/index.php/paises-requieren-visa-para-mexico/
+  //  Expired US documents don't count: https://consulmex.sre.gob.mx/washington/index.php/servicios-para-extranjeros-visas?id=156
+  const MX_EXEMPT = S("AD AR AU AT BS BB BE BZ BO BG CA CL CO CR HR CY CZ DK EE FI FR DE GR HK HU IS IE IL IT JM JP LV LI LT LU MO MY MT MH FM MC NL NZ NO PW PA PY PL PT RO SM SG SK SI KR ES SE CH TT GB US UY");
+  const MX_REQUIRED = S("IN CN PK NG PH VN BD BR EC VE PE CU HT EG IR ID LK NP GH KE AF IQ SY YE SO ET");
   const MX_PR = ["US", "CA", "JP", "GB", "EU", "PA"];
   const MX_VISA = ["US", "CA", "JP", "GB", "SCHENGEN"];
 
   const MX = {
-    id: "MX", name: "Mexico", flag: "🇲🇽", verified: "2026-11-20",
+    id: "MX", name: "Mexico", flag: "🇲🇽", verified: "2026-12-23",
     links: [
       ["Countries that need a visa (INM)", "https://www.inm.gob.mx/gobmx/word/index.php/paises-requieren-visa-para-mexico/"],
       ["Countries that don't need a visa (INM)", "https://www.inm.gob.mx/gobmx/word/index.php/paises-no-requieren-visa-para-mexico/"],
@@ -884,13 +922,14 @@
         status: "resident", stay: "Up to 180 days (officer decides)",
         summary: pr ? "No Mexican visa needed: you hold permanent residence from a country Mexico accepts (US, Canada, Japan, UK, Schengen, or Chile/Colombia/Peru)." : "No Mexican visa needed: you hold a valid US, Canada, Japan, UK or Schengen visa.",
         checklist: lightChecklist({ purpose: p, extra: [item(pr ? "Permanent resident card" : "The valid visa in your passport", "Must be valid for your whole stay in Mexico.")] }),
-        warn: visa ? ["Many consulates say the visa should be multiple-entry (some also say previously used). Temporary residence cards don't count."] : ["Temporary residence permits don't qualify. It must be permanent residence."]
+        warn: visa ? ["Many consulates say the visa should be multiple-entry. Expired visas and temporary residence cards don't count."] : ["Temporary residence permits don't qualify. It must be permanent residence (Schengen states, not every EU country)."]
       };
       if (MX_REQUIRED.has(nat)) return {
         status: "visa", stay: "Up to 180 days",
         auth: { name: "Mexican visitor visa", fee: "Set by the consulate", time: "Book via the SRE citas system", url: "https://citas.sre.gob.mx/" },
         summary: "You need a Mexican visitor visa, unless you hold a valid US, Canada, Japan, UK or Schengen visa, or permanent residence from those countries (or Chile, Colombia, Peru). Add them above if you do.",
-        checklist: visitorChecklist({ purpose: p, form: item("Visa application form and appointment", "", "https://citas.sre.gob.mx/") })
+        checklist: visitorChecklist({ purpose: p, form: item("Visa application form and appointment", "", "https://citas.sre.gob.mx/") }),
+        ...(nat === "BR" ? { notes: ["Brazilians flying in can instead get a free online Electronic Authorization (valid 30 days from issue). Arrivals by land or sea need a visa."] } : {})
       };
       return { status: "check", summary: "We couldn't confirm your nationality on Mexico's current list. Check the official INM lists below. A valid US, Canada, Japan, UK or Schengen visa or permanent residence would let you enter without a Mexican visa.", checklist: [common.passport()] };
     }
