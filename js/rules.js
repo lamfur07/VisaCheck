@@ -937,17 +937,21 @@
 
   // =====================================================================
   // BAHRAIN
-  // Sources (checked 2026-11-21):
+  // Sources (checked 2026-11-21, re-checked 2026-12-24):
   //  https://www.bahrain.com/en/visa (GCC citizens need no visa)
   //  https://www.npra.gov.bh/en/services/port-services/ (68 nationalities get a visa on arrival; list not readable)
   //  https://www.bahrain.bh/wps/portal/en/BNP/ServicesCatalogue/GSX-UI-PServiceDetails?psID=1871 (2-week eVisa, 9 + 4 BD)
   //  https://www.npra.gov.bh/en/services/visas-residence-permit/visa-services/e-visa/multiple-visa/visit-visa-uk-three-months-multiple-entry/
   //  https://www.npra.gov.bh/en/services/visas-residence-permit/visa-services/e-visa/evisa1/visit-visa-gcc-resident-two-weeks-single-entry-/
-  // The official per-country eVisa and visa-on-arrival lists (evisa.gov.bh) could not be read, so other nationalities return "check".
+  //  https://www.npra.gov.bh/en/services/visas-residence-permit/visa-services/e-visa/multiple-visa/visit-visa-gcc-resident-three-months-multiple-entry/ (BD 5 + 12)
+  //  https://www.bahrain.bh/wps/portal/en/BNP/ServicesCatalogue/GSX-UI-PServiceDetails?psID=1869 (UK/IE eVisa: 3 to 5 working days, bank statement)
+  //  https://www.pmo.gov.bh/en/article/hrh-the-crown-prince-and-prime-minister-issues-edict-79-of-2025 (LMRA fees rise yearly from 1 Jan 2026)
+  // GCC-resident eVisa is for residents of any GCC state (NPRA: "GCC residents").
+  // The official per-country eVisa and visa-on-arrival lists (evisa.gov.bh) still could not be read (2026-12-24), so other nationalities return "check".
   // =====================================================================
   const BH_EVISA = "https://www.evisa.gov.bh/";
   const BH = {
-    id: "BH", name: "Bahrain", flag: "🇧🇭", verified: "2026-11-21",
+    id: "BH", name: "Bahrain", flag: "🇧🇭", verified: "2026-12-24",
     links: [
       ["Bahrain eVisa (official)", BH_EVISA],
       ["eVisa eligible countries", "https://evisa.gov.bh/list-of-online-visa-country.html"],
@@ -966,16 +970,16 @@
       };
       if (p === "work") return {
         status: "permit", summary: "Your employer applies to the Labour Market Regulatory Authority (LMRA) for a work permit before you travel.",
-        auth: { name: "LMRA work permit", fee: "BD 172 per year + BD 5 (usually paid by employer)", time: "About 3 working days", url: "https://lmra.gov.bh/en/page/show/106" },
+        auth: { name: "LMRA work permit", fee: "Set by LMRA, rising each year from 2026 under Edict 79/2025 (usually paid by employer)", time: "About 3 working days", url: "https://lmra.gov.bh/en/page/show/106" },
         checklist: [item("Employment contract", ""), item("Medical examination", ""), common.passport(passport), common.photo()]
       };
       if (p !== "transit" && (nat === "GB" || nat === "IE")) return {
         status: "evisa", stay: "3 months, multiple entry (extendable)",
-        auth: { name: "eVisa, 3-month multiple entry", fee: "BD 5 application + BD 20 issue", time: "Usually 1 working day", url: BH_EVISA },
+        auth: { name: "eVisa, 3-month multiple entry", fee: "BD 5 application + BD 20 issue", time: "1 to 5 working days", url: BH_EVISA },
         summary: "UK and Irish citizens can get a 3-month multiple-entry eVisa online. Many nationalities can also get a visa on arrival: check the official list.",
-        checklist: lightChecklist({ purpose: p, passport, auth: item("Approved eVisa", "Use it within 3 months of issue.", BH_EVISA) })
+        checklist: lightChecklist({ purpose: p, passport, auth: item("Approved eVisa", "Use it within 3 months of issue.", BH_EVISA), extra: [item("Bank statement", "Last 3 months, in English.")] })
       };
-      if (p !== "transit" && has(ctx, "pr:AE")) return {
+      if (p !== "transit" && [...GCC].some((g) => has(ctx, "pr:" + g))) return {
         status: "evisa", stay: "2 weeks (single) or 3 months (multiple)",
         auth: { name: "GCC resident eVisa", fee: "BD 5 + 5 (2 weeks) or BD 5 + 12 (3 months)", time: "Usually 1 working day", url: BH_EVISA },
         summary: "As a GCC resident you can apply online for a GCC-resident eVisa from outside Bahrain.",
@@ -992,13 +996,16 @@
 
   // =====================================================================
   // INDIA
-  // Sources (checked 2026-11-21):
+  // Sources (checked 2026-11-21, re-checked 2026-12-24; e-Tourist PDF still dated 8 Sep 2026, list unchanged):
   //  https://boi.gov.in/boi/contents/travelling-to-india/foreigners/visa-free-regime-visa-on-arrival (Nepal, Bhutan, Maldives)
   //  https://indianvisaonline.gov.in/visa/visa-on-arrival.html (JP, KR, AE visa on arrival)
   //  https://indianvisaonline.gov.in/evisa/images/Etourist_fee_final.pdf (e-Tourist countries, fee schedule 8 Sep 2026)
   //  https://indianvisaonline.gov.in/evisa/images/eTV_revised_fee_final.pdf (e-Business/e-Medical: e-Tourist list + Bangladesh)
   //  https://indianvisaonline.gov.in/visa/visa-provision.html (transit, student, employment visas; FRRO registration)
   //  https://boi.gov.in/boi/contents/travelling-to-india/general-guidelines (e-Arrival card)
+  //  https://www.mha.gov.in/files/documents/AnnexIGeneralpolicy20082020.pdf (Nepal/Bhutan: passport needed if arriving from China, Hong Kong, Macau, Pakistan or Maldives)
+  //  MHA Annex III para 21 (2-month gap: AF, CN, IQ, SD, Pakistan origin, stateless)
+  //  https://indianvisaonline.gov.in/evisa/tvoa.html (Pakistan-origin applicants not eligible for e-Visa)
   // =====================================================================
   const IN_ETOURIST = S(`AL AD AO AG AR AM AU AT AZ BS BH BB BY BE BZ BJ BO BA BW BR BN BG BI KH CM CA CV KM CL CO CR CI HR CU CY CZ DK DJ DM DO TL EC SV GQ ER EE FJ FI FR GA GM GE DE GH GR GD GT GN GY HT HN HU IS ID IE IL IT JM JP JO KZ KE KI KW KG LA LV LS LR LI LT LU MK MG MW MY ML MT MH MR MU MX FM MD MC MN ME MA MZ MM NA NR NL NZ NI NE NO OM PW PS PA PG PY PE PH PL PT QA KR RO RU RW KN LC VC WS SM SA SN RS SC SL SG SK SI SB ZA ES LK SR SZ SE CH TW TJ TZ TH TG TO TT TV UG UA AE GB US UY UZ VU VA VE VN ZM ZW`);
   const IN_EBUSINESS = union(IN_ETOURIST, S("BD"));
@@ -1007,7 +1014,7 @@
   const IN_ARRIVAL = item("e-Arrival Card", "Submit online within 72 hours before arrival (not a visa).", "https://indianvisaonline.gov.in/earrival/");
 
   const IN = {
-    id: "IN", name: "India", flag: "🇮🇳", verified: "2026-11-21",
+    id: "IN", name: "India", flag: "🇮🇳", verified: "2026-12-24",
     links: [
       ["Indian e-Visa (official)", IN_EVISA],
       ["Bureau of Immigration", "https://boi.gov.in/"],
@@ -1017,10 +1024,10 @@
       const p = ctx.purpose;
       if (nat === "IN") return { status: "citizen", summary: "Travel on your Indian passport." };
       if (nat === "NP" || nat === "BT") return {
-        status: "free", summary: "No visa needed when entering India from Nepal or Bhutan. Arriving from China, Hong Kong, Macau or Pakistan needs a passport and visa.",
+        status: "free", summary: "No visa needed when entering India from Nepal or Bhutan. Arriving from China, Hong Kong, Macau, Pakistan or the Maldives needs a passport and visa.",
         checklist: [item("Passport or approved photo ID proving nationality", "A passport is needed if you arrive from a country other than Nepal or Bhutan.")]
       };
-      if (p === "study") return { status: "permit", summary: "You need a Student visa (S1 to S5, e.g. S1 for higher education). Visas over 180 days need FRRO registration within 14 days of arrival.",
+      if (p === "study") return { status: "permit", summary: "You need a Student visa (S). Visas over 180 days need FRRO registration within 14 days of arrival.",
         auth: { name: "Student visa (S)", fee: "Varies by nationality", time: "Apply well ahead", url: "https://indianvisaonline.gov.in/visa/index.html" },
         checklist: [item("Admission letter", "From a recognised Indian institution."), item("Proof of funds", ""), common.passport(), common.photo(), item("FRRO registration", "Within 14 days, online.", "https://indianfrro.gov.in/")] };
       if (p === "work") return { status: "permit", summary: "You need an Employment visa (E). Visas over 180 days need FRRO registration within 14 days of arrival.",
@@ -1039,40 +1046,47 @@
       };
       if (list.has(nat)) return {
         status: "evisa", stay: p === "business" ? "As shown on the e-Business visa" : "Per visa (30 days, 1 year or 5 years); max 180 days a year",
-        auth: { name: p === "business" ? "e-Business visa" : "e-Tourist visa", fee: p === "business" ? "Usually US$120 (varies by nationality)" : "From US$10 to $25 (30 days), varies by nationality", time: "Apply online before travel", url: IN_EVISA },
+        auth: { name: p === "business" ? "e-Business visa" : "e-Tourist visa", fee: p === "business" ? "Usually US$120 (free to US$415 by nationality) + 3% bank charge" : "Free to US$25 for 30 days (varies by nationality and season) + 3% bank charge", time: "Apply online before travel", url: IN_EVISA },
         summary: `Apply for an ${p === "business" ? "e-Business" : "e-Tourist"} visa online before you travel.` + (nat === "AE" ? " UAE nationals who held an Indian visa before can also get a visa on arrival." : ""),
         checklist: lightChecklist({ purpose: p, auth: item("Approved e-Visa (ETA)", "Print it and carry it.", IN_EVISA), extra: [common.photo("Digital photo to the e-Visa spec."), IN_ARRIVAL] }),
-        notes: ["e-Tourist visas can't be extended or converted.", "Only use indianvisaonline.gov.in. Other sites charge extra."]
+        notes: ["e-Tourist visas can't be extended or converted.", "Only use indianvisaonline.gov.in. Other sites charge extra."],
+        warn: ["Not available if you, a parent or a grandparent was born in or lived permanently in Pakistan: apply for a regular visa instead."]
       };
       return {
         status: "visa",
         auth: { name: "Regular visa", fee: "Set by the mission", time: "Varies", url: "https://indianvisaonline.gov.in/visa/index.html" },
         summary: nat === "BD" && p === "tourism" ? "Bangladeshi citizens need a regular tourist visa (e-Visa is only for business and medical)." : "You need a regular visa, applied for online and submitted to an Indian mission or its visa centre.",
         checklist: visitorChecklist({ purpose: p, form: item("Online visa application", "", "https://indianvisaonline.gov.in/visa/index.html"), extra: [IN_ARRIVAL] }),
-        ...(["AF", "CN", "IQ", "SD"].includes(nat) ? { warn: ["A 2-month gap is required between tourist visits for your nationality."] } : {})
+        ...(["AF", "CN", "IQ", "SD"].includes(nat) ? { warn: ["A 2-month gap is required between tourist visits for your nationality (also for Pakistan-origin and stateless applicants)."] } : {})
       };
     }
   };
 
   // =====================================================================
   // THAILAND
-  // Sources (checked 2026-11-21):
+  // Sources (checked 2026-11-21, re-checked 2026-12-24):
   //  https://www.mfa.go.th/en/content/pb-summary-03092026-en (new scheme from 15 Sep 2026: 60 countries 30 days, 2 on 15 days, 3 VOA)
   //  https://www.tatnews.org/2026/09/thailand-introduces-new-30-day-and-15-day-visa-exemption-rules-from-15-september/ (country names)
   //  https://image.mfa.go.th/mfa/0/zE6021nSnu/0303/Bilat_Ordinary.pdf (bilateral agreements)
   //  https://london.thaiembassy.org/en/page/exemp-visa (conditions, visa on arrival)
   //  https://london.thaiembassy.org/en/content/thailand-digital-arrival-card-tdac-required-from-1 (TDAC)
+  //  https://doha.thaiembassy.org/en/publicservice/tourist-visa-exemption-visa-on-arrival (updated 16 Sep 2026: lists, VOA, land/sea limit, funds)
+  //  https://image.mfa.go.th/mfa/0/TkZZJfspCP/Visa_Exemption_Scheme/PR-eng.pdf (60 / 2 / 3 countries)
+  //  https://mfa.go.th/en/content/thcn280124 (China: 30 days, max 90 in 180)
+  //  https://moscow.thaiembassy.org/en/content/101305-announcement-no-1-2562-visa-exemption-for-holders-of-russian-passports (Russia: 30 days)
+  //  https://washingtondc.thaiembassy.org/en/page/transit-visa (airside under 12 hours: no visa; page from 2023)
   // =====================================================================
   const TH_30 = S("AU AT BH BE BG BT BN CA HR CY CZ DK EE FJ FI FR GE DE GR HU IS ID IN IE IL IT JP JO KW KG LV LI LT LU MT MY MV NL NZ NO OM PH PL PT QA RO SA SG SK SI ZA ES SE CH TW TR UA AE GB US");
-  const TH_BILAT = { AR: "90 days", BR: "90 days", CL: "90 days", KR: "90 days", PE: "90 days", KH: "14 days", MM: "14 days (international airports only)" };
-  const TH_BILAT_UNSURE = S("CN HK KZ LA MO MN RU TL VN");
+  const TH_BILAT = { AR: "90 days", BR: "90 days", CL: "90 days", KR: "90 days", PE: "90 days", CN: "30 days (max 90 in 180)", RU: "30 days", KH: "14 days", MM: "14 days (international airports only)" };
+  const TH_BILAT_UNSURE = S("HK KZ LA MO MN TL VN");
+  const TH_LAND_EXEMPT = S("MY BN ID SG");
   const TH_15 = S("SC MU");
   const TH_VOA = S("AZ BY RS");
   const TH_EVISA = "https://www.thaievisa.go.th/";
   const TH_TDAC = item("Thailand Digital Arrival Card (TDAC)", "Required for all foreign arrivals. Submit within 3 days before you arrive.", "https://tdac.immigration.go.th/");
 
   const TH = {
-    id: "TH", name: "Thailand", flag: "🇹🇭", verified: "2026-11-21",
+    id: "TH", name: "Thailand", flag: "🇹🇭", verified: "2026-12-24",
     links: [
       ["Thai e-Visa (official)", TH_EVISA],
       ["Visa exemption scheme (MFA)", "https://www.mfa.go.th/en/content/pb-summary-03092026-en"],
@@ -1091,17 +1105,17 @@
       if (exemptStay || TH_BILAT_UNSURE.has(nat)) return {
         status: "free", stay: exemptStay || "Set by bilateral agreement: confirm with the Thai embassy",
         summary: p === "business" ? "Visa exemption is for tourism. For business, check whether you need a Non-Immigrant visa." : "No visa needed for tourism. Fill in the digital arrival card before you go.",
-        checklist: lightChecklist({ purpose: p, passport, extra: [TH_TDAC, item("Funds if asked", "Officers may ask for 20,000 THB per person.")] }),
-        warn: [...(TH_BILAT_UNSURE.has(nat) ? ["We couldn't confirm the length of stay for your nationality from an official source."] : []), "Entries over land borders are limited to 2 per calendar year."],
-        notes: TH_30.has(nat) ? ["One extension of up to 30 days is possible at Thai Immigration."] : []
+        checklist: lightChecklist({ purpose: p, passport, extra: [TH_TDAC, item("Funds if asked", "Officers may ask for 20,000 THB per person or 40,000 THB per family.")] }),
+        warn: [...(TH_BILAT_UNSURE.has(nat) ? ["We couldn't confirm the length of stay for your nationality from an official source."] : []), ...((TH_30.has(nat) || TH_15.has(nat)) && !TH_LAND_EXEMPT.has(nat) ? ["Visa-exempt entries over land or sea borders are limited to 2 per calendar year."] : [])],
+        notes: TH_30.has(nat) ? ["You can apply for an extension at Thai Immigration before your stay ends. The officer decides."] : []
       };
       if (TH_VOA.has(nat)) return {
         status: "voa", stay: "15 days",
         auth: { name: "Visa on arrival", fee: "2,000 THB (cash)", time: "On arrival", url: "https://london.thaiembassy.org/en/page/exemp-visa" },
         summary: "You can get a 15-day tourist visa on arrival.",
-        checklist: lightChecklist({ purpose: p, passport: "Valid at least 6 months, with 2 blank pages.", extra: [common.photo(), item("Funds", "10,000 THB per person or 20,000 THB per family."), TH_TDAC] })
+        checklist: lightChecklist({ purpose: p, passport: "Valid at least 6 months, with 2 blank pages.", extra: [common.photo(), item("Funds", "10,000 THB per person or 20,000 THB per family."), item("Onward ticket", "Fully paid, used within 30 days of entry."), TH_TDAC] })
       };
-      if (p === "transit") return { status: "check", summary: "We couldn't confirm airside transit rules on an official page. To enter Thailand in transit you need a Transit visa (TS, 800 THB).", auth: { name: "Transit visa (TS)", fee: "800 THB", time: "Apply on the e-Visa site", url: TH_EVISA }, checklist: [common.passport(passport), item("Onward ticket", "")] };
+      if (p === "transit") return { status: "check", summary: "A Thai embassy page (2023) says passengers staying airside under 12 hours don't need a visa, but we couldn't confirm it on a current page. To enter Thailand in transit you need a Transit visa (TS, 800 THB).", auth: { name: "Transit visa (TS)", fee: "800 THB", time: "Apply on the e-Visa site", url: TH_EVISA }, checklist: [common.passport(passport), item("Onward ticket", "")] };
       return {
         status: "evisa", stay: "Usually up to 60 days (tourist visa)",
         auth: { name: "Tourist visa (Thai e-Visa)", fee: "Set by the embassy for where you live", time: "5 to 10 working days, sometimes longer", url: TH_EVISA },
@@ -1113,21 +1127,26 @@
 
   // =====================================================================
   // IRELAND (not Schengen)
-  // Sources (checked 2026-11-21):
+  // Sources (checked 2026-11-21, re-checked 2026-12-24):
   //  https://assets.ireland.ie/documents/List_of_Visa_Required_Non_Visa_Required_Nationalities_-_May_2025.pdf
   //  https://www.gov.ie/en/department-of-justice/press-releases/minister-ocallaghan-announces-new-visa-requirements (SZ, LS, NR)
   //  https://www.irishimmigration.ie/at-the-border/transit-including-transfer-visa-advice/ (transit list; NI, KN, LC added June 2026)
   //  https://www.irishimmigration.ie/?p=18751 (Short-Stay Visa Waiver Programme)
   //  https://www.irishimmigration.ie/british-irish-visa-scheme/
   //  https://api.ireland.ie/en/greatbritain/london/services/visas/latest-visa-updates/ (fees)
+  //  https://www.irishimmigration.ie/wp-content/uploads/2026/10/Irish-Short-Stay-Visa-Waiver-Programme-October-2026.pdf (waiver list incl. CO, PE; runs to 31 Dec 2026; BIVS only for residents of CN/IN)
+  //  https://www.irishimmigration.ie/preclearance-and-entry-visas-fees/ (€60 / €100 / €25; 16 fee-exempt nationalities)
+  //  https://www.irishimmigration.ie/wp-content/uploads/2026/02/Policy-Statement-TrustEd-Ireland-and-Immigration-Requirements.pdf (ILEP being replaced by TrustEd Ireland)
+  //  https://www.gov.ie/en/department-of-justice-home-affairs-and-migration/press-releases/minister-colm-brophy-announces-removal-of-appeals-for-certain-short-stay-visa-refusals/ (no appeals from 1 Jun 2026)
   // =====================================================================
   const IE_FREE = S("AD AG AR AU BS BB BZ BR BN CA CL CR SV FJ GD GT GY HK IL JP KI KR MO MY MV MX MC NZ PA PY WS SM SC SG SB TW TO TV UA AE US UY VA");
-  const IE_WAIVER = S("BA XK ME MK RS TR UA BH KW OM QA SA IN ID KZ CN PH TH UZ VN");
+  const IE_WAIVER = S("BA XK ME MK RS TR CO PE BH KW OM QA SA IN ID KZ CN PH TH UZ VN");
+  const IE_FEE_EXEMPT = S("BA CI EC ID JM XK KG ME MA MK PE RS LK TN UG ZM");
   const IE_TRANSIT = S("AF AL BO BW CU CD DM ER SZ ET GE GH HN IR IQ LB LS MD NR NI NG KN LC SO ZA LK TT VU ZW");
   const IE_AVATS = "https://www.visas.inis.gov.ie/avats/OnlineHome.aspx";
 
   const IE = {
-    id: "IE", name: "Ireland", flag: "🇮🇪", verified: "2026-11-21",
+    id: "IE", name: "Ireland", flag: "🇮🇪", verified: "2026-12-24",
     links: [
       ["Irish Immigration Service", "https://www.irishimmigration.ie/"],
       ["Online visa application (AVATS)", IE_AVATS],
@@ -1138,7 +1157,7 @@
       if (nat === "IE") return { status: "citizen", summary: "Travel on your Irish passport or passport card." };
       if (nat === "GB") return { status: "free", summary: "British citizens can live, work and study in Ireland under the Common Travel Area.", checklist: [item("Passport or photo ID", "Airlines usually ask for photo ID.")] };
       if (EEA_CH.has(nat)) return { status: "free", summary: "EU/EEA/Swiss citizens can visit, study and work in Ireland without a visa.", checklist: [item("Passport or national ID card", "")] };
-      if (p === "study") return { status: "permit", summary: "Courses over 3 months must be on the Interim List of Eligible Programmes (ILEP). You get Stamp 2 permission and register for an IRP card." + (IE_FREE.has(nat) ? " Your nationality doesn't need a visa first." : " You need a study visa first."),
+      if (p === "study") return { status: "permit", summary: "Courses over 3 months must be on the Interim List of Eligible Programmes (ILEP) or with a TrustEd Ireland authorised provider. You get Stamp 2 permission and register for an IRP card." + (IE_FREE.has(nat) ? " Your nationality doesn't need a visa first." : " You need a study visa first."),
         auth: { name: IE_FREE.has(nat) ? "Stamp 2 (on arrival)" : "Study visa, then Stamp 2", fee: "IRP registration up to €300", time: "Apply for the visa about 3 months ahead", url: "https://www.irishimmigration.ie/coming-to-study-in-ireland/planning-to-study-in-ireland/" },
         checklist: [item("Letter of acceptance (ILEP course)", ""), item("Proof of fees paid and funds", ""), item("Private medical insurance", ""), common.passport(), item("IRP registration", "Within 90 days of arrival.")] };
       if (p === "work") return { status: "permit", summary: "You need an employment permit (e.g. Critical Skills or General) before you start work, then a visa if your nationality needs one.",
@@ -1151,37 +1170,41 @@
       if (IE_FREE.has(nat)) return { status: "free", stay: "Set by the immigration officer at entry", summary: "No visa needed. An immigration officer decides your permission to stay at the border.", checklist: lightChecklist({ purpose: p }), notes: ["Ireland is not in Schengen: Schengen visas and permits don't count."] };
       if (IE_WAIVER.has(nat) && has(ctx, "visa:GB")) return {
         status: "resident", stay: "Up to 90 days, or until your UK permission ends",
-        summary: "Under the Short-Stay Visa Waiver Programme you can visit Ireland on your UK short-stay visa, after first entering the UK on it." + (nat === "IN" || nat === "CN" ? " A UK visa endorsed BIVS also works under the British Irish Visa Scheme." : ""),
+        summary: "Under the Short-Stay Visa Waiver Programme you can visit Ireland on your UK short-stay visa, after first entering the UK on it." + (nat === "IN" || nat === "CN" ? " If you live in India or China, a UK visa endorsed BIVS also works under the British Irish Visa Scheme." : ""),
         checklist: lightChecklist({ purpose: p, extra: [item("Valid UK short-stay (C) visa", "UK long-stay visas and BRPs don't qualify."), item("Evidence you entered the UK first", "")] }),
-        warn: ["The waiver programme has a set end date. Confirm it is still running on irishimmigration.ie before you book."]
+        warn: ["The waiver programme is set to end on 31 December 2026. Confirm on irishimmigration.ie that it has been extended before you book."]
       };
       return {
         status: "visa", stay: "Up to 90 days",
-        auth: { name: "Short stay 'C' visa", fee: "€60 single / €100 multiple", time: "Apply up to 3 months ahead", url: IE_AVATS },
+        auth: { name: "Short stay 'C' visa", fee: IE_FEE_EXEMPT.has(nat) ? "No fee for your nationality" : "€60 single / €100 multiple", time: "Apply up to 3 months ahead", url: IE_AVATS },
         summary: "You need an Irish visa. Apply online on AVATS, then send your documents to the visa office or embassy." + (IE_WAIVER.has(nat) ? " If you hold a UK short-stay visa, add it above: you may not need an Irish visa." : ""),
         checklist: visitorChecklist({ purpose: p, form: item("AVATS online application", "", IE_AVATS) }),
-        notes: ["A Schengen visa or a UK residence permit does not let you enter Ireland."]
+        notes: ["A Schengen visa or a UK residence permit does not let you enter Ireland.", "Short-stay visa refusals can no longer be appealed (since 1 June 2026). You would need to reapply."]
       };
     }
   };
 
   // =====================================================================
   // NEW ZEALAND
-  // Sources (checked 2026-11-21):
+  // Sources (checked 2026-11-21, re-checked 2026-12-24):
   //  https://www.immigration.govt.nz/visit/what-you-need-to-visit-new-zealand/visa-waiver-countries-and-territories/
   //  https://www.immigration.govt.nz/visas/new-zealand-electronic-travel-authority-nzeta/
   //  https://www.immigration.govt.nz/visit/what-you-need-to-visit-new-zealand/nzeta-application-guide-for-citizens-of-china (NZD 17/23, IVL NZD 100)
   //  https://www.immigration.govt.nz/opsmanual/34911.htm (transit visa waiver list)
   //  https://www.immigration.govt.nz/visas/transit-visa/
+  //  https://www.immigration.govt.nz/visit/transiting-through-new-zealand/transit-visa-waiver-countries-and-territories/ (26 entries incl. Vanuatu and Bermuda; BM not in countries.js)
+  //  https://www.immigration.govt.nz/visit/what-you-need-to-visit-new-zealand/chinese-and-pacific-island-visitors-travelling-from-australia/ (still valid "until further notice", Oct 2026)
+  //  https://www.immigration.govt.nz/assets/inz/documents/forms-and-guides/Fees-Guide-INZ-1028.pdf (transit visa NZD 235, Pacific NZD 195; Pacific citizens exempt from IVL)
+  //  https://www.travellerdeclaration.govt.nz/ (everyone, NZ citizens included; from 24 hours before)
   // =====================================================================
   const NZ_WAIVER = S("AD AR AT BH BE BR BN BG CA CL HR CY CZ DK EE FI FR DE GR HK HU IS IE IL IT JP KR LV LI LT LU MO MY MT MU MX MC NL NO OM PL PT QA RO SM SA SC SG SK SI ES SE CH TW AE US UY VA GB");
-  const NZ_TRANSIT_WAIVER = S("BS BO CO CR EC FM FJ ID KI NR PW PA PG PY CN PE PH MH WS SB TH TO TV VE");
+  const NZ_TRANSIT_WAIVER = S("BS BO CO CR EC FM FJ ID KI NR PW PA PG PY CN PE PH MH WS SB TH TO TV VU VE");
   const NZ_PIF = S("FJ KI MH FM NR PW PG WS SB TO TV VU");
   const NZ_ETA = "https://nzeta.immigration.govt.nz/";
   const NZ_TD = item("NZ Traveller Declaration", "Submit online from 24 hours before your journey.", "https://www.travellerdeclaration.govt.nz/");
 
   const NZ = {
-    id: "NZ", name: "New Zealand", flag: "🇳🇿", verified: "2026-11-21",
+    id: "NZ", name: "New Zealand", flag: "🇳🇿", verified: "2026-12-24",
     links: [
       ["Visa waiver countries", "https://www.immigration.govt.nz/visit/what-you-need-to-visit-new-zealand/visa-waiver-countries-and-territories/"],
       ["Official NZeTA application", NZ_ETA],
@@ -1192,15 +1215,14 @@
       const passport = "Valid at least 3 months after you plan to leave.";
       const eta = { name: "NZeTA + visitor levy", fee: "NZD 17 (app) or 23 (web) + NZD 100 IVL", time: "Allow 72 hours", url: NZ_ETA };
       const etaItem = (levy) => item("Approved NZeTA", levy === false ? "Valid 2 years. You don't pay the visitor levy." : "Valid 2 years. The NZD 100 International Visitor Levy is paid with it.", NZ_ETA);
-      if (nat === "NZ") return { status: "citizen", summary: "Travel on your New Zealand passport." };
+      if (nat === "NZ") return { status: "citizen", summary: "Travel on your New Zealand passport.", checklist: [NZ_TD] };
       if (nat === "AU") return { status: "free", summary: "Australian citizens don't need a visa or NZeTA, and can live, study and work in New Zealand.", checklist: [common.passport("Valid Australian passport."), NZ_TD] };
       if (has(ctx, "pr:NZ")) return { status: "resident", summary: "Return on your New Zealand resident visa.", checklist: [item("Resident visa with travel conditions", ""), common.passport()] };
       if (p === "study") return { status: "permit", summary: "Courses longer than 3 months need a Fee Paying Student Visa.", auth: { name: "Fee Paying Student Visa", fee: "See INZ fees", time: "Varies", url: "https://immigration.govt.nz/visas/fee-paying-student-visa" }, checklist: [item("Offer of place", "From an approved education provider."), item("Proof of funds and fees", ""), item("Health and character checks", "If required."), common.passport(passport)] };
       if (p === "work") return { status: "permit", summary: "Work needs a work visa, most often the Accredited Employer Work Visa. Working holiday visas exist for eligible countries.", auth: { name: "Accredited Employer Work Visa", fee: "See INZ fees", time: "Varies", url: "https://www.immigration.govt.nz/visas/accredited-employer-work-visa/" }, checklist: [item("Job offer from an accredited employer", ""), item("Qualifications and experience", ""), item("Health and character checks", ""), common.passport(passport)] };
       if (p === "transit") {
         if (NZ_WAIVER.has(nat) || NZ_TRANSIT_WAIVER.has(nat) || has(ctx, "pr:AU")) return { status: "eta", auth: { name: "NZeTA (transit)", fee: "NZD 17 or 23 (no levy for Auckland transit)", time: "Allow 72 hours", url: NZ_ETA }, summary: "You need an NZeTA to transit. Transit is only possible at Auckland Airport, airside, for under 24 hours.", checklist: [common.passport(passport), etaItem(false), item("Onward ticket", "Within 24 hours.")] };
-        if (nat === "VU") return { status: "check", summary: "Vanuatu may have been removed from the transit visa waiver list. Check with INZ before you fly.", checklist: [common.passport(passport)] };
-        return { status: "visa", auth: { name: "Transit visa", fee: "From NZD 235", time: "Most decided within 3 days", url: "https://www.immigration.govt.nz/visas/transit-visa/" }, summary: "You need a Transit visa, unless you are travelling to or from Australia on a valid Australian visa (then an NZeTA is enough).", checklist: [common.passport(passport), item("Onward ticket", "Within 24 hours, via Auckland.")] };
+        return { status: "visa", auth: { name: "Transit visa", fee: NZ_PIF.has(nat) ? "NZD 195" : "NZD 235", time: "Most decided within 3 days", url: "https://www.immigration.govt.nz/visas/transit-visa/" }, summary: "You need a Transit visa, unless you are travelling to or from Australia on a valid Australian visa (then an NZeTA is enough).", checklist: [common.passport(passport), item("Onward ticket", "Within 24 hours, via Auckland.")] };
       }
       if (nat === "KW") return { status: "visa", auth: { name: "Visitor visa", fee: "See INZ fees", time: "Varies", url: "https://www.immigration.govt.nz/visit/" }, summary: "Visa waiver travel for Kuwaiti citizens is suspended. You need a visitor visa.", checklist: visitorChecklist({ purpose: p, passport }) };
       if (NZ_WAIVER.has(nat)) return {
@@ -1210,7 +1232,7 @@
         notes: ["Only use the official NZeTA app or nzeta.immigration.govt.nz."]
       };
       if (has(ctx, "pr:AU")) return { status: "eta", stay: "Up to 3 months", auth: { ...eta, name: "NZeTA (no levy)" }, summary: "As an Australian permanent resident you can use an NZeTA instead of a visa, and you don't pay the visitor levy.", checklist: lightChecklist({ purpose: p, passport, auth: etaItem(false), extra: [NZ_TD] }) };
-      if ((nat === "CN" || NZ_PIF.has(nat)) && has(ctx, "visa:AU")) return { status: "eta", stay: "Up to 3 months", auth: eta, summary: "You can use an NZeTA if you travel directly from Australia on an eligible Australian visa.", checklist: lightChecklist({ purpose: p, passport, auth: etaItem(), extra: [NZ_TD] }), warn: ["Only transiting through Australia does not qualify."] };
+      if ((nat === "CN" || NZ_PIF.has(nat)) && has(ctx, "visa:AU")) return { status: "eta", stay: "Up to 3 months", auth: NZ_PIF.has(nat) ? { ...eta, name: "NZeTA (no levy)", fee: "NZD 17 (app) or 23 (web)" } : eta, summary: "You can use an NZeTA if you travel directly from Australia on an eligible Australian visa." + (NZ_PIF.has(nat) ? " Pacific citizens don't pay the visitor levy." : ""), checklist: lightChecklist({ purpose: p, passport, auth: etaItem(NZ_PIF.has(nat) ? false : undefined), extra: [NZ_TD] }), warn: ["Only transiting through Australia does not qualify."] };
       return {
         status: "visa", stay: "Up to 9 months",
         auth: { name: "Visitor visa", fee: "See INZ fees", time: "Varies; apply early", url: "https://www.immigration.govt.nz/visit/" },
