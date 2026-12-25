@@ -1244,13 +1244,15 @@
 
   // =====================================================================
   // TÜRKIYE
-  // Sources (checked 2026-11-21):
+  // Sources (checked 2026-11-21, re-checked 2026-12-25):
   //  https://www.mfa.gov.tr/visa-information-for-foreigners.en.mfa (per-country table, ordinary passports)
   //  https://mfa.gov.tr/general-information-about-turkish-visas.en.mfa (passport validity, work/study)
   //  https://mfa.gov.tr/frequently-asked-questions.en.mfa (airside transit)
   //  e-Visa portal: https://www.evisa.gov.tr/ (fees could not be read)
+  // 2026-12-25: MFA table says Montenegro ordinary passports need a visa as of 7 Dec 2026
+  //  (Presidential Decision 12026, Official Gazette 27 Nov 2026), so ME moved out of TR_90.
   // =====================================================================
-  const TR_90 = S("AL AD AR AU AT AZ BH BE BZ BO BA BR BG CA CL CN CO HR CZ DK EC SV EE FI FR GE DE GR GT HN HK HU IS IR IE IL IT JP JO KZ XK KW KG LV LB LI LT LU MY MT MD MC ME MA NL NZ NI MK NO OM PA PY PE PL PT QA RO SM SA RS SC SG SK SI KR ES SE CH TT TN UA AE GB UY US UZ VA VE");
+  const TR_90 = S("AL AD AR AU AT AZ BH BE BZ BO BA BR BG CA CL CN CO HR CZ DK EC SV EE FI FR GE DE GR GT HN HK HU IS IR IE IL IT JP JO KZ XK KW KG LV LB LI LT LU MY MT MD MC MA NL NZ NI MK NO OM PA PY PE PL PT QA RO SM SA RS SC SG SK SI KR ES SE CH TT TN UA AE GB UY US UZ VA VE");
   const TR_SHORT = { RU: "60 days", BY: "30 days (max 90 a year)", BN: "30 days", CR: "30 days", ID: "30 days (90 in 180)", MO: "30 days", MN: "30 days", TH: "30 days" };
   const TR_EVISA = { AG: "3 months", BS: "3 months", BB: "3 months", DO: "3 months", GD: "3 months", JM: "3 months", LC: "3 months", VC: "3 months", MV: "3 months", MU: "1 month", FJ: "1 month", MX: "30 days", VN: "30 days", TL: "30 days", SR: "30 days", AM: "As shown on the e-Visa", NA: "As shown on the e-Visa", CY: "As shown on the e-Visa" };
   const TR_COND = S("AF BD BT CV GQ IN NP PK PS SN LK SB VU YE");
@@ -1258,7 +1260,7 @@
   const TR_EV = "https://www.evisa.gov.tr/";
 
   const TR = {
-    id: "TR", name: "Türkiye", flag: "🇹🇷", verified: "2026-11-21",
+    id: "TR", name: "Türkiye", flag: "🇹🇷", verified: "2026-12-25",
     links: [
       ["Visa information for foreigners (MFA)", "https://www.mfa.gov.tr/visa-information-for-foreigners.en.mfa"],
       ["Official e-Visa application", TR_EV],
@@ -1288,6 +1290,7 @@
         checklist: lightChecklist({ purpose: p, passport, auth: item("Approved e-Visa", "Print or save it.", TR_EV) }),
         notes: ["Only use evisa.gov.tr."]
       };
+      if (nat === "ME") return { ...trVisa(p, passport), warn: ["Since 7 December 2026 Montenegrin ordinary passport holders need a visa for Türkiye. Official passports stay exempt."] };
       if (TR_COND.has(nat)) {
         if (has(ctx, "visa:US", "visa:GB", "visa:SCHENGEN", "pr:US", "pr:GB", "pr:EU")) return {
           status: "evisa", stay: "Up to 30 days, single entry",
@@ -1313,7 +1316,8 @@
 
   // =====================================================================
   // SINGAPORE
-  // Sources (checked 2026-11-21):
+  // Sources (checked 2026-11-21, re-checked 2026-12-25):
+  //  https://www.ica.gov.sg/information-and-e-services/entry-and-departure/entering-singapore/visa-guidelines (visa list unchanged)
   //  https://www.ica.gov.sg/enter-transit-depart/entering-singapore/visa_requirements (visa-required travel documents)
   //  https://www.ica.gov.sg/enter-transit-depart/entering-singapore/visa_requirements/prc-travel-document (e-Visa S$30, 3 working days)
   //  https://www.ica.gov.sg/enter-depart/entry_requirements/visa-free-transit-facility (VFTF, 96 hours)
@@ -1325,7 +1329,7 @@
   const SG_SGAC = item("SG Arrival Card", "Free. Submit within 3 days before arrival.", "https://www.ica.gov.sg/enter-transit-depart/entering-singapore/sg-arrival-card");
 
   const SG = {
-    id: "SG", name: "Singapore", flag: "🇸🇬", verified: "2026-11-21",
+    id: "SG", name: "Singapore", flag: "🇸🇬", verified: "2026-12-25",
     links: [
       ["Visa requirements (ICA)", "https://www.ica.gov.sg/enter-transit-depart/entering-singapore/visa_requirements"],
       ["SG Arrival Card", "https://www.ica.gov.sg/enter-transit-depart/entering-singapore/sg-arrival-card"],
@@ -1360,6 +1364,8 @@
   //  https://overseas.mofa.go.kr/ie-en/brd/m_23773/view.do?seq=761699 (K-ETA fee, validity)
   //  https://overseas.mofa.go.kr/us-en/brd/m_4500/view.do?seq=761106 (K-ETA exemption extended to 31 Dec 2026)
   //  https://www.moj.go.kr/bbs/immigration_eng/229/592278/artclView.do (e-Arrival card)
+  //  https://www.mofa.go.kr/ca-en/brd/m_5231/view.do?seq=761822 (2026-11-24: K-ETA exemption extended to 31 Dec 2027, same countries)
+  // Re-check 2026-12-25 was partial: the visa-free stay lists could not be re-read, so `verified` is unchanged.
   // =====================================================================
   const KR_90 = S("MY NZ SG TH AG BS BB BR CL CO DM CR DO SV GD GT HT JM MX NI PA PE KN LC VC SR TT VE UY AT BE CZ FR DE GR HU LI LT LV LU MT NL PL SK ES CH DK EE FI IS NO SE BG IE RO TR GB IL LR MA IT HK JP MO TW EC US HR RS SI AU");
   const KR_STAY = { CA: "Up to 6 months", PT: "60 days", RU: "60 days per visit (90 in 180)", LS: "60 days", TN: "30 days", KZ: "Confirm with the embassy (30 or 90 days)" };
@@ -1387,7 +1393,7 @@
         if (KR_ETA_EXEMPT.has(nat)) return {
           status: "free", stay, summary: "No visa needed, and your nationality is temporarily exempt from K-ETA. Fill in the e-Arrival card before you land.",
           checklist: lightChecklist({ purpose: p, extra: [item("e-Arrival card", "Up to 3 days before arrival.", "https://www.e-arrivalcard.go.kr/")] }),
-          warn: ["The K-ETA exemption runs until 31 December 2026. Trips from 2027 may need a K-ETA: check k-eta.go.kr."],
+          warn: ["The K-ETA exemption runs until 31 December 2027. Trips from 2028 may need a K-ETA: check k-eta.go.kr."],
           notes: ["You can still apply for a K-ETA (KRW 10,000) to skip the arrival card."]
         };
         return {
@@ -1414,7 +1420,11 @@
 
   // =====================================================================
   // CHINA (mainland)
-  // Sources (checked 2026-11-21):
+  // Sources (checked 2026-11-21, re-checked 2026-12-25):
+  //  https://is.china-embassy.gov.cn/eng/lsfw/fwxx/202612/t20261204_12073576.htm (49 countries incl. Russia, extended to 31 Dec 2028)
+  //  https://english.www.gov.cn/news/202612/01/content_WS6b0e995bc6d00ca5f9a0eaf2.html (announced 1 Dec 2026)
+  //  https://en.nia.gov.cn/n147418/n147463/c183412/content.html (240-hour list, 57 countries, unchanged)
+  //  Brunei is not in the 49-country notice; the US embassy FAQ (Feb 2026) gives Brunei "no expire date".
   //  https://en.nia.gov.cn/n147418/n147463/c183390/content.html (unilateral 30-day visa-free list)
   //  https://www.fmprc.gov.cn/eng/xw/fyrbt/fyrbt/202602/t20260215_11860467.html (policy until 31 Dec 2026)
   //  https://cs.mfa.gov.cn/lh/lhqz_149493/list/202607/t20260713_11981384.html (mutual visa exemption agreements)
@@ -1422,14 +1432,14 @@
   //  https://chicago.china-consulate.gov.cn/eng/zytz_0/202512/t20251204_11767048.htm (online arrival card)
   //  https://en.nia.gov.cn/n147423/n147478/n147715/c158241/content.html (accommodation registration)
   // =====================================================================
-  const CN_UNILATERAL = S("AD AT BE BG HR CY DK EE FI FR DE GR HU IS IE IT LV LI LU MT MC ME NL MK NO PL PT RO SK SI ES SE CH GB AU NZ BH BN JP KW OM KR SA AR BR CA CL PE UY");
+  const CN_UNILATERAL = S("AD AT BE BG HR CY DK EE FI FR DE GR HU IS IE IT LV LI LU MT MC ME NL MK NO PL PT RO SK SI ES SE CH GB AU NZ BH JP KW OM KR SA AR BR CA CL PE UY RU");
   const CN_MUTUAL = S("AL AG AM AZ BS BB BY BA DM FJ GE GD KZ MY MV MU QA SM RS SC SG SB SR TH TO AE UZ WS");
   const CN_240 = S("AL AT BY BE BA BG HR CY CZ DK EE FI FR DE GR HU IS IE IT LV LT LU MT MC ME NL MK NO PL PT RO RU RS SK SI ES SE CH UA GB US CA AR BR CL MX AU NZ BN ID JP KG QA SG KR AE VN");
   const CN_ARRIVAL = item("Online arrival card", "Fill in online, in the NIA 12367 app, or on paper at the border.", "https://s.nia.gov.cn/ArrivalCardFillingPC/");
   const CN_REG = item("Accommodation registration", "Hotels do it for you. Elsewhere, register at the local police station within 24 hours.");
 
   const CN = {
-    id: "CN", name: "China", flag: "🇨🇳", verified: "2026-11-21",
+    id: "CN", name: "China", flag: "🇨🇳", verified: "2026-12-25",
     links: [
       ["Visa-free policies (NIA)", "https://en.nia.gov.cn/n147418/n147463/c183390/content.html"],
       ["240-hour visa-free transit (NIA)", "https://en.nia.gov.cn/n147418/n147463/c183412/content.html"],
@@ -1448,11 +1458,11 @@
       if (p === "transit" && CN_240.has(nat)) return { status: "free", stay: "Up to 240 hours (10 days)", summary: "You can use 240-hour visa-free transit when travelling to a third country through an eligible port.", checklist: [common.passport(passport), item("Confirmed onward ticket to a third country", "Within 240 hours."), CN_ARRIVAL, CN_REG], warn: ["Stay within the permitted provinces. Visa-free transit can't be used for work, study or journalism."] };
       if (p === "transit") return { status: "free", summary: "You can transit without a visa for up to 24 hours if you stay in the airport's restricted area. Leaving the airport needs a visa.", checklist: [common.passport(passport), item("Confirmed onward ticket", "Within 24 hours.")] };
       if (nat === "EC") return { status: "check", summary: "Ecuador has a mutual visa exemption agreement, but the official list carries a caveat for it. Check with the Chinese embassy.", checklist: [common.passport(passport)] };
-      if (CN_UNILATERAL.has(nat) || CN_MUTUAL.has(nat) || nat === "RU") return {
+      if (CN_UNILATERAL.has(nat) || CN_MUTUAL.has(nat) || nat === "BN") return {
         status: "free", stay: "Up to 30 days",
         summary: "No visa needed for tourism, business, visiting family or friends, or exchanges.",
         checklist: lightChecklist({ purpose: p, passport, extra: [CN_ARRIVAL, CN_REG] }),
-        warn: CN_UNILATERAL.has(nat) ? ["This visa-free policy is set to run until 31 December 2026. Check for an extension if you travel later."] : nat === "RU" ? ["Russia's visa-free entry runs until 31 December 2027."] : []
+        warn: CN_UNILATERAL.has(nat) ? ["This visa-free policy runs until 31 December 2028."] : []
       };
       return {
         status: "visa",
@@ -1466,7 +1476,9 @@
 
   // =====================================================================
   // SAUDI ARABIA
-  // Sources (checked 2026-11-21):
+  // Sources (checked 2026-11-21, re-checked 2026-12-25):
+  //  https://visa.visitsaudi.com/ (72 eligible countries; added MX, BA, RS, MK; GY and XK also listed)
+  //  https://mt.gov.sa/en/tourist-visa (Package Visa pilot: JO, EG, IN, BD, ID, MX, PK via approved agencies)
   //  https://visa.visitsaudi.com (eVisa eligible countries)
   //  https://cdn.mt.gov.sa/mtportal/mt-fe-production/content/policies-regulations/documents/tourism-regulations/Tourist-Visa-Regulations-En-V012.pdf
   //  https://my.gov.sa/en/content/tourism (visa on arrival; US/UK/Schengen visa holders; transit visa)
@@ -1474,11 +1486,12 @@
   //  https://www.mofa.gov.sa/en/eservices (work and study visas)
   // GCC citizen entry could not be confirmed on an official page, so GCC citizens return "check".
   // =====================================================================
-  const SA_EVISA_LIST = S("BS BB CA GD PA KN US AL AD AT BE BG HR CY CZ DK EE FI FR GE DE GR NL HU IS IE IT LV LI LT LU MT MC ME NO PL PT RO RU SM SK SI ES SE CH UA GB AZ BN CN HK MO JP KZ KG MY MV SG KR TJ TH TR UZ MU SC ZA AU NZ");
+  const SA_EVISA_LIST = S("MX GY XK BA RS MK BS BB CA GD PA KN US AL AD AT BE BG HR CY CZ DK EE FI FR GE DE GR NL HU IS IE IT LV LI LT LU MT MC ME NO PL PT RO RU SM SK SI ES SE CH UA GB AZ BN CN HK MO JP KZ KG MY MV SG KR TJ TH TR UZ MU SC ZA AU NZ");
   const SA_EV = "https://visa.visitsaudi.com/";
+  const SA_PACKAGE = S("JO EG IN BD ID PK");
 
   const SA = {
-    id: "SA", name: "Saudi Arabia", flag: "🇸🇦", verified: "2026-11-21",
+    id: "SA", name: "Saudi Arabia", flag: "🇸🇦", verified: "2026-12-25",
     links: [
       ["Saudi tourist eVisa (official)", SA_EV],
       ["Visas and tourism (my.gov.sa)", "https://my.gov.sa/en/content/tourism"],
@@ -1508,7 +1521,8 @@
         status: "visa",
         auth: { name: "Visit visa (MOFA)", fee: "Varies", time: "Varies", url: "https://www.mofa.gov.sa/en/eservices" },
         summary: "Your nationality isn't on the tourist eVisa list. You need a visit visa through a Saudi mission (Enjaz), unless you hold a US, UK or Schengen visa or US/UK/EU residence (add it above).",
-        checklist: visitorChecklist({ purpose: p, passport, insurance: "Mandatory medical insurance." })
+        checklist: visitorChecklist({ purpose: p, passport, insurance: "Mandatory medical insurance." }),
+        ...(SA_PACKAGE.has(nat) && p === "tourism" ? { notes: ["Your nationality can also get a tourist visa as part of a travel package booked through an approved agency (Package Visa pilot). See mt.gov.sa/en/tourist-visa."] } : {})
       };
     }
   };
