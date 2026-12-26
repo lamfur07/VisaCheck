@@ -555,16 +555,22 @@
   // Austria: https://www.oesterreich.gv.at/en/themen/menschen_aus_anderen_staaten/visum_fuer_oesterreich/Seite.3550020
   //  https://www.migration.gv.at/en/types-of-immigration/ ; registration: https://www.oesterreich.gv.at/themen/bauen_und_wohnen/umzug/2/1/Seite.180657.html
   //  National ATV list not readable (bmeia.gv.at / bmi.gv.at blocked) -> transit "check".
+  //  Re-checked 2026-12-26: registration within 3 days (oesterreich.gv.at Seite.180657, updated 12.01.2026). ATV page still blocked (robots).
   const AT = schengen("AT", "Austria", "🇦🇹", "https://www.bmeia.gv.at/en/travel-stay/entrance-and-residence-in-austria/visa", "https://www.migration.gv.at/en/types-of-immigration/",
-    { verified: B2, atvExtra: null, reg: "Austria: hotels register you. If you stay in a private home, registration with the local registration office (Meldebehörde) is due within 3 days." });
+    { verified: "2026-12-26", atvExtra: null, reg: "Austria: hotels register you. If you stay in a private home, registration with the local registration office (Meldebehörde) is due within 3 days." });
   // Belgium: https://dofi.ibz.be/en/themes/entry/border-control/visa ; registration: https://indonesia.diplomatie.belgium.be/en/travel-belgium/visa-belgium/obligation-register-belgium
   //  National ATV extras not confirmed (dofi.ibz.be captcha) -> transit "check".
+  //  Re-checked 2026-12-26: registration within 3 working days, hotels exempt (indonesia.diplomatie.belgium.be, updated 27 Jul 2023).
+  //  Embassy ATV pages (unitedstates./unitedkingdom.diplomatie.belgium.be) list no national additions and refer to the EC list -> still "check".
   const BE = schengen("BE", "Belgium", "🇧🇪", "https://dofi.ibz.be/en/themes/entry/border-control/visa", "https://dofi.ibz.be/en/themes/third-country-nationals/short-stay",
-    { verified: B2, atvExtra: null, reg: "Belgium: if you don't stay in a hotel, register with the local municipality within 3 working days of arrival." });
+    { verified: "2026-12-26", atvExtra: null, reg: "Belgium: if you don't stay in a hotel, register with the local municipality within 3 working days of arrival." });
   // Czechia: https://mzv.gov.cz/jnp/en/information_for_aliens/short_stay_visa/airport_visa.htm (ATV list, page dated 22.11.2022)
   //  https://mzv.gov.cz/jnp/en/information_for_aliens/long_stay_visa/index.html ; registration: https://mzv.gov.cz/riyadh/en/visas_and_consular_information/visas/reporting_duty_of_foreigners.html
+  //  Re-checked 2026-12-26: airport_visa.html (updated 22.11.2022) still lists the same 30 nationalities; registration within
+  //  3 working days unless in commercial accommodation (mzv.gov.cz riyadh/sydney pages). The Yerevan embassy page differs (no DZ, CU, RU;
+  //  adds KG, TM): the central MFA page is kept as the source.
   const CZ = schengen("CZ", "Czechia", "🇨🇿", "https://mzv.gov.cz/jnp/en/information_for_aliens/short_stay_visa/x90_180_rule/index.html", "https://mzv.gov.cz/jnp/en/information_for_aliens/long_stay_visa/index.html",
-    { verified: B2, atvExtra: S("DZ AM TD CU EG IN LB LY ML MR NE PS RU SS SD SY TR YE"),
+    { verified: "2026-12-26", atvExtra: S("DZ AM TD CU EG IN LB LY ML MR NE PS RU SS SD SY TR YE"),
       atvNotes: ["For Russian citizens the Czech requirement applies only on flights from certain airports (e.g. in Armenia, Azerbaijan, Georgia, Türkiye, Egypt)."],
       reg: "Czechia: if you don't stay in a hotel or hostel, report to the foreign police within 3 working days of arrival." });
   // Poland: https://www.gov.pl/web/diplomacy/visas (ATV list: common list + AM, EG, CU) ; https://www.gov.pl/web/udsc-en/visas
@@ -1365,7 +1371,11 @@
   //  https://overseas.mofa.go.kr/us-en/brd/m_4500/view.do?seq=761106 (K-ETA exemption extended to 31 Dec 2026)
   //  https://www.moj.go.kr/bbs/immigration_eng/229/592278/artclView.do (e-Arrival card)
   //  https://www.mofa.go.kr/ca-en/brd/m_5231/view.do?seq=761822 (2026-11-24: K-ETA exemption extended to 31 Dec 2027, same countries)
-  // Re-check 2026-12-25 was partial: the visa-free stay lists could not be re-read, so `verified` is unchanged.
+  // Re-check 2026-12-25 was partial (stay lists not re-read).
+  // Re-checked 2026-12-26: https://overseas.mofa.go.kr/nz-auckland-en/wpge/m_2638/contents.do (MOFA visa-free tables; undated stored copy)
+  //  matches KR_90 / KR_30 / KR_STAY for ordinary passports (Canada 6 months, Portugal 60, Lesotho 60, Tunisia 30).
+  //  That page also lists Yemen 30 days in the visa-free table; not added (unconfirmed for ordinary passports, owner to review).
+  //  Russia and Kazakhstan ordinary-passport stays are not on that page; kept as before.
   // =====================================================================
   const KR_90 = S("MY NZ SG TH AG BS BB BR CL CO DM CR DO SV GD GT HT JM MX NI PA PE KN LC VC SR TT VE UY AT BE CZ FR DE GR HU LI LT LV LU MT NL PL SK ES CH DK EE FI IS NO SE BG IE RO TR GB IL LR MA IT HK JP MO TW EC US HR RS SI AU");
   const KR_STAY = { CA: "Up to 6 months", PT: "60 days", RU: "60 days per visit (90 in 180)", LS: "60 days", TN: "30 days", KZ: "Confirm with the embassy (30 or 90 days)" };
@@ -1375,7 +1385,7 @@
   const KR_ETA = "https://www.k-eta.go.kr/";
 
   const KR = {
-    id: "KR", name: "South Korea", flag: "🇰🇷", verified: "2026-11-21",
+    id: "KR", name: "South Korea", flag: "🇰🇷", verified: "2026-12-26",
     links: [
       ["Official K-ETA", KR_ETA],
       ["Korea Visa Portal", "https://www.visa.go.kr/"],
@@ -1536,8 +1546,13 @@
   //  https://agenciagov.ebc.com.br/noticias/202504/brasil-comeca-a-exigir-visto-para-cidadaos-dos-eua-canada-e-australia (US/CA/AU eVisa, US$80.90)
   //  https://planalto.gov.br/ccivil_03/_ato2015-2018/2017/decreto/d9199.htm (90 days, extendable to 180 per year; airside transit)
   //  https://www.gov.br/saude/pt-br/vacinacao/viajantes (no vaccination proof required to enter)
-  // The newer QGRV (7 Oct 2026) could not be read. Japan's exemption ended 30 Sep 2026 and its extension
-  // could not be confirmed officially, so JP returns "check". Nationalities on neither list return "check".
+  // Re-check 2026-12-26 (partial, `verified` not bumped: the QGRV page and PDF on gov.br are behind a captcha / robots block):
+  //  https://www.gov.br/turismo/pt-br/assuntos/noticias/extensao-da-isencao-reciproca-de-vistos-entre-brasil-e-china-nota-conjunta-mtur-mre
+  //   (MTur/MRE joint note 1 Dec 2026: China exemption, up to 30 days, extended to 31 Dec 2028)
+  //  https://concordia.itamaraty.gov.br/acordo/13297 and https://concordia.itamaraty.gov.br/ApiConcordia/Documento/download/34882
+  //   (Brazil-Japan exchange of notes 24 Jul 2026, DOU 29 Jul 2026: 90 consecutive days, ICAO IC (chip) ordinary passports only,
+  //   30 Sep 2026 to 29 Sep 2029; non-IC passports need a visa; no paid work)
+  // Nationalities on neither list return "check".
   // =====================================================================
   const BR_ID = S("AR BO CL CO EC PY PE UY VE"); // may enter with national ID card
   const BR_90_180 = union(S("AL DM GE ME MK SC CH UA"), new Set([...EU].filter((c) => c !== "IE"))); // EU deal excludes Ireland
@@ -1575,16 +1590,17 @@
       const freeStay = BR_90_180.has(nat) ? "Up to 90 days in any 180" : BR_90.has(nat) ? "Up to 90 days (extendable to 180 a year)" : BR_60.has(nat) ? "Up to 60 days" : BR_30.has(nat) ? "Up to 30 days" : null;
       if (freeStay) return {
         status: "free", stay: freeStay,
-        summary: (nat === "CN" ? "No visa needed for up to 30 days (not extendable) under a temporary arrangement for 11 May to 31 December 2026." : "No visa needed for tourism or business visits.") + (BR_ID.has(nat) ? " You can enter with your national ID card instead of a passport." : ""),
+        summary: (nat === "CN" ? "No visa needed for up to 30 days (not extendable) under a temporary arrangement, now extended to 31 December 2028." : "No visa needed for tourism or business visits.") + (BR_ID.has(nat) ? " You can enter with your national ID card instead of a passport." : ""),
         checklist: lightChecklist({ purpose: p, passport: BR_ID.has(nat) ? "Passport or national ID card, valid for your stay." : passport }),
-        ...(nat === "CN" ? { warn: ["The visa exemption for Chinese citizens ends on 31 December 2026 unless renewed. Check before booking trips after that date."] } : {}),
+        ...(nat === "CN" ? { warn: ["The visa exemption for Chinese citizens runs until 31 December 2028."] } : {}),
         notes: ["Visitors may not do paid work.", "Yellow fever vaccination is recommended for some regions but not required to enter."]
       };
       if (nat === "JP") return {
-        status: "check",
-        summary: "Japan's visa exemption for Brazil ran until 30 September 2026. An extension has been reported, but we couldn't confirm it on an official Brazilian page. Check with the Brazilian consulate before you travel.",
-        checklist: [common.passport(passport)],
-        links: [["Brazilian consulates and visas (MRE)", "https://www.gov.br/mre/pt-br/assuntos/portal-consular/vistos"]]
+        status: "free", stay: "Up to 90 consecutive days",
+        summary: "No visa needed for visits of up to 90 consecutive days with a chip (ICAO e-passport) ordinary passport, under the Brazil-Japan exemption valid 30 September 2026 to 29 September 2029.",
+        checklist: lightChecklist({ purpose: p, passport: "Ordinary Japanese e-passport (with chip), valid for your stay." }),
+        warn: ["Japanese passports without a chip still need a visa in advance."],
+        notes: ["Visitors may not do paid work."]
       };
       if (BR_EVISA.has(nat)) return {
         status: "evisa", stay: "Up to 90 days per visit",
