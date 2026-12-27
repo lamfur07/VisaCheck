@@ -575,6 +575,9 @@
       reg: "Czechia: if you don't stay in a hotel or hostel, report to the foreign police within 3 working days of arrival." });
   // Poland: https://www.gov.pl/web/diplomacy/visas (ATV list: common list + AM, EG, CU) ; https://www.gov.pl/web/udsc-en/visas
   //  registration: https://www.gov.pl/web/gov/zamelduj-sie-na-pobyt-staly-dla-cudzoziemcow-en
+  //  Re-check 2026-12-27 (partial, `verified` not bumped): ATV list confirmed as common list + AM, EG, CU on
+  //   https://www.gov.pl/web/unitedkingdom/visas---general-information and https://www.gov.pl/web/egypt/a-type-airport-transit-visa (no page dates).
+  //   Registration page and gov.pl/web/diplomacy/visas could not be fetched this run.
   const PL = schengen("PL", "Poland", "🇵🇱", "https://www.gov.pl/web/diplomacy/visas", "https://www.gov.pl/web/udsc-en/visas",
     { verified: B2, atvExtra: S("AM EG CU"), reg: "Poland: stays over 30 days must be registered at the municipal office by the 4th day after arrival." });
   // Hungary: https://konzinfo.mfa.gov.hu/en/short-term-stay (ATV: common list only) ; https://oif.gov.hu/factsheets/residence-permit-for-the-purpose-of-employment
@@ -584,6 +587,8 @@
   // Croatia: https://mvep.gov.hr/services-for-citizens/consular-information-22802/visas-22807/issuance-procedure/applying-for-a-schengen-visa-for-croatia/262010
   //  https://mup.gov.hr/aliens-281621/stay-and-work/temporary-stay-of-third-country-nationals/281661 ; registration: https://mvep.gov.hr/page/161369
   //  National ATV list not confirmed -> transit "check".
+  //  Re-check 2026-12-27 (partial, `verified` not bumped): mvep.gov.hr 262010 and mup.gov.hr 281623 still say visa A is required
+  //   for nationals listed in Annex IV of the Visa Code; no national list found. Registration page (mup.gov.hr 281661) could not be fetched.
   const HR = schengen("HR", "Croatia", "🇭🇷", "https://mvep.gov.hr/services-for-citizens/consular-information-22802/visas-22807/issuance-procedure/applying-for-a-schengen-visa-for-croatia/262010", "https://mup.gov.hr/aliens-281621/stay-and-work/temporary-stay-of-third-country-nationals/281661",
     { verified: B2, atvExtra: null, reg: "Croatia: your stay must be registered with the police within 2 days of arrival. Hotels and rentals do this for you." });
   // Denmark: https://nyidanmark.dk/en-GB/You-want-to-apply/Short-stay-visa
